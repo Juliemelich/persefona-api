@@ -1,0 +1,167 @@
+// Package audit is the foundation for the activity log. In this phase it only
+// defines the event model, validation and metadata sanitisation; no events
+// are emitted and there is no audit table yet.
+//
+// When events are introduced, add every Action, Entity and SubjectType
+// constant to this file, and write each event in the same transaction as the
+// business change it describes.
+package audit
+
+import (
+	"database/sql/driver"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/Juliemelich/persefona-api/internal/domain"
+)
+
+var ErrInvalidAuditLog = errors.New("invalid audit log")
+
+// scanEnum copies a text database value into the unexported name of a
+// string-backed enum, shared by the Scan implementations below.
+func scanEnum(name *string, value any) error {
+	if value == nil {
+		*name = ""
+		return nil
+	}
+	switch v := value.(type) {
+	case string:
+		*name = v
+	case []byte:
+		*name = string(v)
+	default:
+		return fmt.Errorf("unsupported type for enum: %T", value)
+	}
+	return nil
+}
+
+type Action struct{ name string }
+
+func (a Action) String() string { return a.name }
+
+// Value implements the driver.Valuer interface so the enum can be stored as text.
+func (a Action) Value() (driver.Value, error) { return a.name, nil }
+
+// Scan implements the sql.Scanner interface so the enum can be read from text.
+func (a *Action) Scan(value any) error { return scanEnum(&a.name, value) }
+
+// No Action constants yet: audit events are out of scope for this phase.
+
+type Entity struct{ name string }
+
+func (e Entity) String() string { return e.name }
+
+// Value implements the driver.Valuer interface so the enum can be stored as text.
+func (e Entity) Value() (driver.Value, error) { return e.name, nil }
+
+// Scan implements the sql.Scanner interface so the enum can be read from text.
+func (e *Entity) Scan(value any) error { return scanEnum(&e.name, value) }
+
+var (
+	Staff = Entity{"staff"}
+)
+
+type SubjectType struct{ name string }
+
+func (s SubjectType) String() string { return s.name }
+
+// Value implements the driver.Valuer interface so the enum can be stored as text.
+func (s SubjectType) Value() (driver.Value, error) { return s.name, nil }
+
+// Scan implements the sql.Scanner interface so the enum can be read from text.
+func (s *SubjectType) Scan(value any) error { return scanEnum(&s.name, value) }
+
+var (
+	SubjectStaff = SubjectType{"staff"}
+)
+
+// Metadata is free-form context attached to an audit event. It must never
+// carry secrets; LogEvent implementations run it through SanitizeMetadata.
+type Metadata map[string]any
+
+type AuditLog struct {
+	ID          int64
+	ActorType   domain.ActorType
+	ActorID     *int
+	SubjectType SubjectType
+	SubjectID   *int
+
+	Action   Action
+	Entity   Entity
+	EntityID *int
+	Metadata Metadata
+
+	CreatedAt time.Time
+}
+
+// Validate enforces the fields every audit event must set: who acted, the
+// subject the event belongs to, what happened and which entity it touched.
+func (a *AuditLog) Validate() error {
+	switch {
+	case a.ActorType.String() == "":
+		return fmt.Errorf("%w: actor type is required", ErrInvalidAuditLog)
+	case a.ActorType != domain.ActorTypeSystem && a.ActorID == nil:
+		return fmt.Errorf("%w: actor ID is required for %s actors", ErrInvalidAuditLog, a.ActorType)
+	case a.SubjectType.String() == "":
+		return fmt.Errorf("%w: subject type is required", ErrInvalidAuditLog)
+	case a.Action.String() == "":
+		return fmt.Errorf("%w: action is required", ErrInvalidAuditLog)
+	case a.Entity.String() == "":
+		return fmt.Errorf("%w: entity is required", ErrInvalidAuditLog)
+	}
+	return nil
+}
+
+// RedactedValue replaces secret-looking metadata values.
+const RedactedValue = "[REDACTED]"
+
+var secretKeyFragments = []string{
+	"password",
+	"secret",
+	"token",
+	"authorization",
+	"cookie",
+	"hash",
+	"api_key",
+	"apikey",
+}
+
+func isSecretKey(key string) bool {
+	k := strings.ToLower(key)
+	for _, fragment := range secretKeyFragments {
+		if strings.Contains(k, fragment) {
+			return true
+		}
+	}
+	return false
+}
+
+// SanitizeMetadata returns a copy of m with values under secret-looking keys
+// replaced by RedactedValue, recursing into nested maps.
+func SanitizeMetadata(m Metadata) Metadata {
+	if m == nil {
+		return nil
+	}
+	return Metadata(sanitizeMap(m))
+}
+
+func sanitizeMap(m map[string]any) map[string]any {
+	out := make(map[string]any, len(m))
+	for k, v := range m {
+		if isSecretKey(k) {
+			out[k] = RedactedValue
+			continue
+		}
+		switch nested := v.(type) {
+		case Metadata:
+			out[k] = sanitizeMap(nested)
+		case map[string]any:
+			out[k] = sanitizeMap(nested)
+		default:
+			out[k] = v
+		}
+	}
+	return out
+}

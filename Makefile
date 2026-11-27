@@ -1,0 +1,36 @@
+# Loads .env (if present) into the recipe's shell without echoing values.
+LOAD_ENV = set -a; [ -f .env ] && . ./.env; set +a
+
+# Refuses to run unless DB_CONNECTION_STRING points at a local database.
+REQUIRE_LOCAL_DB = case "$$DB_CONNECTION_STRING" in \
+	*@localhost:*|*@localhost/*|*@127.0.0.1:*|*@127.0.0.1/*) ;; \
+	*) echo "DB_CONNECTION_STRING must target the local development database (localhost/127.0.0.1)" >&2; exit 1 ;; \
+	esac
+
+.PHONY: dev
+dev:
+	air
+
+.PHONY: lint
+lint:
+	golangci-lint run
+
+.PHONY: format
+format:
+	golangci-lint fmt
+
+.PHONY: test
+test:
+	go test ./...
+
+.PHONY: test-integration
+test-integration:
+	@$(LOAD_ENV); go test -tags integration -count=1 ./...
+
+.PHONY: migrate
+migrate:
+	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); migrate -path migrations -database "$$DB_CONNECTION_STRING" up
+
+.PHONY: seed-admin
+seed-admin:
+	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-admin

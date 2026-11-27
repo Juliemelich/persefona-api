@@ -1,0 +1,36 @@
+# Git
+.git
+.gitignore
+
+# Documentation
+*.md
+
+# Environment files
+.env
+.env.*
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Logs and build artifacts
+*.log
+bin/
+dist/
+build/
+tmp/
+
+# Test files
+*_test.go
+*.out
+
+# Docker and tooling
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+Makefile
+deploy/
+.claude

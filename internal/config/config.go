@@ -1,0 +1,174 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/url"
+	"os"
+	"strings"
+
+	"github.com/joho/godotenv"
+)
+
+// MinSecretLength is the minimum length in bytes of JWT_SECRET and HMAC_SECRET_KEY.
+const MinSecretLength = 32
+
+var ErrInvalidOrigin = errors.New("invalid CORS origin")
+
+type Config struct {
+	Port               string
+	Env                string
+	DbConnectionString string
+	ValkeyAddress      string
+	ValkeyUsername     string
+	ValkeyPassword     string
+	JwtSecret          string
+	HmacSecretKey      string
+	CorsAllowedOrigins []string
+}
+
+// LoadConfig loads configuration from the environment (and .env, if present)
+// and exits the process if it is invalid.
+func LoadConfig() *Config {
+	loadDotEnv()
+
+	cfg, err := FromEnv(os.Getenv)
+	if err != nil {
+		slog.Error("invalid configuration", slog.Any("error", err))
+		os.Exit(1)
+	}
+
+	if cfg.ValkeyUsername == "" {
+		slog.Warn("VALKEY_USERNAME is not set, anonymous access will be used")
+	}
+	if cfg.ValkeyPassword == "" {
+		slog.Warn("VALKEY_PASSWORD is not set, passwordless access will be used")
+	}
+
+	slog.Info("Config loaded")
+	return cfg
+}
+
+// LoadDatabaseConnectionString loads only DB_CONNECTION_STRING, for CLI tools
+// that do not need the API secrets.
+func LoadDatabaseConnectionString() (string, error) {
+	loadDotEnv()
+
+	dsn := os.Getenv("DB_CONNECTION_STRING")
+	if dsn == "" {
+		return "", errors.New("DB_CONNECTION_STRING is not set")
+	}
+	return dsn, nil
+}
+
+func loadDotEnv() {
+	if err := godotenv.Load(); err != nil {
+		slog.Debug("No .env file found, assuming environment variables are set.")
+	}
+}
+
+// FromEnv builds a Config using getenv. Errors never include secret values.
+func FromEnv(getenv func(string) string) (*Config, error) {
+	cfg := &Config{
+		Port:               getenv("PORT"),
+		Env:                getenv("ENV"),
+		DbConnectionString: getenv("DB_CONNECTION_STRING"),
+		ValkeyAddress:      getenv("VALKEY_ADDRESS"),
+		ValkeyUsername:     getenv("VALKEY_USERNAME"),
+		ValkeyPassword:     getenv("VALKEY_PASSWORD"),
+		JwtSecret:          getenv("JWT_SECRET"),
+		HmacSecretKey:      getenv("HMAC_SECRET_KEY"),
+	}
+
+	if cfg.Port == "" {
+		cfg.Port = "3001"
+	}
+	if cfg.Env == "" {
+		cfg.Env = "development"
+	}
+
+	if cfg.DbConnectionString == "" {
+		return nil, errors.New("DB_CONNECTION_STRING is not set")
+	}
+	if cfg.ValkeyAddress == "" {
+		return nil, errors.New("VALKEY_ADDRESS is not set")
+	}
+	if err := requireSecret("JWT_SECRET", cfg.JwtSecret); err != nil {
+		return nil, err
+	}
+	if err := requireSecret("HMAC_SECRET_KEY", cfg.HmacSecretKey); err != nil {
+		return nil, err
+	}
+	if cfg.JwtSecret == cfg.HmacSecretKey {
+		return nil, errors.New("JWT_SECRET and HMAC_SECRET_KEY must be different")
+	}
+
+	origins := getenv("CORS_ALLOWED_ORIGINS")
+	if strings.TrimSpace(origins) == "" {
+		return nil, errors.New("CORS_ALLOWED_ORIGINS is not set")
+	}
+	allowed, err := ParseAllowedOrigins(origins)
+	if err != nil {
+		return nil, fmt.Errorf("CORS_ALLOWED_ORIGINS: %w", err)
+	}
+	cfg.CorsAllowedOrigins = allowed
+
+	return cfg, nil
+}
+
+func requireSecret(name, value string) error {
+	if value == "" {
+		return fmt.Errorf("%s is not set", name)
+	}
+	if len(value) < MinSecretLength {
+		return fmt.Errorf("%s must be at least %d bytes", name, MinSecretLength)
+	}
+	return nil
+}
+
+// ParseAllowedOrigins parses a comma-separated list of exact origins
+// (scheme://host[:port]). Wildcards, "null", paths, queries and userinfo are
+// rejected because the API allows credentialed CORS requests.
+func ParseAllowedOrigins(raw string) ([]string, error) {
+	origins := []string{}
+	for part := range strings.SplitSeq(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+
+		origin, err := parseOrigin(part)
+		if err != nil {
+			return nil, err
+		}
+		origins = append(origins, origin)
+	}
+
+	if len(origins) == 0 {
+		return nil, fmt.Errorf("%w: at least one origin is required", ErrInvalidOrigin)
+	}
+	return origins, nil
+}
+
+func parseOrigin(raw string) (string, error) {
+	if strings.Contains(raw, "*") {
+		return "", fmt.Errorf("%w: wildcards are not allowed: %q", ErrInvalidOrigin, raw)
+	}
+
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("%w: %q", ErrInvalidOrigin, raw)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return "", fmt.Errorf("%w: scheme must be http or https: %q", ErrInvalidOrigin, raw)
+	}
+	if u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" {
+		return "", fmt.Errorf("%w: %q", ErrInvalidOrigin, raw)
+	}
+	if u.Path != "" && u.Path != "/" {
+		return "", fmt.Errorf("%w: origin must not contain a path: %q", ErrInvalidOrigin, raw)
+	}
+
+	return u.Scheme + "://" + strings.ToLower(u.Host), nil
+}
