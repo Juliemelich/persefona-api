@@ -1,14 +1,11 @@
-// Package audit is the foundation for the activity log. In this phase it only
-// defines the event model, validation and metadata sanitisation; no events
-// are emitted and there is no audit table yet.
-//
-// When events are introduced, add every Action, Entity and SubjectType
-// constant to this file, and write each event in the same transaction as the
-// business change it describes.
+// Package audit is the activity log. Every Action, Entity and SubjectType
+// constant lives in this file, and each event is written with Service.LogEvent
+// in the same transaction as the business change it describes.
 package audit
 
 import (
 	"database/sql/driver"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -47,7 +44,13 @@ func (a Action) Value() (driver.Value, error) { return a.name, nil }
 // Scan implements the sql.Scanner interface so the enum can be read from text.
 func (a *Action) Scan(value any) error { return scanEnum(&a.name, value) }
 
-// No Action constants yet: audit events are out of scope for this phase.
+var (
+	ArticleCreated     = Action{"article_created"}
+	ArticleUpdated     = Action{"article_updated"}
+	ArticlePublished   = Action{"article_published"}
+	ArticleUnpublished = Action{"article_unpublished"}
+	ArticleDeleted     = Action{"article_deleted"}
+)
 
 type Entity struct{ name string }
 
@@ -60,7 +63,8 @@ func (e Entity) Value() (driver.Value, error) { return e.name, nil }
 func (e *Entity) Scan(value any) error { return scanEnum(&e.name, value) }
 
 var (
-	Staff = Entity{"staff"}
+	Staff   = Entity{"staff"}
+	Article = Entity{"article"}
 )
 
 type SubjectType struct{ name string }
@@ -74,12 +78,39 @@ func (s SubjectType) Value() (driver.Value, error) { return s.name, nil }
 func (s *SubjectType) Scan(value any) error { return scanEnum(&s.name, value) }
 
 var (
-	SubjectStaff = SubjectType{"staff"}
+	SubjectStaff   = SubjectType{"staff"}
+	SubjectArticle = SubjectType{"article"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never
 // carry secrets; LogEvent implementations run it through SanitizeMetadata.
 type Metadata map[string]any
+
+// Value implements the driver.Valuer interface; nil is stored as {} to match
+// the NOT NULL DEFAULT '{}' column.
+func (m Metadata) Value() (driver.Value, error) {
+	if m == nil {
+		return json.Marshal(map[string]any{})
+	}
+	return json.Marshal(m)
+}
+
+// Scan implements the sql.Scanner interface for the JSONB metadata column.
+func (m *Metadata) Scan(value any) error {
+	var b []byte
+	switch v := value.(type) {
+	case nil:
+		*m = Metadata{}
+		return nil
+	case []byte:
+		b = v
+	case string:
+		b = []byte(v)
+	default:
+		return fmt.Errorf("unsupported type for Metadata: %T", value)
+	}
+	return json.Unmarshal(b, m)
+}
 
 type AuditLog struct {
 	ID          int64

@@ -1,0 +1,145 @@
+// Package migrations holds static checks for the golang-migrate SQL files.
+// The tests only read the files; they never connect to a database.
+package migrations
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+)
+
+var fileName = regexp.MustCompile(`^(\d{6})_([a-z0-9_]+)\.(up|down)\.sql$`)
+
+func readMigration(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatalf("read %s: %v", name, err)
+	}
+	return normalize(string(b))
+}
+
+// normalize lowercases SQL, drops comments and collapses whitespace.
+func normalize(sql string) string {
+	var lines []string
+	for _, line := range strings.Split(sql, "\n") {
+		if i := strings.Index(line, "--"); i >= 0 {
+			line = line[:i]
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(strings.Fields(strings.ToLower(strings.Join(lines, " "))), " ")
+}
+
+func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
+	files, err := filepath.Glob("*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	versions := map[string]map[string]bool{}
+	for _, f := range files {
+		m := fileName.FindStringSubmatch(f)
+		if m == nil {
+			t.Fatalf("unexpected migration file name %q", f)
+		}
+		if versions[m[1]] == nil {
+			versions[m[1]] = map[string]bool{}
+		}
+		versions[m[1]][m[3]] = true
+	}
+	keys := make([]string, 0, len(versions))
+	for v := range versions {
+		keys = append(keys, v)
+	}
+	sort.Strings(keys)
+	for i, v := range keys {
+		if want := fmt.Sprintf("%06d", i+1); v != want {
+			t.Fatalf("expected version %s, got %s", want, v)
+		}
+		if !versions[v]["up"] || !versions[v]["down"] {
+			t.Fatalf("version %s must have both up and down files", v)
+		}
+	}
+	if len(keys) != 3 {
+		t.Fatalf("expected 3 migrations, got %d", len(keys))
+	}
+}
+
+func TestAuditLogsMigrationIsSeparateAndMatchesModel(t *testing.T) {
+	up := readMigration(t, "000002_create_audit_logs_table.up.sql")
+	for _, want := range []string{
+		"create table audit_logs (",
+		"id bigint generated always as identity primary key",
+		"actor_type text not null",
+		"actor_id int,",
+		"subject_type text not null",
+		"subject_id int,",
+		"action text not null",
+		"entity text not null",
+		"entity_id int,",
+		"metadata jsonb not null default '{}'",
+		"created_at timestamp with time zone not null default now()",
+		"create index idx_audit_logs_actor_id on audit_logs (actor_id)",
+		"create index idx_audit_logs_subject on audit_logs (subject_type, subject_id)",
+		"create index idx_audit_logs_entity on audit_logs (entity, entity_id)",
+		"create index idx_audit_logs_action on audit_logs (action)",
+		"create index idx_audit_logs_created_at on audit_logs (created_at desc)",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("audit up migration is missing %q", want)
+		}
+	}
+	for _, forbidden := range []string{"references", "articles"} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("audit up migration must not contain %q", forbidden)
+		}
+	}
+	if down := readMigration(t, "000002_create_audit_logs_table.down.sql"); down != "drop table if exists audit_logs;" {
+		t.Errorf("unexpected audit down migration %q", down)
+	}
+}
+
+func TestArticlesMigrationMatchesConfirmedModel(t *testing.T) {
+	up := readMigration(t, "000003_create_articles_tables.up.sql")
+	for _, want := range []string{
+		"create table articles (",
+		"id int generated always as identity primary key",
+		"author_id int not null references staff (id) on delete restrict",
+		"published_at timestamp with time zone,",
+		"created_at timestamp with time zone not null default now()",
+		"updated_at timestamp with time zone not null default now()",
+		"deleted_at timestamp with time zone",
+		"create index idx_articles_published_at_id on articles (published_at desc, id desc)",
+		"create index idx_articles_deleted_at on articles (deleted_at) where deleted_at is null",
+		"create table article_translations (",
+		"article_id int not null references articles (id) on delete cascade",
+		"language text not null check (language in ('cs', 'en'))",
+		"title text not null",
+		"perex text not null",
+		"slug text not null",
+		"content_html text not null",
+		"reading_minutes int not null check (reading_minutes > 0)",
+		"is_machine_translated boolean not null default false",
+		"cover_image_alt text,",
+		"constraint uq_article_translations_article_language unique (article_id, language)",
+		"create unique index uq_article_translations_slug on article_translations (slug)",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("articles up migration is missing %q", want)
+		}
+	}
+	for _, forbidden := range []string{"cover_image_id", "images", "is_featured", "audit_logs", "(language, slug)"} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("articles up migration must not contain %q", forbidden)
+		}
+	}
+
+	down := readMigration(t, "000003_create_articles_tables.down.sql")
+	if want := "drop table if exists article_translations; drop table if exists articles;"; down != want {
+		t.Errorf("unexpected articles down migration %q", down)
+	}
+}

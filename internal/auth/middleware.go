@@ -23,6 +23,12 @@ func StaffFromContext(ctx context.Context) (*staff.Staff, bool) {
 	return s, ok
 }
 
+// ContextWithStaff returns a copy of ctx carrying the authenticated staff
+// member, as AuthMiddleware.Authenticate does.
+func ContextWithStaff(ctx context.Context, s *staff.Staff) context.Context {
+	return context.WithValue(ctx, staffContextKey, s)
+}
+
 type AuthMiddleware struct {
 	service *Service
 }
@@ -51,8 +57,7 @@ func (m *AuthMiddleware) Authenticate(next http.Handler) http.Handler {
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), staffContextKey, s)
-		next.ServeHTTP(w, r.WithContext(ctx))
+		next.ServeHTTP(w, r.WithContext(ContextWithStaff(r.Context(), s)))
 	})
 }
 

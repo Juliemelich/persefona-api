@@ -1,0 +1,1073 @@
+{
+    "components": {
+        "schemas": {
+            "AdminArticle": {
+                "properties": {
+                    "author_id": {
+                        "example": 1,
+                        "type": "integer"
+                    },
+                    "content_html": {
+                        "example": "\u003ch2\u003eNadpis\u003c/h2\u003e",
+                        "type": "string"
+                    },
+                    "cover_image_alt": {
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "cover_image_url": {
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "created_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    },
+                    "id": {
+                        "example": "42",
+                        "type": "string"
+                    },
+                    "is_machine_translated": {
+                        "example": false,
+                        "type": "boolean"
+                    },
+                    "language": {
+                        "example": "cs",
+                        "type": "string"
+                    },
+                    "perex": {
+                        "example": "Krátké shrnutí článku.",
+                        "type": "string"
+                    },
+                    "published_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "reading_minutes": {
+                        "example": 3,
+                        "type": "integer"
+                    },
+                    "slug": {
+                        "example": "novy-clanek",
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "draft",
+                            "published"
+                        ],
+                        "example": "draft",
+                        "type": "string"
+                    },
+                    "title": {
+                        "example": "Nový článek",
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "Article": {
+                "properties": {
+                    "content_html": {
+                        "example": "\u003ch2\u003eNadpis\u003c/h2\u003e",
+                        "type": "string"
+                    },
+                    "cover_image_alt": {
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "cover_image_url": {
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "id": {
+                        "example": "42",
+                        "type": "string"
+                    },
+                    "perex": {
+                        "example": "Krátké shrnutí článku.",
+                        "type": "string"
+                    },
+                    "published_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    },
+                    "reading_minutes": {
+                        "example": 3,
+                        "type": "integer"
+                    },
+                    "slug": {
+                        "example": "novy-clanek",
+                        "type": "string"
+                    },
+                    "title": {
+                        "example": "Nový článek",
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "ArticleMinimal": {
+                "properties": {
+                    "cover_image_alt": {
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "cover_image_url": {
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "id": {
+                        "example": "42",
+                        "type": "string"
+                    },
+                    "perex": {
+                        "example": "Krátké shrnutí článku.",
+                        "type": "string"
+                    },
+                    "published_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    },
+                    "reading_minutes": {
+                        "example": 3,
+                        "type": "integer"
+                    },
+                    "slug": {
+                        "example": "novy-clanek",
+                        "type": "string"
+                    },
+                    "title": {
+                        "example": "Nový článek",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "ArticleRequest": {
+                "properties": {
+                    "content_html": {
+                        "example": "\u003ch2\u003eNadpis\u003c/h2\u003e",
+                        "type": "string"
+                    },
+                    "perex": {
+                        "example": "Krátké shrnutí článku.",
+                        "type": "string"
+                    },
+                    "reading_minutes": {
+                        "example": 3,
+                        "minimum": 1,
+                        "type": "integer"
+                    },
+                    "title": {
+                        "example": "Nový článek",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "ErrorResponse": {
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "Response-AdminArticle": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/AdminArticle"
+                    }
+                },
+                "type": "object"
+            },
+            "Response-Article": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/Article"
+                    }
+                },
+                "type": "object"
+            },
+            "Response-array_AdminArticle": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/AdminArticle"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "Response-array_ArticleMinimal": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/ArticleMinimal"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationError": {
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationErrorResponse": {
+                "properties": {
+                    "errors": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "CookieAuth": {
+                "description": "Staff session cookie set by POST /v1/auth/staff/login. Mutating requests must also send X-Requested-With.",
+                "in": "cookie",
+                "name": "__Host-persefona_access",
+                "type": "apiKey"
+            }
+        }
+    },
+    "info": {
+        "description": "Persefona Go REST API documentation.",
+        "title": "Persefona API",
+        "version": "1.0"
+    },
+    "externalDocs": {
+        "description": "",
+        "url": ""
+    },
+    "paths": {
+        "/v1/admin/articles": {
+            "get": {
+                "description": "Returns non-deleted drafts and published articles with their Czech translation: drafts first, then published articles newest first.",
+                "parameters": [
+                    {
+                        "description": "Filter by status",
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "enum": [
+                                "draft",
+                                "published"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Items per page (default 25, max 100)",
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "maximum": 100,
+                            "minimum": 1,
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Items to skip (default 0)",
+                        "in": "query",
+                        "name": "offset",
+                        "schema": {
+                            "minimum": 0,
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_AdminArticle"
+                                }
+                            }
+                        },
+                        "description": "Articles retrieved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid query parameters"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "List articles (admin)",
+                "tags": [
+                    "admin-articles"
+                ]
+            },
+            "post": {
+                "description": "Creates a draft with its Czech translation. The slug is generated from the title and is unique across all translations. content_html is sanitized; reading_minutes is derived from it when omitted.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ArticleRequest",
+                                "summary": "request",
+                                "description": "Article content"
+                            }
+                        }
+                    },
+                    "description": "Article content",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminArticle"
+                                }
+                            }
+                        },
+                        "description": "Draft created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Slug could not be allocated"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Create article draft (admin)",
+                "tags": [
+                    "admin-articles"
+                ]
+            }
+        },
+        "/v1/admin/articles/{id}": {
+            "delete": {
+                "description": "Soft-deletes a draft or published article. Its slug stays reserved.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Article ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Article deleted"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid article ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Article not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Delete article (admin)",
+                "tags": [
+                    "admin-articles"
+                ]
+            },
+            "get": {
+                "description": "Returns a non-deleted draft or published article with its Czech translation.",
+                "parameters": [
+                    {
+                        "description": "Article ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminArticle"
+                                }
+                            }
+                        },
+                        "description": "Article retrieved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid article ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Article not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Get article (admin)",
+                "tags": [
+                    "admin-articles"
+                ]
+            },
+            "put": {
+                "description": "Replaces the Czech translation of a draft or published article. The slug follows the title only until the article is first published. content_html is sanitized; reading_minutes is derived from it when omitted.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Article ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ArticleRequest",
+                                "summary": "request",
+                                "description": "Article content"
+                            }
+                        }
+                    },
+                    "description": "Article content",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminArticle"
+                                }
+                            }
+                        },
+                        "description": "Article updated"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid article ID or request body"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Article not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Slug could not be allocated"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Update article (admin)",
+                "tags": [
+                    "admin-articles"
+                ]
+            }
+        },
+        "/v1/admin/articles/{id}/publish": {
+            "post": {
+                "description": "Validates that title, perex and content are present and sets published_at to now.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Article ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminArticle"
+                                }
+                            }
+                        },
+                        "description": "Article published"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid article ID or missing required content"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Article not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Article is already published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Publish article (admin)",
+                "tags": [
+                    "admin-articles"
+                ]
+            }
+        },
+        "/v1/admin/articles/{id}/unpublish": {
+            "post": {
+                "description": "Sets published_at to null. The slug is preserved.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Article ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminArticle"
+                                }
+                            }
+                        },
+                        "description": "Article unpublished"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid article ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Article not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Article is not published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Unpublish article (admin)",
+                "tags": [
+                    "admin-articles"
+                ]
+            }
+        },
+        "/v1/articles": {
+            "get": {
+                "description": "Returns published, non-deleted articles with their Czech translation, ordered by published_at and id descending. An empty result is an empty array.",
+                "parameters": [
+                    {
+                        "description": "Items per page (default 100, max 100)",
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "maximum": 100,
+                            "minimum": 1,
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Items to skip (default 0)",
+                        "in": "query",
+                        "name": "offset",
+                        "schema": {
+                            "minimum": 0,
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_ArticleMinimal"
+                                }
+                            }
+                        },
+                        "description": "Articles retrieved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid paging parameters"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "summary": "List published articles",
+                "tags": [
+                    "articles"
+                ]
+            }
+        },
+        "/v1/articles/{slug}": {
+            "get": {
+                "description": "Returns a published, non-deleted article by the slug of its Czech translation. Drafts and deleted articles are not found.",
+                "parameters": [
+                    {
+                        "description": "Article slug",
+                        "in": "path",
+                        "name": "slug",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-Article"
+                                }
+                            }
+                        },
+                        "description": "Article retrieved"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Article not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "summary": "Get published article",
+                "tags": [
+                    "articles"
+                ]
+            }
+        }
+    },
+    "openapi": "3.1.0",
+    "servers": [
+        {
+            "url": "http://localhost:3001"
+        }
+    ]
+}

@@ -11,8 +11,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/Juliemelich/persefona-api/internal/articles"
+	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
 	"github.com/Juliemelich/persefona-api/internal/staff"
@@ -134,6 +137,7 @@ type harness struct {
 	handler  http.Handler
 	throttle *fakeThrottle
 	cfg      *config.Config
+	db       sqlmock.Sqlmock
 }
 
 func newHarness(t *testing.T) *harness {
@@ -149,7 +153,18 @@ func newHarness(t *testing.T) *harness {
 		&fakeStore{tokens: map[string]*auth.RefreshToken{}, revoked: map[uuid.UUID]bool{}},
 		throttle,
 	)
-	return &harness{handler: NewRouter(cfg, svc), throttle: throttle, cfg: cfg}
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("sqlmock: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := mock.ExpectationsWereMet(); err != nil {
+			t.Errorf("unmet expectations: %v", err)
+		}
+		_ = db.Close()
+	})
+	articlesSvc := articles.NewService(db, audit.NewService(db))
+	return &harness{handler: NewRouter(cfg, svc, articlesSvc), throttle: throttle, cfg: cfg, db: mock}
 }
 
 type requestOption func(*http.Request)
@@ -480,5 +495,68 @@ func TestClientIP(t *testing.T) {
 	r.RemoteAddr = "garbage"
 	if got := auth.ClientIP(r); got != "garbage" {
 		t.Fatalf("unexpected ip %q", got)
+	}
+}
+
+func TestPublicArticlesNeedNoAuthentication(t *testing.T) {
+	h := newHarness(t)
+	h.db.ExpectQuery(`FROM articles a`).WithArgs("cs", 100, 0).WillReturnRows(sqlmock.NewRows(nil))
+
+	res := h.do(http.MethodGet, "/v1/articles", "")
+	if res.StatusCode != http.StatusOK || strings.TrimSpace(res.Body) != `{"data":[]}` {
+		t.Fatalf("expected public empty list, got %d %s", res.StatusCode, res.Body)
+	}
+}
+
+var adminArticleRoutes = []struct{ method, path string }{
+	{http.MethodGet, "/v1/admin/articles"},
+	{http.MethodPost, "/v1/admin/articles"},
+	{http.MethodGet, "/v1/admin/articles/x"},
+	{http.MethodPut, "/v1/admin/articles/x"},
+	{http.MethodDelete, "/v1/admin/articles/x"},
+	{http.MethodPost, "/v1/admin/articles/x/publish"},
+	{http.MethodPost, "/v1/admin/articles/x/unpublish"},
+}
+
+func TestAdminArticlesRequireAuthentication(t *testing.T) {
+	h := newHarness(t)
+	for _, route := range adminArticleRoutes {
+		res := h.do(route.method, route.path, `{"title":"x"}`, withXRW)
+		if res.StatusCode != http.StatusUnauthorized {
+			t.Errorf("%s %s: expected 401 without session, got %d", route.method, route.path, res.StatusCode)
+		}
+	}
+}
+
+func TestAdminArticleMutationsRequireXRequestedWith(t *testing.T) {
+	h := newHarness(t)
+	access := cookieByName(h.login(t), auth.AccessTokenCookieName)
+	for _, route := range adminArticleRoutes {
+		if route.method == http.MethodGet {
+			continue
+		}
+		res := h.do(route.method, route.path, `{"title":"x"}`, withCookies(access))
+		if res.StatusCode != http.StatusForbidden {
+			t.Errorf("%s %s: expected 403 without X-Requested-With, got %d", route.method, route.path, res.StatusCode)
+		}
+	}
+}
+
+func TestAdminArticlesReachHandlersWhenAuthenticated(t *testing.T) {
+	h := newHarness(t)
+	access := cookieByName(h.login(t), auth.AccessTokenCookieName)
+	for _, route := range adminArticleRoutes {
+		if route.path == "/v1/admin/articles" {
+			continue
+		}
+		// The non-numeric ID is rejected by the handler, proving the request
+		// passed authentication and CSRF checks without touching the database.
+		res := h.do(route.method, route.path, `{"title":"x"}`, withXRW, withCookies(access))
+		if res.StatusCode != http.StatusBadRequest {
+			t.Errorf("%s %s: expected 400 from handler, got %d %s", route.method, route.path, res.StatusCode, res.Body)
+		}
+		if res.Header.Get("Cache-Control") != "no-store" {
+			t.Errorf("%s %s: admin responses must not be cached", route.method, route.path)
+		}
 	}
 }

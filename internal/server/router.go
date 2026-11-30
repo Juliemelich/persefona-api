@@ -4,19 +4,21 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/go-chi/chi"
-	chiMiddleware "github.com/go-chi/chi/middleware"
+	"github.com/go-chi/chi/v5"
+	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 
+	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
 )
 
 // NewRouter wires middleware and routes. cfg.CorsAllowedOrigins must already
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
-func NewRouter(cfg *config.Config, authSvc *auth.Service) http.Handler {
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
+	articlesHandlers := articles.NewHandlers(articlesSvc)
 
 	r := chi.NewRouter()
 
@@ -49,6 +51,26 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service) http.Handler {
 			r.Post("/refresh", authHandlers.Refresh)
 			r.Post("/logout", authHandlers.Logout)
 			r.With(authMiddleware.Authenticate).Get("/userinfo", authHandlers.UserInfo)
+		})
+
+		r.Route("/articles", func(r chi.Router) {
+			r.Get("/", articlesHandlers.ListPublished)
+			r.Get("/{slug}", articlesHandlers.GetPublished)
+		})
+
+		r.Route("/admin", func(r chi.Router) {
+			r.Use(auth.NoStore)
+			r.Use(authMiddleware.Authenticate)
+
+			r.Route("/articles", func(r chi.Router) {
+				r.Get("/", articlesHandlers.List)
+				r.Post("/", articlesHandlers.Create)
+				r.Get("/{id}", articlesHandlers.Get)
+				r.Put("/{id}", articlesHandlers.Update)
+				r.Delete("/{id}", articlesHandlers.Delete)
+				r.Post("/{id}/publish", articlesHandlers.Publish)
+				r.Post("/{id}/unpublish", articlesHandlers.Unpublish)
+			})
 		})
 	})
 

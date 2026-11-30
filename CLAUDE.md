@@ -1,6 +1,6 @@
 # persefona-api
 
-Go REST API for Persefona, initially only health check, single-admin authentication, audit foundation, and a staff-account migration. Do not implement article/content/image endpoints or article migrations in this phase.
+Go REST API for Persefona. Current scope (Stage A): health check, single-admin authentication, the audit log, and the articles API (public list/detail, staff-authenticated admin CRUD with publish/unpublish/soft delete). Images and cover uploads are not implemented yet: cover fields are always `null`, and there is no images table.
 
 ## Commands
 
@@ -8,6 +8,7 @@ Go REST API for Persefona, initially only health check, single-admin authenticat
 - `make lint` — golangci-lint.
 - `make test` — `go test ./...`.
 - `make format` — format with the repository's configured Go formatters.
+- `make generate-docs` — regenerate OpenAPI 3.1 JSON/YAML in `docs/` with swag (no Go file, no runtime dependency).
 - `make seed-admin` — securely create the initial staff account; never accept or log a password as a command argument.
 - `docker compose up -d` — local PostgreSQL, Valkey, Garage S3-compatible service.
 - `migrate -path migrations -database "$DB_CONNECTION_STRING" up` — local migration only.
@@ -20,7 +21,7 @@ Locally set `CORS_ALLOWED_ORIGINS=http://localhost:5174` and admin `PUBLIC_API_B
 
 ## Architecture and dependencies
 
-Follow the domain-oriented structure and Go conventions in `M2safe/m2safe-api`, which is the reference even though its module path is still `github.com/lemonitech/real-invest-point-api`. Module path here is `github.com/Juliemelich/persefona-api`. Follow its Go 1.26.x toolchain and dependency versions. Keep PostgreSQL, Valkey, and Garage in local Compose. No email or Sentry in this phase. Do not add dependencies without approval.
+Follow the domain-oriented structure and Go conventions in `M2safe/m2safe-api`, which is the reference even though its module path is still `github.com/lemonitech/real-invest-point-api`. Module path here is `github.com/Juliemelich/persefona-api`. Follow its Go 1.26.x toolchain and dependency versions. Keep PostgreSQL, Valkey, and Garage in local Compose. No email or Sentry in this phase. Do not add dependencies without approval. Approved additions: `github.com/microcosm-cc/bluemonday` (article HTML sanitization).
 
 ## Security requirements
 
@@ -30,11 +31,11 @@ Follow the domain-oriented structure and Go conventions in `M2safe/m2safe-api`, 
 - Login rate limit: five failed attempts per normalized account + client IP within 15 minutes, then apply a temporary delay/block using Valkey. Do not expose whether an account exists; login errors are uniform.
 - Follow the reference auth mechanisms: 15-minute HS256 access token, 7-day refresh token, rotating token family, HMAC-SHA256 refresh-token hashes, bcrypt cost 12.
 - The sole initial account is provisioned by CLI/Make target. The schema must support additional accounts later, but do not implement invitations, roles, public registration, email flows, or password reset.
-- Keep an audit package foundation, but no audit events or audit-table migration in this phase. Never include secrets in logs.
+- Every state mutation writes its audit event with `audit.Service.LogEvent(ctx, tx, ...)` in the same transaction; an audit failure rolls the change back. Article events: `article_created`, `article_updated`, `article_published`, `article_unpublished`, `article_deleted` (actor = staff, subject/entity = article). Never put article content, secrets, tokens or cookies in audit metadata or logs.
 
 ## Database and scope
 
-Only create the staff/user table migration. No articles, translations, images, or other domain tables. All migration commands target only the local development database. `/health` must be usable without authentication.
+Migrations: `000001` staff, `000002` audit_logs, `000003` articles + article_translations. Do not add images or other domain tables without approval. Article slugs are globally unique across all translations; they follow the title until first publication and are preserved afterwards. `content_html` is sanitized at write time with the exact, binding allowlist in `internal/articles/content.go`: elements `p`, `br`, `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, and `blockquote`; only `a[href]` is allowed, with protocols `http`, `https`, and `mailto`. No other elements or attributes are permitted, especially no `img`, `style`, `id`, or `class`. The API allowlist and the Persefona admin TipTap extension configuration are one contract, not separate decisions. Any editor extension enabled later must match this list exactly and both sides must be updated and reviewed together, or the API may silently strip formatting the editor allows. All migration commands target only the local development database. `/health` must be usable without authentication.
 
 ## Git and external systems
 

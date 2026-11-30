@@ -11,6 +11,12 @@ REQUIRE_LOCAL_DB = case "$$DB_CONNECTION_STRING" in \
 dev:
 	air
 
+# Writes OpenAPI 3.1 JSON/YAML to docs/. No Go file is generated, so the API
+# binary gains no swag runtime dependency.
+.PHONY: generate-docs
+generate-docs:
+	swag init -g main.go -d ./cmd/api,./internal/articles,./internal/domain --parseInternal --v3.1 --outputTypes json,yaml --output docs
+
 .PHONY: lint
 lint:
 	golangci-lint run
@@ -34,3 +40,7 @@ migrate:
 .PHONY: seed-admin
 seed-admin:
 	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-admin
+
+.PHONY: seed-articles
+seed-articles:
+	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-articles

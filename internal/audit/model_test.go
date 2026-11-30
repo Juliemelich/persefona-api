@@ -95,6 +95,49 @@ func TestSanitizeMetadataRedactsSecrets(t *testing.T) {
 	}
 }
 
+func TestArticleEventConstants(t *testing.T) {
+	want := map[string]string{
+		ArticleCreated.String():     "article_created",
+		ArticleUpdated.String():     "article_updated",
+		ArticlePublished.String():   "article_published",
+		ArticleUnpublished.String(): "article_unpublished",
+		ArticleDeleted.String():     "article_deleted",
+		Article.String():            "article",
+		SubjectArticle.String():     "article",
+	}
+	for got, expected := range want {
+		if got != expected {
+			t.Errorf("expected %q, got %q", expected, got)
+		}
+	}
+}
+
+func TestMetadataValueAndScan(t *testing.T) {
+	v, err := Metadata(nil).Value()
+	if err != nil || string(v.([]byte)) != "{}" {
+		t.Fatalf("nil metadata must be stored as {}, got %s, %v", v, err)
+	}
+
+	v, err = Metadata{"a": 1}.Value()
+	if err != nil || string(v.([]byte)) != `{"a":1}` {
+		t.Fatalf("unexpected value %s, %v", v, err)
+	}
+
+	var m Metadata
+	if err := m.Scan([]byte(`{"b":"c"}`)); err != nil || m["b"] != "c" {
+		t.Fatalf("unexpected scan %v, %v", m, err)
+	}
+	if err := m.Scan(`{"d":true}`); err != nil || m["d"] != true {
+		t.Fatalf("unexpected scan of string %v, %v", m, err)
+	}
+	if err := m.Scan(nil); err != nil || m == nil || len(m) != 0 {
+		t.Fatalf("NULL must scan to an empty map, got %v, %v", m, err)
+	}
+	if err := m.Scan(42); err == nil {
+		t.Fatal("expected error scanning unsupported type")
+	}
+}
+
 func TestEnumScan(t *testing.T) {
 	var a Action
 	if err := a.Scan([]byte("x")); err != nil || a.String() != "x" {

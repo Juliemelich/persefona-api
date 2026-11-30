@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Juliemelich/persefona-api/internal/articles"
+	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
 	"github.com/Juliemelich/persefona-api/internal/database"
@@ -18,6 +20,16 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/valkey"
 )
 
+//	@title			Persefona API
+//	@version		1.0
+//	@description	Persefona Go REST API documentation.
+
+//	@servers.url	http://localhost:3001
+
+// @securityDefinitions.apikey	CookieAuth
+// @in							cookie
+// @name						__Host-persefona_access
+// @description				Staff session cookie set by POST /v1/auth/staff/login. Mutating requests must also send X-Requested-With.
 func main() {
 	cfg := config.LoadConfig()
 
@@ -35,10 +47,12 @@ func main() {
 		auth.NewValkeyRefreshTokenStore(valkeyClient),
 		auth.NewValkeyLoginThrottle(valkeyClient),
 	)
+	auditSvc := audit.NewService(db)
+	articlesSvc := articles.NewService(db, auditSvc)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           server.NewRouter(cfg, authSvc),
+		Handler:           server.NewRouter(cfg, authSvc, articlesSvc),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

@@ -2,21 +2,21 @@ package domain
 
 type Response[T any] struct {
 	Data T `json:"data"`
-}
+} // @name Response
 
 type ErrorResponse struct {
 	Message string `json:"message"`
-}
+} // @name ErrorResponse
 
 type ValidationErrorResponse struct {
 	Message string            `json:"message"`
 	Errors  []ValidationError `json:"errors"`
-}
+} // @name ValidationErrorResponse
 
 type ValidationError struct {
 	Field   string `json:"field"`
 	Message string `json:"message"`
-}
+} // @name ValidationError
 
 type SuccessResponse struct {
 	Message string `json:"message"`

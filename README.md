@@ -1,11 +1,14 @@
 # Persefona API
 
-Go REST API for Persefona. This phase provides only:
+Go REST API for Persefona. Stage A provides:
 
 - `GET /health` (no authentication)
 - staff authentication (login, refresh, logout, userinfo) using cookies
-- an audit package foundation (model and validation only; no events, no table)
-- a single migration creating the `staff` table
+- the articles API: public list/detail and staff-authenticated admin CRUD
+- an audit log written in the same transaction as every article mutation
+- migrations for `staff`, `audit_logs`, `articles` and `article_translations`
+
+Images are not implemented yet; article cover fields are always `null`.
 
 ## Prerequisites
 
@@ -20,6 +23,7 @@ cp .env.example .env          # then fill in the secrets (see comments in the fi
 docker compose up -d          # PostgreSQL, Valkey, Garage (S3-compatible) on 127.0.0.1
 make migrate                  # or: migrate -path migrations -database "$DB_CONNECTION_STRING" up
 make seed-admin               # prompts for email, full name and password (hidden)
+make seed-articles             # imports the public placeholder articles (local DB only)
 make dev                      # Air hot reload, http://localhost:3001
 ```
 
@@ -48,6 +52,8 @@ invitation, registration, role or password-reset flows exist.
 | `make test-integration` | Also runs Valkey store/throttle tests (`-tags integration`, needs `VALKEY_ADDRESS`) |
 | `make migrate` | Apply migrations to the local database |
 | `make seed-admin` | Create the initial staff account interactively |
+| `make seed-articles` | Insert the exact public placeholder articles into the local database; requires an existing staff account and refuses conflicting rows |
+| `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
 
@@ -92,3 +98,47 @@ Frontend requests must use `credentials: "include"` and send
 - An access token stays valid until it expires (≤15 minutes) after logout.
 - `Secure` cookies over plain `http://localhost` work in Chrome and Firefox;
   other browsers may require HTTPS locally.
+
+## Articles
+
+Public routes (no authentication, Czech translation only):
+
+| Route | Description |
+|---|---|
+| `GET /v1/articles?limit=&offset=` | Published, non-deleted articles, newest first (`published_at DESC, id DESC`). `limit` 1–100 (default 100), `offset` ≥ 0. Empty result is `{"data":[]}` |
+| `GET /v1/articles/{slug}` | Published, non-deleted article; `404` otherwise |
+
+List items: `id` (decimal string), `slug`, `title`, `perex`, `published_at`
+(RFC 3339 UTC), `reading_minutes`, `cover_image_url: null`,
+`cover_image_alt: null`. The detail adds `content_html` and `updated_at`.
+
+Admin routes under `/v1/admin/articles` require the staff session cookie;
+mutations also require `X-Requested-With`:
+
+| Route | Description |
+|---|---|
+| `GET /?status=draft\|published&limit=&offset=` | Non-deleted articles, drafts first; `limit` 1–100 (default 25) |
+| `POST /` | Create a draft (`201`) |
+| `GET /{id}` | Get a draft or published article |
+| `PUT /{id}` | Replace the Czech translation (draft or published) |
+| `POST /{id}/publish` | Requires title, perex and content; sets `published_at` to now |
+| `POST /{id}/unpublish` | Sets `published_at` to `null` |
+| `DELETE /{id}` | Soft delete (`204`) |
+
+Request body: `{"title","perex","content_html","reading_minutes"?}`.
+
+- `content_html` is sanitized on every write: the only elements are `p`, `br`,
+  `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, and `blockquote`; only `a[href]`
+  is allowed, with `http`, `https`, and `mailto` protocols. No other elements or
+  attributes are permitted (including `img`, `style`, `id`, and `class`).
+- `reading_minutes` defaults to `ceil(words / 200)` (minimum 1) of the text
+  with tags removed, only when omitted or `null`; explicit values must be > 0.
+- Slugs are generated from the title, are unique across all translations and
+  languages (`-2`, `-3`, … on collision), follow the title until the article is
+  first published and are then preserved. Concurrent collisions are retried.
+- Errors are `{"message"}`; validation errors are `400` with
+  `{"message","errors":[{"field","message"}]}`. Publishing an already published
+  article or unpublishing a draft returns `409`.
+- Every mutation writes an audit event (`article_created`, `article_updated`,
+  `article_published`, `article_unpublished`, `article_deleted`) in the same
+  transaction. Audit metadata never contains article content.
