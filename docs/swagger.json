@@ -159,6 +159,11 @@
                         "example": "\u003ch2\u003eNadpis\u003c/h2\u003e",
                         "type": "string"
                     },
+                    "cover_image_alt": {
+                        "example": "Popis titulního obrázku",
+                        "type": "string",
+                        "x-nullable": true
+                    },
                     "perex": {
                         "example": "Krátké shrnutí článku.",
                         "type": "string"
@@ -271,7 +276,7 @@
     "paths": {
         "/v1/admin/articles": {
             "get": {
-                "description": "Returns non-deleted drafts and published articles with their Czech translation: drafts first, then published articles newest first.",
+                "description": "Returns non-deleted drafts and published articles with their Czech translation: drafts first, then published articles newest first. cover_image_url is the absolute URL of the small card image, or null without a cover image.",
                 "parameters": [
                     {
                         "description": "Filter by status",
@@ -739,7 +744,7 @@
         },
         "/v1/admin/articles/{id}/publish": {
             "post": {
-                "description": "Validates that title, perex and content are present and sets published_at to now.",
+                "description": "Validates that title, perex and content are present and, when the article has a cover image, that the Czech cover_image_alt is not blank. Sets published_at to now.",
                 "parameters": [
                     {
                         "description": "Any non-empty value (CSRF protection)",
@@ -951,7 +956,7 @@
         },
         "/v1/articles": {
             "get": {
-                "description": "Returns published, non-deleted articles with their Czech translation, ordered by published_at and id descending. An empty result is an empty array.",
+                "description": "Returns published, non-deleted articles with their Czech translation, ordered by published_at and id descending. An empty result is an empty array. cover_image_url is the absolute URL of the small card image, or null without a cover image.",
                 "parameters": [
                     {
                         "description": "Items per page (default 100, max 100)",
@@ -1013,7 +1018,7 @@
         },
         "/v1/articles/{slug}": {
             "get": {
-                "description": "Returns a published, non-deleted article by the slug of its Czech translation. Drafts and deleted articles are not found.",
+                "description": "Returns a published, non-deleted article by the slug of its Czech translation. Drafts and deleted articles are not found. cover_image_url is the absolute URL of the large detail image, or null without a cover image.",
                 "parameters": [
                     {
                         "description": "Article slug",

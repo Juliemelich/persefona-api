@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/joho/godotenv"
@@ -14,7 +16,17 @@ import (
 // MinSecretLength is the minimum length in bytes of JWT_SECRET and HMAC_SECRET_KEY.
 const MinSecretLength = 32
 
-var ErrInvalidOrigin = errors.New("invalid CORS origin")
+var (
+	ErrInvalidOrigin        = errors.New("invalid CORS origin")
+	ErrInvalidImagesBaseURL = errors.New("invalid public images base URL")
+)
+
+// imagesBasePath is the optional path prefix of PUBLIC_IMAGES_BASE_URL: zero
+// or more non-empty segments of unreserved URL characters, excluding the dot
+// segments "." and "..".
+var imagesBasePath = regexp.MustCompile(
+	`^(/([A-Za-z0-9_~-][A-Za-z0-9._~-]*|\.[A-Za-z0-9_~-][A-Za-z0-9._~-]*|\.\.[A-Za-z0-9._~-]+))*/?$`,
+)
 
 type Config struct {
 	Port               string
@@ -26,6 +38,9 @@ type Config struct {
 	JwtSecret          string
 	HmacSecretKey      string
 	CorsAllowedOrigins []string
+	// PublicImagesBaseURL is the absolute base URL that public image URLs are
+	// built from, without a trailing slash. It is empty when not configured.
+	PublicImagesBaseURL string
 }
 
 // LoadConfig loads configuration from the environment (and .env, if present)
@@ -114,7 +129,72 @@ func FromEnv(getenv func(string) string) (*Config, error) {
 	}
 	cfg.CorsAllowedOrigins = allowed
 
+	// Optional so local development works before any image exists; articles
+	// with a cover image then fail closed when their URL is built.
+	if imagesBase := getenv("PUBLIC_IMAGES_BASE_URL"); strings.TrimSpace(imagesBase) != "" {
+		base, err := ParsePublicImagesBaseURL(imagesBase)
+		if err != nil {
+			return nil, fmt.Errorf("PUBLIC_IMAGES_BASE_URL: %w", err)
+		}
+		cfg.PublicImagesBaseURL = base
+	}
+
 	return cfg, nil
+}
+
+// ParsePublicImagesBaseURL validates an absolute images base URL
+// (scheme://host[:port][/path]) and returns it without a trailing slash.
+// HTTPS is required, except that plain HTTP is allowed for loopback hosts
+// (localhost, 127.0.0.0/8, ::1) in local development. Userinfo, queries,
+// fragments, wildcards and dot path segments are rejected. Errors never include
+// the input, which may contain credentials or a signed query token.
+func ParsePublicImagesBaseURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", fmt.Errorf("%w: empty", ErrInvalidImagesBaseURL)
+	}
+	if strings.Contains(raw, "*") {
+		return "", fmt.Errorf("%w: wildcards are not allowed", ErrInvalidImagesBaseURL)
+	}
+
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("%w: malformed URL", ErrInvalidImagesBaseURL)
+	}
+	if u.Host == "" || u.Hostname() == "" || u.Opaque != "" {
+		return "", fmt.Errorf("%w: must be an absolute URL with a host", ErrInvalidImagesBaseURL)
+	}
+	if u.User != nil {
+		return "", fmt.Errorf("%w: userinfo is not allowed", ErrInvalidImagesBaseURL)
+	}
+	if u.RawQuery != "" || u.ForceQuery {
+		return "", fmt.Errorf("%w: query is not allowed", ErrInvalidImagesBaseURL)
+	}
+	if u.Fragment != "" || strings.Contains(raw, "#") {
+		return "", fmt.Errorf("%w: fragment is not allowed", ErrInvalidImagesBaseURL)
+	}
+	switch u.Scheme {
+	case "https":
+	case "http":
+		if !isLoopbackHost(u.Hostname()) {
+			return "", fmt.Errorf("%w: http is only allowed for loopback hosts", ErrInvalidImagesBaseURL)
+		}
+	default:
+		return "", fmt.Errorf("%w: scheme must be https (or http for loopback)", ErrInvalidImagesBaseURL)
+	}
+	if u.RawPath != "" || !imagesBasePath.MatchString(u.Path) {
+		return "", fmt.Errorf("%w: invalid path", ErrInvalidImagesBaseURL)
+	}
+
+	return u.Scheme + "://" + strings.ToLower(u.Host) + strings.TrimSuffix(u.Path, "/"), nil
+}
+
+func isLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 func requireSecret(name, value string) error {

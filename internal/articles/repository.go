@@ -17,7 +17,7 @@ func NewRepository(db *sql.DB) *Repository {
 
 // selectArticle joins each article with its translation in language $1.
 const selectArticle = `
-	SELECT a.id, a.author_id, a.published_at, a.created_at, a.updated_at, a.deleted_at,
+	SELECT a.id, a.author_id, a.published_at, a.created_at, a.updated_at, a.deleted_at, a.cover_image_key,
 		t.id, t.language, t.title, t.perex, t.slug, t.content_html, t.reading_minutes,
 		t.is_machine_translated, t.cover_image_alt, t.created_at, t.updated_at
 	FROM articles a
@@ -100,20 +100,20 @@ func (r *Repository) CreateArticle(ctx context.Context, q database.Querier, auth
 
 func (r *Repository) CreateTranslation(ctx context.Context, q database.Querier, articleID int, t Translation) error {
 	query := `
-		INSERT INTO article_translations (article_id, language, title, perex, slug, content_html, reading_minutes)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO article_translations (article_id, language, title, perex, slug, content_html, reading_minutes, cover_image_alt)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 	`
-	_, err := q.ExecContext(ctx, query, articleID, t.Language, t.Title, t.Perex, t.Slug, t.ContentHTML, t.ReadingMinutes)
+	_, err := q.ExecContext(ctx, query, articleID, t.Language, t.Title, t.Perex, t.Slug, t.ContentHTML, t.ReadingMinutes, t.CoverImageAlt)
 	return err
 }
 
 func (r *Repository) UpdateTranslation(ctx context.Context, q database.Querier, t Translation) error {
 	query := `
 		UPDATE article_translations
-		SET title = $2, perex = $3, slug = $4, content_html = $5, reading_minutes = $6, updated_at = NOW()
+		SET title = $2, perex = $3, slug = $4, content_html = $5, reading_minutes = $6, cover_image_alt = $7, updated_at = NOW()
 		WHERE id = $1
 	`
-	res, err := q.ExecContext(ctx, query, t.ID, t.Title, t.Perex, t.Slug, t.ContentHTML, t.ReadingMinutes)
+	res, err := q.ExecContext(ctx, query, t.ID, t.Title, t.Perex, t.Slug, t.ContentHTML, t.ReadingMinutes, t.CoverImageAlt)
 	return requireOneRow(res, err)
 }
 
@@ -190,6 +190,7 @@ func scan(row scanner) (*Article, error) {
 		&a.CreatedAt,
 		&a.UpdatedAt,
 		&a.DeletedAt,
+		&a.CoverImageKey,
 		&a.Translation.ID,
 		&a.Translation.Language,
 		&a.Translation.Title,

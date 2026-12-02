@@ -11,6 +11,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
+	"github.com/Juliemelich/persefona-api/internal/images"
 )
 
 // NewRouter wires middleware and routes. cfg.CorsAllowedOrigins must already
@@ -18,7 +19,7 @@ import (
 func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
-	articlesHandlers := articles.NewHandlers(articlesSvc)
+	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 
 	r := chi.NewRouter()
 

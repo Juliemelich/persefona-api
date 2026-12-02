@@ -22,8 +22,9 @@ import (
 )
 
 const (
-	allowedOrigin = "https://admin.example.com"
-	testPassword  = "correct horse battery staple"
+	allowedOrigin     = "https://admin.example.com"
+	testPassword      = "correct horse battery staple"
+	testImagesBaseURL = "http://localhost:9001/persefona-images"
 )
 
 var passwordHash = func() string {
@@ -143,9 +144,10 @@ type harness struct {
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 	cfg := &config.Config{
-		JwtSecret:          strings.Repeat("j", 32),
-		HmacSecretKey:      strings.Repeat("h", 32),
-		CorsAllowedOrigins: []string{allowedOrigin},
+		JwtSecret:           strings.Repeat("j", 32),
+		HmacSecretKey:       strings.Repeat("h", 32),
+		CorsAllowedOrigins:  []string{allowedOrigin},
+		PublicImagesBaseURL: testImagesBaseURL,
 	}
 	throttle := &fakeThrottle{failures: map[string]int{}}
 	svc := auth.NewService(cfg,
@@ -505,6 +507,22 @@ func TestPublicArticlesNeedNoAuthentication(t *testing.T) {
 	res := h.do(http.MethodGet, "/v1/articles", "")
 	if res.StatusCode != http.StatusOK || strings.TrimSpace(res.Body) != `{"data":[]}` {
 		t.Fatalf("expected public empty list, got %d %s", res.StatusCode, res.Body)
+	}
+}
+
+func TestPublicArticlesUseConfiguredImagesBaseURL(t *testing.T) {
+	h := newHarness(t)
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	h.db.ExpectQuery(`FROM articles a`).WithArgs("cs", 100, 0).WillReturnRows(sqlmock.NewRows([]string{
+		"id", "author_id", "published_at", "created_at", "updated_at", "deleted_at", "cover_image_key",
+		"t_id", "language", "title", "perex", "slug", "content_html", "reading_minutes",
+		"is_machine_translated", "cover_image_alt", "t_created_at", "t_updated_at",
+	}).AddRow(42, 1, now, now, now, nil, "articles/42/abc", 7, "cs", "T", "P", "t", "<p>x</p>", 1, false, "Popis", now, now))
+
+	res := h.do(http.MethodGet, "/v1/articles", "")
+	want := `"cover_image_url":"` + testImagesBaseURL + `/articles/42/abc/card.jpg"`
+	if res.StatusCode != http.StatusOK || !strings.Contains(res.Body, want) {
+		t.Fatalf("expected absolute card URL from config, got %d %s", res.StatusCode, res.Body)
 	}
 }
 

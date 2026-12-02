@@ -16,6 +16,7 @@ import (
 
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
+	"github.com/Juliemelich/persefona-api/internal/images"
 	"github.com/Juliemelich/persefona-api/internal/staff"
 )
 
@@ -59,10 +60,17 @@ type testResponse struct {
 	body   string
 }
 
+const testImagesBaseURL = "https://images.example.com/persefona"
+
 func newHandlerHarness(t *testing.T) (func(method, path, body string) testResponse, sqlmock.Sqlmock) {
 	t.Helper()
+	return newHandlerHarnessWithImages(t, testImagesBaseURL)
+}
+
+func newHandlerHarnessWithImages(t *testing.T, imagesBaseURL string) (func(method, path, body string) testResponse, sqlmock.Sqlmock) {
+	t.Helper()
 	svc, mock := newMockService(t)
-	router := newTestRouter(NewHandlers(svc), &staff.Staff{ID: staffActorID})
+	router := newTestRouter(NewHandlers(svc, images.NewURLBuilder(imagesBaseURL)), &staff.Staff{ID: staffActorID})
 	return func(method, path, body string) testResponse {
 		var reader io.Reader
 		if body != "" {
@@ -397,7 +405,7 @@ func TestAdminCreateComputesReadingTimeWhenOmitted(t *testing.T) {
 	mock.ExpectQuery(insertArticleSQL).WithArgs(staffActorID).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(sampleArticleID))
 	mock.ExpectQuery(takenSlugsSQL).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
 	mock.ExpectExec(insertTranslationSQL).
-		WithArgs(sampleArticleID, "cs", defaultSampleTitle, defaultSamplePerex, defaultSampleSlug, "<strong>a b c</strong>", 1).
+		WithArgs(sampleArticleID, "cs", defaultSampleTitle, defaultSamplePerex, defaultSampleSlug, "<strong>a b c</strong>", 1, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, audit.ArticleCreated, sampleArticleID)
 	mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow()))
@@ -430,7 +438,7 @@ func TestAdminCreateHonorsExplicitReadingMinutesAndNullMeansOmitted(t *testing.T
 			mock.ExpectQuery(insertArticleSQL).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(sampleArticleID))
 			mock.ExpectQuery(takenSlugsSQL).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
 			mock.ExpectExec(insertTranslationSQL).
-				WithArgs(sampleArticleID, "cs", defaultSampleTitle, "", defaultSampleSlug, "", tc.minutes).
+				WithArgs(sampleArticleID, "cs", defaultSampleTitle, "", defaultSampleSlug, "", tc.minutes, nil).
 				WillReturnResult(sqlmock.NewResult(0, 1))
 			expectAudit(mock, audit.ArticleCreated, sampleArticleID)
 			mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow()))
@@ -443,9 +451,63 @@ func TestAdminCreateHonorsExplicitReadingMinutesAndNullMeansOmitted(t *testing.T
 	}
 }
 
+func TestAdminCreateAcceptsCoverAltButNeverClientStorageKey(t *testing.T) {
+	cases := map[string]struct {
+		body string
+		alt  any
+	}{
+		"trimmed alt": {`{"title":"Hello World","cover_image_alt":"  Popis  ","cover_image_key":"articles/1/evil"}`, "Popis"},
+		"null alt":    {`{"title":"Hello World","cover_image_alt":null,"cover_image_key":"articles/1/evil"}`, nil},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			do, mock := newHandlerHarness(t)
+			mock.ExpectBegin()
+			// The articles insert takes only the author: no client key is stored.
+			mock.ExpectQuery(insertArticleSQL).WithArgs(staffActorID).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(sampleArticleID))
+			mock.ExpectQuery(takenSlugsSQL).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
+			mock.ExpectExec(insertTranslationSQL).
+				WithArgs(sampleArticleID, "cs", defaultSampleTitle, "", defaultSampleSlug, "", 1, tc.alt).
+				WillReturnResult(sqlmock.NewResult(0, 1))
+			expectAudit(mock, audit.ArticleCreated, sampleArticleID)
+			mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow()))
+			mock.ExpectCommit()
+
+			res := do(http.MethodPost, "/v1/admin/articles", tc.body)
+			if res.status != http.StatusCreated {
+				t.Fatalf("expected 201, got %d %s", res.status, res.body)
+			}
+			if strings.Contains(res.body, "cover_image_key") || strings.Contains(res.body, "evil") {
+				t.Fatalf("storage key must never be echoed: %s", res.body)
+			}
+		})
+	}
+}
+
+func TestAdminUpdateAcceptsCoverAltButNeverClientStorageKey(t *testing.T) {
+	do, mock := newHandlerHarness(t)
+	mock.ExpectBegin()
+	mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(sampleRow().published()))
+	mock.ExpectExec(updateTranslationSQL).
+		WithArgs(sampleTranslationID, defaultSampleTitle, "", defaultSampleSlug, "", 1, "Popis").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec(touchArticleSQL).WithArgs(sampleArticleID).WillReturnResult(sqlmock.NewResult(0, 1))
+	expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
+	mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow().published()))
+	mock.ExpectCommit()
+
+	res := do(http.MethodPut, "/v1/admin/articles/42", `{"title":"Hello World","cover_image_alt":" Popis ","cover_image_key":"articles/1/evil"}`)
+	if res.status != http.StatusOK {
+		t.Fatalf("expected 200, got %d %s", res.status, res.body)
+	}
+	if strings.Contains(res.body, "cover_image_key") || strings.Contains(res.body, "evil") {
+		t.Fatalf("storage key must never be echoed: %s", res.body)
+	}
+}
+
 func TestAdminCreateRejectsInvalidBodies(t *testing.T) {
 	do, _ := newHandlerHarness(t)
-	for _, body := range []string{``, `{`, `[]`, `{"title":1}`, `{"reading_minutes":"5"}`, `{"title":"a"} {"title":"b"}`} {
+	for _, body := range []string{``, `{`, `[]`, `{"title":1}`, `{"reading_minutes":"5"}`, `{"title":"a","cover_image_alt":5}`, `{"title":"a"} {"title":"b"}`} {
 		assertErrorMessage(t, do(http.MethodPost, "/v1/admin/articles", body), http.StatusBadRequest)
 	}
 }
@@ -457,7 +519,7 @@ func TestAdminCreateValidationErrors(t *testing.T) {
 
 func TestAdminCreateRequiresAuthenticatedStaff(t *testing.T) {
 	svc, _ := newMockService(t)
-	router := newTestRouter(NewHandlers(svc), nil)
+	router := newTestRouter(NewHandlers(svc, images.NewURLBuilder(testImagesBaseURL)), nil)
 	for _, req := range []struct{ method, path, body string }{
 		{http.MethodPost, "/v1/admin/articles", `{"title":"x"}`},
 		{http.MethodPut, "/v1/admin/articles/42", `{"title":"x"}`},
@@ -489,7 +551,7 @@ func TestAdminUpdate(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(getByIDForUpdateSQL).WithArgs("cs", sampleArticleID).WillReturnRows(rows(sampleRow().published()))
 	mock.ExpectExec(updateTranslationSQL).
-		WithArgs(sampleTranslationID, "New Title", "New perex", defaultSampleSlug, "<em>x</em>", 4).
+		WithArgs(sampleTranslationID, "New Title", "New perex", defaultSampleSlug, "<em>x</em>", 4, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(touchArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
@@ -595,6 +657,182 @@ func TestAdminDelete(t *testing.T) {
 	mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows())
 	mock.ExpectRollback()
 	assertErrorMessage(t, do(http.MethodDelete, "/v1/admin/articles/42", ""), http.StatusNotFound)
+}
+
+const (
+	cardURL   = testImagesBaseURL + "/" + sampleCoverKey + "/card.jpg"
+	detailURL = testImagesBaseURL + "/" + sampleCoverKey + "/detail.jpg"
+)
+
+// assertCover checks the cover fields and that the storage key is never
+// serialized as its own field or as the bare base-key URL.
+func assertCover(t *testing.T, res testResponse, item map[string]any, wantURL, wantAlt any) {
+	t.Helper()
+	if item["cover_image_url"] != wantURL {
+		t.Errorf("cover_image_url: expected %#v, got %#v", wantURL, item["cover_image_url"])
+	}
+	if item["cover_image_alt"] != wantAlt {
+		t.Errorf("cover_image_alt: expected %#v, got %#v", wantAlt, item["cover_image_alt"])
+	}
+	if s, ok := item["cover_image_url"].(string); ok && !strings.HasPrefix(s, "https://") {
+		t.Errorf("cover_image_url must be absolute, got %q", s)
+	}
+	if strings.Contains(res.body, "cover_image_key") || strings.Contains(res.body, `"`+sampleCoverKey+`"`) ||
+		strings.Contains(res.body, `/`+sampleCoverKey+`"`) {
+		t.Errorf("storage key must not be serialized: %s", res.body)
+	}
+}
+
+func TestPublicListUsesAbsoluteCardURL(t *testing.T) {
+	do, mock := newHandlerHarness(t)
+	mock.ExpectQuery(listPublishedSQL).WillReturnRows(rows(sampleRow().published().withCover(strPtr("Popis")), sampleRow().published()))
+
+	res := do(http.MethodGet, "/v1/articles", "")
+	if res.status != http.StatusOK {
+		t.Fatalf("expected 200, got %d %s", res.status, res.body)
+	}
+	items := decode[map[string][]map[string]any](t, res.body)["data"]
+	assertKeys(t, items[0], publicListKeys)
+	assertCover(t, res, items[0], cardURL, "Popis")
+	assertCover(t, res, items[1], nil, nil)
+}
+
+func TestPublicDetailUsesAbsoluteDetailURL(t *testing.T) {
+	do, mock := newHandlerHarness(t)
+	mock.ExpectQuery(getPublishedSlugSQL).WillReturnRows(rows(sampleRow().published().withCover(strPtr("Popis"))))
+
+	res := do(http.MethodGet, "/v1/articles/"+defaultSampleSlug, "")
+	if res.status != http.StatusOK {
+		t.Fatalf("expected 200, got %d %s", res.status, res.body)
+	}
+	item := decode[map[string]map[string]any](t, res.body)["data"]
+	assertKeys(t, item, publicDetailKeys)
+	assertCover(t, res, item, detailURL, "Popis")
+}
+
+func TestAdminListUsesCardURLAndSingleArticleUsesDetailURL(t *testing.T) {
+	do, mock := newHandlerHarness(t)
+	mock.ExpectQuery(selectArticleSQL).WillReturnRows(rows(sampleRow().withCover(nil)))
+	res := do(http.MethodGet, "/v1/admin/articles", "")
+	if res.status != http.StatusOK {
+		t.Fatalf("expected 200, got %d %s", res.status, res.body)
+	}
+	item := decode[map[string][]map[string]any](t, res.body)["data"][0]
+	assertKeys(t, item, adminKeys)
+	// A draft may have a cover without alt; the alt is only enforced on publish.
+	assertCover(t, res, item, cardURL, nil)
+
+	mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow().withCover(strPtr("Popis"))))
+	res = do(http.MethodGet, "/v1/admin/articles/42", "")
+	if res.status != http.StatusOK {
+		t.Fatalf("expected 200, got %d %s", res.status, res.body)
+	}
+	single := decode[map[string]map[string]any](t, res.body)["data"]
+	assertKeys(t, single, adminKeys)
+	assertCover(t, res, single, detailURL, "Popis")
+}
+
+func TestAdminMutationResponsesUseDetailURL(t *testing.T) {
+	withCover := sampleRow().withCover(strPtr("Popis"))
+	cases := map[string]struct {
+		method, path, body string
+		status             int
+		expect             func(mock sqlmock.Sqlmock)
+	}{
+		"create": {http.MethodPost, "/v1/admin/articles", `{"title":"Hello World"}`, http.StatusCreated, func(mock sqlmock.Sqlmock) {
+			mock.ExpectQuery(insertArticleSQL).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(sampleArticleID))
+			mock.ExpectQuery(takenSlugsSQL).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
+			mock.ExpectExec(insertTranslationSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+			expectAudit(mock, audit.ArticleCreated, sampleArticleID)
+			mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(withCover))
+		}},
+		"update": {http.MethodPut, "/v1/admin/articles/42", `{"title":"Hello World","cover_image_alt":"Popis"}`, http.StatusOK, func(mock sqlmock.Sqlmock) {
+			mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(withCover.published()))
+			mock.ExpectExec(updateTranslationSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+			mock.ExpectExec(touchArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+			expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
+			mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(withCover.published()))
+		}},
+		"publish": {http.MethodPost, "/v1/admin/articles/42/publish", "", http.StatusOK, func(mock sqlmock.Sqlmock) {
+			mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(withCover))
+			mock.ExpectExec(publishArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+			expectAudit(mock, audit.ArticlePublished, sampleArticleID)
+			mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(withCover.published()))
+		}},
+		"unpublish": {http.MethodPost, "/v1/admin/articles/42/unpublish", "", http.StatusOK, func(mock sqlmock.Sqlmock) {
+			mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(withCover.published()))
+			mock.ExpectExec(unpublishArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+			expectAudit(mock, audit.ArticleUnpublished, sampleArticleID)
+			mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(withCover))
+		}},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			do, mock := newHandlerHarness(t)
+			mock.ExpectBegin()
+			tc.expect(mock)
+			mock.ExpectCommit()
+
+			res := do(tc.method, tc.path, tc.body)
+			if res.status != tc.status {
+				t.Fatalf("expected %d, got %d %s", tc.status, res.status, res.body)
+			}
+			item := decode[map[string]map[string]any](t, res.body)["data"]
+			assertKeys(t, item, adminKeys)
+			assertCover(t, res, item, detailURL, "Popis")
+		})
+	}
+}
+
+func TestAdminPublishWithCoverButBlankAltIsFieldValidationError(t *testing.T) {
+	do, mock := newHandlerHarness(t)
+	mock.ExpectBegin()
+	mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(sampleRow().withCover(strPtr("   "))))
+	mock.ExpectRollback()
+
+	assertValidationFields(t, do(http.MethodPost, "/v1/admin/articles/42/publish", ""), "cover_image_alt")
+}
+
+func TestNoCoverKeyGivesNullCoverFieldsEvenWithoutImagesBaseURL(t *testing.T) {
+	do, mock := newHandlerHarnessWithImages(t, "")
+	alt := "Stored alt"
+	row := sampleRow().published()
+	row.coverAlt = &alt
+	mock.ExpectQuery(listPublishedSQL).WillReturnRows(rows(row))
+	mock.ExpectQuery(getPublishedSlugSQL).WillReturnRows(rows(row))
+	mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(row))
+
+	for _, path := range []string{"/v1/articles", "/v1/articles/" + defaultSampleSlug, "/v1/admin/articles/42"} {
+		res := do(http.MethodGet, path, "")
+		if res.status != http.StatusOK {
+			t.Fatalf("%s: expected 200, got %d %s", path, res.status, res.body)
+		}
+		if strings.Contains(res.body, "Stored alt") || strings.Count(res.body, `"cover_image_url":null`) != 1 ||
+			strings.Count(res.body, `"cover_image_alt":null`) != 1 {
+			t.Fatalf("%s: expected null cover fields, got %s", path, res.body)
+		}
+	}
+}
+
+func TestCoverKeyWithoutValidImagesBaseURLFailsClosed(t *testing.T) {
+	for _, base := range []string{"", "http://images.example.com", "/relative"} {
+		t.Run(base, func(t *testing.T) {
+			do, mock := newHandlerHarnessWithImages(t, base)
+			row := sampleRow().published().withCover(strPtr("Popis"))
+			mock.ExpectQuery(listPublishedSQL).WillReturnRows(rows(row))
+			mock.ExpectQuery(getPublishedSlugSQL).WillReturnRows(rows(row))
+			mock.ExpectQuery(selectArticleSQL).WillReturnRows(rows(row))
+			mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(row))
+
+			for _, path := range []string{"/v1/articles", "/v1/articles/" + defaultSampleSlug, "/v1/admin/articles", "/v1/admin/articles/42"} {
+				res := do(http.MethodGet, path, "")
+				assertErrorMessage(t, res, http.StatusInternalServerError)
+				if strings.Contains(res.body, sampleCoverKey) {
+					t.Fatalf("%s: internal error must not expose the key: %s", path, res.body)
+				}
+			}
+		})
+	}
 }
 
 func TestAdminMutationAuditFailureIsInternalError(t *testing.T) {

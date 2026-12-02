@@ -64,8 +64,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 3 {
-		t.Fatalf("expected 3 migrations, got %d", len(keys))
+	if len(keys) != 4 {
+		t.Fatalf("expected 4 migrations, got %d", len(keys))
 	}
 }
 
@@ -141,5 +141,22 @@ func TestArticlesMigrationMatchesConfirmedModel(t *testing.T) {
 	down := readMigration(t, "000003_create_articles_tables.down.sql")
 	if want := "drop table if exists article_translations; drop table if exists articles;"; down != want {
 		t.Errorf("unexpected articles down migration %q", down)
+	}
+}
+
+func TestArticleCoverImageKeyMigrationAddsNullableTextColumnAndRollsBack(t *testing.T) {
+	up := readMigration(t, "000004_add_articles_cover_image_key.up.sql")
+	if want := "alter table articles add column cover_image_key text;"; up != want {
+		t.Errorf("unexpected cover image key up migration %q", up)
+	}
+	for _, forbidden := range []string{"not null", "default", "create table", "article_translations"} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("cover image key up migration must not contain %q", forbidden)
+		}
+	}
+
+	down := readMigration(t, "000004_add_articles_cover_image_key.down.sql")
+	if want := "alter table articles drop column if exists cover_image_key;"; down != want {
+		t.Errorf("unexpected cover image key down migration %q", down)
 	}
 }

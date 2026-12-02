@@ -1,8 +1,9 @@
 package domain
 
 // ArticleMinimal is a published article in the public list. Timestamps are
-// RFC 3339 in UTC. Cover images are not supported yet, so both cover fields
-// are always null.
+// RFC 3339 in UTC. cover_image_url is an absolute URL of the small card image
+// in lists and of the large detail image in the article detail. Both cover
+// fields are null when the article has no cover image.
 type ArticleMinimal struct {
 	ID             string  `json:"id" example:"42"`
 	Slug           string  `json:"slug" example:"novy-clanek"`
@@ -22,8 +23,9 @@ type Article struct {
 } // @name Article
 
 // AdminArticle is the staff representation of a draft or published article
-// with its Czech translation. Cover images are not supported yet, so both
-// cover fields are always null.
+// with its Czech translation. cover_image_url is an absolute URL of the small
+// card image in lists and of the large detail image in single-article
+// responses. Both cover fields are null when the article has no cover image.
 type AdminArticle struct {
 	ID                  string  `json:"id" example:"42"`
 	AuthorID            int     `json:"author_id" example:"1"`
@@ -44,10 +46,14 @@ type AdminArticle struct {
 
 // ArticleRequest creates or replaces the Czech translation of an article.
 // content_html is sanitized on write. When reading_minutes is omitted or
-// null it is derived from the word count of content_html.
+// null it is derived from the word count of content_html. cover_image_alt is
+// trimmed; omitted, null or blank stores null. It is required for publishing
+// only when the article has a cover image. The cover image itself cannot be
+// set through this request.
 type ArticleRequest struct {
-	Title          string `json:"title" example:"Nový článek"`
-	Perex          string `json:"perex" example:"Krátké shrnutí článku."`
-	ContentHTML    string `json:"content_html" example:"<h2>Nadpis</h2>"`
-	ReadingMinutes *int   `json:"reading_minutes,omitempty" minimum:"1" example:"3"`
+	Title          string  `json:"title" example:"Nový článek"`
+	Perex          string  `json:"perex" example:"Krátké shrnutí článku."`
+	ContentHTML    string  `json:"content_html" example:"<h2>Nadpis</h2>"`
+	ReadingMinutes *int    `json:"reading_minutes,omitempty" minimum:"1" example:"3"`
+	CoverImageAlt  *string `json:"cover_image_alt,omitempty" extensions:"x-nullable" example:"Popis titulního obrázku"`
 } // @name ArticleRequest

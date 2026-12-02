@@ -17,15 +17,15 @@ import (
 )
 
 const (
-	selectArticleSQL      = `SELECT a\.id, a\.author_id, a\.published_at, a\.created_at, a\.updated_at, a\.deleted_at, t\.id, t\.language, t\.title, t\.perex, t\.slug, t\.content_html, t\.reading_minutes, t\.is_machine_translated, t\.cover_image_alt, t\.created_at, t\.updated_at FROM articles a JOIN article_translations t ON t\.article_id = a\.id AND t\.language = \$1 `
+	selectArticleSQL      = `SELECT a\.id, a\.author_id, a\.published_at, a\.created_at, a\.updated_at, a\.deleted_at, a\.cover_image_key, t\.id, t\.language, t\.title, t\.perex, t\.slug, t\.content_html, t\.reading_minutes, t\.is_machine_translated, t\.cover_image_alt, t\.created_at, t\.updated_at FROM articles a JOIN article_translations t ON t\.article_id = a\.id AND t\.language = \$1 `
 	listPublishedSQL      = selectArticleSQL + `WHERE a\.deleted_at IS NULL AND a\.published_at IS NOT NULL ORDER BY a\.published_at DESC, a\.id DESC LIMIT \$2 OFFSET \$3$`
 	getPublishedSlugSQL   = selectArticleSQL + `WHERE t\.slug = \$2 AND a\.deleted_at IS NULL AND a\.published_at IS NOT NULL$`
 	getByIDSQL            = selectArticleSQL + `WHERE a\.id = \$2 AND a\.deleted_at IS NULL$`
 	getByIDForUpdateSQL   = selectArticleSQL + `WHERE a\.id = \$2 AND a\.deleted_at IS NULL FOR UPDATE OF a$`
 	insertArticleSQL      = `^INSERT INTO articles \(author_id\) VALUES \(\$1\) RETURNING id$`
 	takenSlugsSQL         = `^SELECT slug FROM article_translations WHERE \(slug = \$1 OR slug LIKE \$2\) AND id <> \$3$`
-	insertTranslationSQL  = `^INSERT INTO article_translations \(article_id, language, title, perex, slug, content_html, reading_minutes\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7\)$`
-	updateTranslationSQL  = `^UPDATE article_translations SET title = \$2, perex = \$3, slug = \$4, content_html = \$5, reading_minutes = \$6, updated_at = NOW\(\) WHERE id = \$1$`
+	insertTranslationSQL  = `^INSERT INTO article_translations \(article_id, language, title, perex, slug, content_html, reading_minutes, cover_image_alt\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, \$8\)$`
+	updateTranslationSQL  = `^UPDATE article_translations SET title = \$2, perex = \$3, slug = \$4, content_html = \$5, reading_minutes = \$6, cover_image_alt = \$7, updated_at = NOW\(\) WHERE id = \$1$`
 	touchArticleSQL       = `^UPDATE articles SET updated_at = NOW\(\) WHERE id = \$1$`
 	publishArticleSQL     = `^UPDATE articles SET published_at = NOW\(\), updated_at = NOW\(\) WHERE id = \$1$`
 	unpublishArticleSQL   = `^UPDATE articles SET published_at = NULL, updated_at = NOW\(\) WHERE id = \$1$`
@@ -45,7 +45,7 @@ const (
 
 var (
 	articleColumns = []string{
-		"id", "author_id", "published_at", "created_at", "updated_at", "deleted_at",
+		"id", "author_id", "published_at", "created_at", "updated_at", "deleted_at", "cover_image_key",
 		"t_id", "language", "title", "perex", "slug", "content_html", "reading_minutes",
 		"is_machine_translated", "cover_image_alt", "t_created_at", "t_updated_at",
 	}
@@ -62,9 +62,20 @@ type articleRow struct {
 	slug        string
 	content     string
 	minutes     int
-	// translationUpdatedAt and coverAlt default to createdAt and NULL.
+	// translationUpdatedAt defaults to createdAt; coverKey and coverAlt to NULL.
 	translationUpdatedAt *time.Time
+	coverKey             *string
 	coverAlt             *string
+}
+
+const sampleCoverKey = "articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a"
+
+func strPtr(s string) *string { return &s }
+
+func (r articleRow) withCover(alt *string) articleRow {
+	r.coverKey = strPtr(sampleCoverKey)
+	r.coverAlt = alt
+	return r
 }
 
 func sampleRow() articleRow {
@@ -88,12 +99,16 @@ func (r articleRow) values() []driver.Value {
 	if r.translationUpdatedAt != nil {
 		tUpdated = *r.translationUpdatedAt
 	}
+	var key driver.Value
+	if r.coverKey != nil {
+		key = *r.coverKey
+	}
 	var alt driver.Value
 	if r.coverAlt != nil {
 		alt = *r.coverAlt
 	}
 	return []driver.Value{
-		r.id, staffActorID, pub, createdAt, createdAt, nil,
+		r.id, staffActorID, pub, createdAt, createdAt, nil, key,
 		sampleTranslationID, defaultSampleLanguage, r.title, r.perex, r.slug, r.content, r.minutes,
 		false, alt, createdAt, tUpdated,
 	}
@@ -223,6 +238,24 @@ func TestListAdminFiltersByStatus(t *testing.T) {
 
 func statusPtr(s Status) *Status { return &s }
 
+func TestGetByIDLoadsInternalCoverImageKey(t *testing.T) {
+	svc, mock := newMockService(t)
+	mock.ExpectQuery(getByIDSQL).WithArgs("cs", sampleArticleID).WillReturnRows(rows(sampleRow().withCover(strPtr("Alt"))))
+	a, err := svc.GetByID(context.Background(), sampleArticleID)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if a.CoverImageKey == nil || *a.CoverImageKey != sampleCoverKey {
+		t.Fatalf("expected cover key to be loaded, got %v", a.CoverImageKey)
+	}
+
+	mock.ExpectQuery(getByIDSQL).WithArgs("cs", sampleArticleID).WillReturnRows(rows(sampleRow()))
+	a, err = svc.GetByID(context.Background(), sampleArticleID)
+	if err != nil || a.CoverImageKey != nil {
+		t.Fatalf("expected NULL cover key, got %v, %v", a.CoverImageKey, err)
+	}
+}
+
 func TestGetByIDNotFound(t *testing.T) {
 	svc, mock := newMockService(t)
 	mock.ExpectQuery(getByIDSQL).WithArgs("cs", 9).WillReturnRows(rows())
@@ -242,7 +275,7 @@ func TestCreateSanitizesComputesReadingTimeAllocatesSlugAndAuditsInOneTransactio
 	mock.ExpectQuery(takenSlugsSQL).WithArgs("hello-world", "hello-world-%", 0).
 		WillReturnRows(sqlmock.NewRows([]string{"slug"}).AddRow("hello-world").AddRow("hello-world-2"))
 	mock.ExpectExec(insertTranslationSQL).
-		WithArgs(sampleArticleID, "cs", defaultSampleTitle, defaultSamplePerex, "hello-world-3", clean, 2).
+		WithArgs(sampleArticleID, "cs", defaultSampleTitle, defaultSamplePerex, "hello-world-3", clean, 2, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	md := expectAudit(mock, audit.ArticleCreated, sampleArticleID)
 	mock.ExpectQuery(getByIDSQL).WithArgs("cs", sampleArticleID).WillReturnRows(rows(sampleRow()))
@@ -268,7 +301,7 @@ func TestCreateHonorsExplicitReadingMinutes(t *testing.T) {
 	mock.ExpectQuery(insertArticleSQL).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(sampleArticleID))
 	mock.ExpectQuery(takenSlugsSQL).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
 	mock.ExpectExec(insertTranslationSQL).
-		WithArgs(sampleArticleID, "cs", defaultSampleTitle, "", defaultSampleSlug, "", 9).
+		WithArgs(sampleArticleID, "cs", defaultSampleTitle, "", defaultSampleSlug, "", 9, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, audit.ArticleCreated, sampleArticleID)
 	mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow()))
@@ -279,6 +312,85 @@ func TestCreateHonorsExplicitReadingMinutes(t *testing.T) {
 	}
 }
 
+func TestCreatePersistsTrimmedCoverImageAltAndKeepsNullSemantics(t *testing.T) {
+	cases := map[string]struct {
+		alt  *string
+		want driver.Value
+	}{
+		"trimmed":         {strPtr("  Popis obrázku \n"), "Popis obrázku"},
+		"omitted is null": {nil, nil},
+		"blank is null":   {strPtr(" \t "), nil},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			svc, mock := newMockService(t)
+			mock.ExpectBegin()
+			mock.ExpectQuery(insertArticleSQL).WithArgs(staffActorID).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(sampleArticleID))
+			mock.ExpectQuery(takenSlugsSQL).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
+			mock.ExpectExec(insertTranslationSQL).
+				WithArgs(sampleArticleID, "cs", defaultSampleTitle, "", defaultSampleSlug, "", 1, tc.want).
+				WillReturnResult(sqlmock.NewResult(0, 1))
+			md := expectAudit(mock, audit.ArticleCreated, sampleArticleID)
+			mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow()))
+			mock.ExpectCommit()
+
+			if _, err := svc.Create(context.Background(), staffActorID, Input{Title: defaultSampleTitle, CoverImageAlt: tc.alt}); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if b, _ := json.Marshal(*md); strings.Contains(string(b), "Popis") {
+				t.Errorf("audit metadata must not contain the alt text: %s", b)
+			}
+		})
+	}
+}
+
+func TestUpdateReplacesCoverImageAltAndAuditsOnlyTheFieldName(t *testing.T) {
+	cases := map[string]struct {
+		current *string
+		in      *string
+		want    driver.Value
+		changed bool
+	}{
+		"set":            {nil, strPtr(" Nový popis "), "Nový popis", true},
+		"unchanged":      {strPtr("Popis"), strPtr("Popis "), "Popis", false},
+		"omitted clears": {strPtr("Popis"), nil, nil, true},
+		"blank clears":   {strPtr("Popis"), strPtr("   "), nil, true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			svc, mock := newMockService(t)
+			current := sampleRow().published()
+			current.coverAlt = tc.current
+
+			mock.ExpectBegin()
+			mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(current))
+			mock.ExpectExec(updateTranslationSQL).
+				WithArgs(sampleTranslationID, defaultSampleTitle, defaultSamplePerex, defaultSampleSlug, defaultSampleContent, defaultSampleMinutes, tc.want).
+				WillReturnResult(sqlmock.NewResult(0, 1))
+			mock.ExpectExec(touchArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+			md := expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
+			mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow().published()))
+			mock.ExpectCommit()
+
+			_, err := svc.Update(context.Background(), staffActorID, sampleArticleID, Input{
+				Title: defaultSampleTitle, Perex: defaultSamplePerex, ContentHTML: defaultSampleContent,
+				ReadingMinutes: intPtr(defaultSampleMinutes), CoverImageAlt: tc.in,
+			})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			fields, _ := (*md)["changed_fields"].([]any)
+			got := len(fields) == 1 && fields[0] == "cover_image_alt"
+			if tc.changed != got {
+				t.Errorf("changed=%v, got changed_fields %v", tc.changed, (*md)["changed_fields"])
+			}
+			if b, _ := json.Marshal(*md); strings.Contains(string(b), "popis") || strings.Contains(string(b), "Popis") {
+				t.Errorf("audit metadata must not contain the alt text: %s", b)
+			}
+		})
+	}
+}
+
 func TestCreateUsesFallbackSlugForTitleWithoutSlugCharacters(t *testing.T) {
 	svc, mock := newMockService(t)
 
@@ -286,7 +398,7 @@ func TestCreateUsesFallbackSlugForTitleWithoutSlugCharacters(t *testing.T) {
 	mock.ExpectQuery(insertArticleSQL).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(sampleArticleID))
 	mock.ExpectQuery(takenSlugsSQL).WithArgs(fallbackSlug, fallbackSlug+"-%", 0).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
 	mock.ExpectExec(insertTranslationSQL).
-		WithArgs(sampleArticleID, "cs", "!!!", "", fallbackSlug, "", 1).
+		WithArgs(sampleArticleID, "cs", "!!!", "", fallbackSlug, "", 1, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, audit.ArticleCreated, sampleArticleID)
 	mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow()))
@@ -326,7 +438,7 @@ func TestCreateRetriesWholeTransactionOnConcurrentSlugConflict(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(insertArticleSQL).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(sampleArticleID))
 	mock.ExpectQuery(takenSlugsSQL).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
-	mock.ExpectExec(insertTranslationSQL).WithArgs(sampleArticleID, "cs", defaultSampleTitle, "", "hello-world", "", 1).
+	mock.ExpectExec(insertTranslationSQL).WithArgs(sampleArticleID, "cs", defaultSampleTitle, "", "hello-world", "", 1, nil).
 		WillReturnError(slugViolation())
 	mock.ExpectRollback()
 
@@ -334,7 +446,7 @@ func TestCreateRetriesWholeTransactionOnConcurrentSlugConflict(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(insertArticleSQL).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(sampleArticleID + 1))
 	mock.ExpectQuery(takenSlugsSQL).WillReturnRows(sqlmock.NewRows([]string{"slug"}).AddRow("hello-world"))
-	mock.ExpectExec(insertTranslationSQL).WithArgs(sampleArticleID+1, "cs", defaultSampleTitle, "", "hello-world-2", "", 1).
+	mock.ExpectExec(insertTranslationSQL).WithArgs(sampleArticleID+1, "cs", defaultSampleTitle, "", "hello-world-2", "", 1, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, audit.ArticleCreated, sampleArticleID+1)
 	mock.ExpectQuery(getByIDSQL).WithArgs("cs", sampleArticleID+1).WillReturnRows(rows(sampleRow()))
@@ -412,7 +524,7 @@ func TestUpdateDraftTitleChangeRegeneratesSlug(t *testing.T) {
 	mock.ExpectQuery(takenSlugsSQL).WithArgs("new-title", "new-title-%", sampleTranslationID).
 		WillReturnRows(sqlmock.NewRows([]string{"slug"}).AddRow("new-title"))
 	mock.ExpectExec(updateTranslationSQL).
-		WithArgs(sampleTranslationID, "New Title", defaultSamplePerex, "new-title-2", "<strong>x</strong>", 1).
+		WithArgs(sampleTranslationID, "New Title", defaultSamplePerex, "new-title-2", "<strong>x</strong>", 1, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(touchArticleSQL).WithArgs(sampleArticleID).WillReturnResult(sqlmock.NewResult(0, 1))
 	md := expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
@@ -440,7 +552,7 @@ func TestUpdateDraftWithSameTitleKeepsSlug(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(sampleRow()))
 	mock.ExpectExec(updateTranslationSQL).
-		WithArgs(sampleTranslationID, defaultSampleTitle, "New perex", defaultSampleSlug, defaultSampleContent, 5).
+		WithArgs(sampleTranslationID, defaultSampleTitle, "New perex", defaultSampleSlug, defaultSampleContent, 5, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(touchArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
@@ -460,7 +572,7 @@ func TestUpdatePublishedArticlePreservesSlug(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(sampleRow().published()))
 	mock.ExpectExec(updateTranslationSQL).
-		WithArgs(sampleTranslationID, "New Title", defaultSamplePerex, defaultSampleSlug, defaultSampleContent, 1).
+		WithArgs(sampleTranslationID, "New Title", defaultSamplePerex, defaultSampleSlug, defaultSampleContent, 1, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(touchArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
 	md := expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
@@ -485,7 +597,7 @@ func TestUpdatePreviouslyPublishedDraftPreservesSlug(t *testing.T) {
 	mock.ExpectQuery(auditHasPublishedSQL).WithArgs("article", sampleArticleID, "article_published").
 		WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 	mock.ExpectExec(updateTranslationSQL).
-		WithArgs(sampleTranslationID, "New Title", defaultSamplePerex, defaultSampleSlug, defaultSampleContent, 1).
+		WithArgs(sampleTranslationID, "New Title", defaultSamplePerex, defaultSampleSlug, defaultSampleContent, 1, nil).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(touchArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
@@ -523,12 +635,12 @@ func TestUpdateRetriesOnSlugConflict(t *testing.T) {
 		}
 		mock.ExpectQuery(takenSlugsSQL).WillReturnRows(slugRows)
 		if taken == nil {
-			mock.ExpectExec(updateTranslationSQL).WithArgs(sampleTranslationID, "New Title", "", "new-title", "", 1).
+			mock.ExpectExec(updateTranslationSQL).WithArgs(sampleTranslationID, "New Title", "", "new-title", "", 1, nil).
 				WillReturnError(slugViolation())
 			mock.ExpectRollback()
 			continue
 		}
-		mock.ExpectExec(updateTranslationSQL).WithArgs(sampleTranslationID, "New Title", "", "new-title-2", "", 1).
+		mock.ExpectExec(updateTranslationSQL).WithArgs(sampleTranslationID, "New Title", "", "new-title-2", "", 1, nil).
 			WillReturnResult(sqlmock.NewResult(0, 1))
 		mock.ExpectExec(touchArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
 		expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
@@ -577,6 +689,69 @@ func TestPublishRequiresTitlePerexAndContent(t *testing.T) {
 		got = append(got, e.Field)
 	}
 	if strings.Join(got, ",") != "perex,content_html" {
+		t.Fatalf("unexpected fields %v", got)
+	}
+}
+
+func TestPublishRequiresCzechCoverAltOnlyWhenCoverImageExists(t *testing.T) {
+	cases := map[string]struct {
+		row     articleRow
+		allowed bool
+	}{
+		"no image, no alt":     {sampleRow(), true},
+		"no image, blank alt":  {func() articleRow { r := sampleRow(); r.coverAlt = strPtr("  "); return r }(), true},
+		"image with valid alt": {sampleRow().withCover(strPtr("Popis obrázku")), true},
+		"image, missing alt":   {sampleRow().withCover(nil), false},
+		"image, empty alt":     {sampleRow().withCover(strPtr("")), false},
+		"image, blank alt":     {sampleRow().withCover(strPtr(" \t\n ")), false},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			svc, mock := newMockService(t)
+			mock.ExpectBegin()
+			mock.ExpectQuery(getByIDForUpdateSQL).WithArgs("cs", sampleArticleID).WillReturnRows(rows(tc.row))
+			if !tc.allowed {
+				mock.ExpectRollback()
+				_, err := svc.Publish(context.Background(), staffActorID, sampleArticleID)
+				var verr *ValidationError
+				if !errors.As(err, &verr) {
+					t.Fatalf("expected ValidationError, got %v", err)
+				}
+				if len(verr.Errors) != 1 || verr.Errors[0].Field != "cover_image_alt" || verr.Errors[0].Message == "" {
+					t.Fatalf("unexpected validation errors %+v", verr.Errors)
+				}
+				return
+			}
+
+			mock.ExpectExec(publishArticleSQL).WithArgs(sampleArticleID).WillReturnResult(sqlmock.NewResult(0, 1))
+			expectAudit(mock, audit.ArticlePublished, sampleArticleID)
+			mock.ExpectQuery(getByIDSQL).WithArgs("cs", sampleArticleID).WillReturnRows(rows(tc.row.published()))
+			mock.ExpectCommit()
+			if a, err := svc.Publish(context.Background(), staffActorID, sampleArticleID); err != nil || a.PublishedAt == nil {
+				t.Fatalf("expected publish to succeed, got %+v, %v", a, err)
+			}
+		})
+	}
+}
+
+func TestPublishReportsCoverAltWithOtherMissingFields(t *testing.T) {
+	svc, mock := newMockService(t)
+	row := sampleRow().withCover(nil)
+	row.perex = ""
+	mock.ExpectBegin()
+	mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(row))
+	mock.ExpectRollback()
+
+	_, err := svc.Publish(context.Background(), staffActorID, sampleArticleID)
+	var verr *ValidationError
+	if !errors.As(err, &verr) {
+		t.Fatalf("expected ValidationError, got %v", err)
+	}
+	got := []string{}
+	for _, e := range verr.Errors {
+		got = append(got, e.Field)
+	}
+	if strings.Join(got, ",") != "perex,cover_image_alt" {
 		t.Fatalf("unexpected fields %v", got)
 	}
 }

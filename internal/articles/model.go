@@ -38,6 +38,10 @@ type Article struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	DeletedAt   *time.Time
+	// CoverImageKey is the internal storage base key of the cover image, or
+	// nil when there is none. It is never accepted from or returned to
+	// clients; see images.VariantKey for the derived variant keys.
+	CoverImageKey *string
 
 	Translation Translation
 }
@@ -65,11 +69,14 @@ type Translation struct {
 
 // Input is the editable content of the Czech translation. ReadingMinutes is
 // nil when the client omitted it, in which case it is derived from the text.
+// CoverImageAlt is nil when omitted or null; it is trimmed and a blank value
+// is stored as NULL.
 type Input struct {
 	Title          string
 	Perex          string
 	ContentHTML    string
 	ReadingMinutes *int
+	CoverImageAlt  *string
 }
 
 type ListFilters struct {

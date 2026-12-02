@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"math"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/images"
 )
 
 const (
@@ -28,17 +30,21 @@ const (
 )
 
 type Handlers struct {
-	service *Service
+	service   *Service
+	imageURLs *images.URLBuilder
 }
 
-func NewHandlers(service *Service) *Handlers {
-	return &Handlers{service: service}
+// NewHandlers returns the article handlers. imageURLs builds absolute cover
+// URLs: lists use the card variant, single-article responses the detail
+// variant.
+func NewHandlers(service *Service, imageURLs *images.URLBuilder) *Handlers {
+	return &Handlers{service: service, imageURLs: imageURLs}
 }
 
 // ListPublished returns published articles, newest first.
 //
 //	@Summary		List published articles
-//	@Description	Returns published, non-deleted articles with their Czech translation, ordered by published_at and id descending. An empty result is an empty array.
+//	@Description	Returns published, non-deleted articles with their Czech translation, ordered by published_at and id descending. An empty result is an empty array. cover_image_url is the absolute URL of the small card image, or null without a cover image.
 //	@Tags			articles
 //	@Produce		json
 //	@Param			limit	query		int										false	"Items per page (default 100, max 100)"	minimum(1)	maximum(100)
@@ -62,7 +68,12 @@ func (h *Handlers) ListPublished(w http.ResponseWriter, r *http.Request) {
 
 	items := make([]domain.ArticleMinimal, 0, len(list))
 	for _, a := range list {
-		items = append(items, toArticleMinimal(a))
+		item, err := h.toArticleMinimal(a, images.VariantCard)
+		if err != nil {
+			renderInternalError(w, r, err, "failed to build article cover URL")
+			return
+		}
+		items = append(items, item)
 	}
 
 	render.Status(r, http.StatusOK)
@@ -72,7 +83,7 @@ func (h *Handlers) ListPublished(w http.ResponseWriter, r *http.Request) {
 // GetPublished returns a published article by its slug.
 //
 //	@Summary		Get published article
-//	@Description	Returns a published, non-deleted article by the slug of its Czech translation. Drafts and deleted articles are not found.
+//	@Description	Returns a published, non-deleted article by the slug of its Czech translation. Drafts and deleted articles are not found. cover_image_url is the absolute URL of the large detail image, or null without a cover image.
 //	@Tags			articles
 //	@Produce		json
 //	@Param			slug	path		string							true	"Article slug"
@@ -87,9 +98,15 @@ func (h *Handlers) GetPublished(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	minimal, err := h.toArticleMinimal(a, images.VariantDetail)
+	if err != nil {
+		renderInternalError(w, r, err, "failed to build article cover URL")
+		return
+	}
+
 	render.Status(r, http.StatusOK)
 	render.JSON(w, r, domain.Response[domain.Article]{Data: domain.Article{
-		ArticleMinimal: toArticleMinimal(a),
+		ArticleMinimal: minimal,
 		ContentHTML:    a.Translation.ContentHTML,
 		UpdatedAt:      formatTime(a.Translation.UpdatedAt),
 	}})
@@ -98,7 +115,7 @@ func (h *Handlers) GetPublished(w http.ResponseWriter, r *http.Request) {
 // List returns non-deleted articles for staff.
 //
 //	@Summary		List articles (admin)
-//	@Description	Returns non-deleted drafts and published articles with their Czech translation: drafts first, then published articles newest first.
+//	@Description	Returns non-deleted drafts and published articles with their Czech translation: drafts first, then published articles newest first. cover_image_url is the absolute URL of the small card image, or null without a cover image.
 //	@Tags			admin-articles
 //	@Produce		json
 //	@Param			status	query		string									false	"Filter by status"						Enums(draft, published)
@@ -136,7 +153,12 @@ func (h *Handlers) List(w http.ResponseWriter, r *http.Request) {
 
 	items := make([]domain.AdminArticle, 0, len(list))
 	for _, a := range list {
-		items = append(items, toAdminArticle(a))
+		item, err := h.toAdminArticle(a, images.VariantCard)
+		if err != nil {
+			renderInternalError(w, r, err, "failed to build article cover URL")
+			return
+		}
+		items = append(items, item)
 	}
 
 	render.Status(r, http.StatusOK)
@@ -176,8 +198,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.Status(r, http.StatusCreated)
-	render.JSON(w, r, domain.Response[domain.AdminArticle]{Data: toAdminArticle(a)})
+	h.renderAdminArticle(w, r, http.StatusCreated, a)
 }
 
 // Get returns a non-deleted article for staff.
@@ -206,8 +227,7 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.Status(r, http.StatusOK)
-	render.JSON(w, r, domain.Response[domain.AdminArticle]{Data: toAdminArticle(a)})
+	h.renderAdminArticle(w, r, http.StatusOK, a)
 }
 
 // Update replaces the Czech translation of a draft or published article.
@@ -249,14 +269,13 @@ func (h *Handlers) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.Status(r, http.StatusOK)
-	render.JSON(w, r, domain.Response[domain.AdminArticle]{Data: toAdminArticle(a)})
+	h.renderAdminArticle(w, r, http.StatusOK, a)
 }
 
 // Publish publishes a draft immediately.
 //
 //	@Summary		Publish article (admin)
-//	@Description	Validates that title, perex and content are present and sets published_at to now.
+//	@Description	Validates that title, perex and content are present and, when the article has a cover image, that the Czech cover_image_alt is not blank. Sets published_at to now.
 //	@Tags			admin-articles
 //	@Produce		json
 //	@Param			X-Requested-With	header		string								true	"Any non-empty value (CSRF protection)"
@@ -346,8 +365,19 @@ func (h *Handlers) transition(w http.ResponseWriter, r *http.Request, fn func(ct
 		return
 	}
 
-	render.Status(r, http.StatusOK)
-	render.JSON(w, r, domain.Response[domain.AdminArticle]{Data: toAdminArticle(a)})
+	h.renderAdminArticle(w, r, http.StatusOK, a)
+}
+
+// renderAdminArticle renders a single article for staff with the detail
+// cover variant. A cover URL that cannot be built is an internal error.
+func (h *Handlers) renderAdminArticle(w http.ResponseWriter, r *http.Request, status int, a *Article) {
+	out, err := h.toAdminArticle(a, images.VariantDetail)
+	if err != nil {
+		renderInternalError(w, r, err, "failed to build article cover URL")
+		return
+	}
+	render.Status(r, status)
+	render.JSON(w, r, domain.Response[domain.AdminArticle]{Data: out})
 }
 
 // renderServiceError maps service errors to responses. Unknown errors are
@@ -432,6 +462,7 @@ func decodeInput(w http.ResponseWriter, r *http.Request) (Input, bool) {
 		Perex:          body.Perex,
 		ContentHTML:    body.ContentHTML,
 		ReadingMinutes: body.ReadingMinutes,
+		CoverImageAlt:  body.CoverImageAlt,
 	}, true
 }
 
@@ -463,21 +494,45 @@ func formatTime(t time.Time) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
-func toArticleMinimal(a *Article) domain.ArticleMinimal {
+// cover returns the absolute URL of cover variant v and the alt text. Both
+// are nil when the article has no cover image. The storage key itself is
+// never returned.
+func (h *Handlers) cover(a *Article, v images.Variant) (coverURL, alt *string, err error) {
+	if a.CoverImageKey == nil {
+		return nil, nil, nil
+	}
+	u, err := h.imageURLs.VariantURL(*a.CoverImageKey, v)
+	if err != nil {
+		return nil, nil, fmt.Errorf("article %d cover: %w", a.ID, err)
+	}
+	return &u, a.Translation.CoverImageAlt, nil
+}
+
+func (h *Handlers) toArticleMinimal(a *Article, v images.Variant) (domain.ArticleMinimal, error) {
+	coverURL, alt, err := h.cover(a, v)
+	if err != nil {
+		return domain.ArticleMinimal{}, err
+	}
 	m := domain.ArticleMinimal{
 		ID:             strconv.Itoa(a.ID),
 		Slug:           a.Translation.Slug,
 		Title:          a.Translation.Title,
 		Perex:          a.Translation.Perex,
 		ReadingMinutes: a.Translation.ReadingMinutes,
+		CoverImageURL:  coverURL,
+		CoverImageAlt:  alt,
 	}
 	if a.PublishedAt != nil {
 		m.PublishedAt = formatTime(*a.PublishedAt)
 	}
-	return m
+	return m, nil
 }
 
-func toAdminArticle(a *Article) domain.AdminArticle {
+func (h *Handlers) toAdminArticle(a *Article, v images.Variant) (domain.AdminArticle, error) {
+	coverURL, alt, err := h.cover(a, v)
+	if err != nil {
+		return domain.AdminArticle{}, err
+	}
 	out := domain.AdminArticle{
 		ID:                  strconv.Itoa(a.ID),
 		AuthorID:            a.AuthorID,
@@ -489,6 +544,8 @@ func toAdminArticle(a *Article) domain.AdminArticle {
 		ContentHTML:         a.Translation.ContentHTML,
 		ReadingMinutes:      a.Translation.ReadingMinutes,
 		IsMachineTranslated: a.Translation.IsMachineTranslated,
+		CoverImageURL:       coverURL,
+		CoverImageAlt:       alt,
 		CreatedAt:           formatTime(a.CreatedAt),
 		UpdatedAt:           formatTime(a.UpdatedAt),
 	}
@@ -496,5 +553,5 @@ func toAdminArticle(a *Article) domain.AdminArticle {
 		publishedAt := formatTime(*a.PublishedAt)
 		out.PublishedAt = &publishedAt
 	}
-	return out
+	return out, nil
 }

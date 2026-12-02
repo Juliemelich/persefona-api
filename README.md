@@ -6,9 +6,12 @@ Go REST API for Persefona. Stage A provides:
 - staff authentication (login, refresh, logout, userinfo) using cookies
 - the articles API: public list/detail and staff-authenticated admin CRUD
 - an audit log written in the same transaction as every article mutation
-- migrations for `staff`, `audit_logs`, `articles` and `article_translations`
+- migrations for `staff`, `audit_logs`, `articles` and `article_translations`,
+  plus the internal `articles.cover_image_key` column
 
-Images are not implemented yet; article cover fields are always `null`.
+Image uploads are not implemented yet, so no article has a cover image and
+both cover fields are `null`. The schema, response URLs and publish-time alt
+validation for cover images are in place (see [Articles](#articles)).
 
 ## Prerequisites
 
@@ -109,8 +112,8 @@ Public routes (no authentication, Czech translation only):
 | `GET /v1/articles/{slug}` | Published, non-deleted article; `404` otherwise |
 
 List items: `id` (decimal string), `slug`, `title`, `perex`, `published_at`
-(RFC 3339 UTC), `reading_minutes`, `cover_image_url: null`,
-`cover_image_alt: null`. The detail adds `content_html` and `updated_at`.
+(RFC 3339 UTC), `reading_minutes`, `cover_image_url`, `cover_image_alt`. The
+detail adds `content_html` and `updated_at`.
 
 Admin routes under `/v1/admin/articles` require the staff session cookie;
 mutations also require `X-Requested-With`:
@@ -121,11 +124,31 @@ mutations also require `X-Requested-With`:
 | `POST /` | Create a draft (`201`) |
 | `GET /{id}` | Get a draft or published article |
 | `PUT /{id}` | Replace the Czech translation (draft or published) |
-| `POST /{id}/publish` | Requires title, perex and content; sets `published_at` to now |
+| `POST /{id}/publish` | Requires title, perex and content, and a non-blank Czech `cover_image_alt` when the article has a cover image; sets `published_at` to now |
 | `POST /{id}/unpublish` | Sets `published_at` to `null` |
 | `DELETE /{id}` | Soft delete (`204`) |
 
-Request body: `{"title","perex","content_html","reading_minutes"?}`.
+Request body: `{"title","perex","content_html","reading_minutes"?,"cover_image_alt"?}`.
+
+- `cover_image_alt` is trimmed; omitted, `null` or blank stores `null` (`PUT`
+  replaces the whole translation, so omitting it clears it). It is required
+  for publishing only when the article has a cover image.
+- The cover image is referenced by the internal `articles.cover_image_key`.
+  Clients can never set it (unknown request fields are ignored) and it is
+  never returned. Each image is stored as JPEG variants at
+  `<cover_image_key>/card.jpg` (small) and `<cover_image_key>/detail.jpg`
+  (large), derived only in `internal/images`.
+- `cover_image_url` is absolute: `PUBLIC_IMAGES_BASE_URL` + `/` + variant key.
+  Public and admin lists use the card variant; the public detail and every
+  admin single-article response (get, create, update, publish, unpublish) use
+  the detail variant. Without a cover image both cover fields are `null`.
+- `PUBLIC_IMAGES_BASE_URL` is optional so the API starts without images. When
+  set it must be HTTPS, or HTTP only for loopback hosts (`localhost`,
+  `127.0.0.0/8`, `::1`). A configured but invalid `PUBLIC_IMAGES_BASE_URL`
+  (including userinfo, a query, a fragment, a wildcard, or a `.`/`..` path
+  segment) prevents startup. If the variable is absent and an article has a
+  non-null cover image key, the request fails closed with `500` rather than
+  returning a relative URL or hiding the image.
 
 - `content_html` is sanitized on every write: the only elements are `p`, `br`,
   `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, and `blockquote`; only `a[href]`

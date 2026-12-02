@@ -75,6 +75,156 @@ func TestFromEnvRejectsIdenticalSecrets(t *testing.T) {
 	}
 }
 
+func TestFromEnvAllowsMissingPublicImagesBaseURL(t *testing.T) {
+	cfg, err := FromEnv(lookup(validEnv()))
+	if err != nil {
+		t.Fatalf("local startup without images must work, got %v", err)
+	}
+	if cfg.PublicImagesBaseURL != "" {
+		t.Fatalf("expected empty base URL, got %q", cfg.PublicImagesBaseURL)
+	}
+}
+
+func TestFromEnvLoadsPublicImagesBaseURL(t *testing.T) {
+	env := validEnv()
+	env["PUBLIC_IMAGES_BASE_URL"] = " https://images.example.com/persefona/ "
+	cfg, err := FromEnv(lookup(env))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.PublicImagesBaseURL != "https://images.example.com/persefona" {
+		t.Fatalf("unexpected base URL %q", cfg.PublicImagesBaseURL)
+	}
+}
+
+func TestFromEnvRejectsInvalidPublicImagesBaseURL(t *testing.T) {
+	env := validEnv()
+	env["PUBLIC_IMAGES_BASE_URL"] = "http://images.example.com"
+	_, err := FromEnv(lookup(env))
+	if !errors.Is(err, ErrInvalidImagesBaseURL) || !strings.Contains(err.Error(), "PUBLIC_IMAGES_BASE_URL") {
+		t.Fatalf("expected ErrInvalidImagesBaseURL mentioning the variable, got %v", err)
+	}
+}
+
+func TestParsePublicImagesBaseURL(t *testing.T) {
+	valid := map[string]string{
+		"https://images.example.com":         "https://images.example.com",
+		"https://images.example.com/":        "https://images.example.com",
+		"https://IMAGES.example.com/Bucket/": "https://images.example.com/Bucket",
+		"https://cdn.example.com:8443/a/b":   "https://cdn.example.com:8443/a/b",
+		"http://localhost:9001/persefona":    "http://localhost:9001/persefona",
+		"http://127.0.0.1:9001":              "http://127.0.0.1:9001",
+		"http://127.10.0.1":                  "http://127.10.0.1",
+		"http://[::1]:9001/images":           "http://[::1]:9001/images",
+		"https://localhost:9001":             "https://localhost:9001",
+	}
+	for in, want := range valid {
+		got, err := ParsePublicImagesBaseURL(in)
+		if err != nil {
+			t.Errorf("%q: unexpected error %v", in, err)
+			continue
+		}
+		if got != want {
+			t.Errorf("%q: expected %q, got %q", in, want, got)
+		}
+	}
+
+	invalid := []string{
+		"",
+		"   ",
+		"/images",
+		"images.example.com",
+		"//images.example.com",
+		"ftp://images.example.com",
+		"http://images.example.com",
+		"http://localhost.example.com",
+		"http://10.0.0.1",
+		"https://",
+		"https://user:pass@images.example.com",
+		"https://images.example.com?x=1",
+		"https://images.example.com/#frag",
+		"https://*.example.com",
+		"https://images.example.com/a b",
+		"https://images.example.com/.",
+		"https://images.example.com/./",
+		"https://images.example.com/..",
+		"https://images.example.com/../",
+		"https://images.example.com/./persefona",
+		"https://images.example.com/a/../persefona",
+		"http://localhost:9001/persefona/..",
+	}
+	for _, in := range invalid {
+		if _, err := ParsePublicImagesBaseURL(in); !errors.Is(err, ErrInvalidImagesBaseURL) {
+			t.Errorf("%q: expected ErrInvalidImagesBaseURL, got %v", in, err)
+		}
+	}
+}
+
+func TestParsePublicImagesBaseURLAllowsDotsInsideSegments(t *testing.T) {
+	valid := map[string]string{
+		"https://images.example.com/.well-known/": "https://images.example.com/.well-known",
+		"https://images.example.com/v1.2/a..b":    "https://images.example.com/v1.2/a..b",
+		"https://images.example.com/.../":         "https://images.example.com/...",
+	}
+	for in, want := range valid {
+		got, err := ParsePublicImagesBaseURL(in)
+		if err != nil {
+			t.Errorf("%q: unexpected error %v", in, err)
+			continue
+		}
+		if got != want {
+			t.Errorf("%q: expected %q, got %q", in, want, got)
+		}
+	}
+}
+
+func TestParsePublicImagesBaseURLErrorsOmitInput(t *testing.T) {
+	const (
+		user   = "sampleuser"
+		pass   = "s3cr3t-sample-pass"
+		token  = "sample-signed-token-abc123"
+		marker = "leak-marker-host"
+	)
+	inputs := []string{
+		"https://" + user + ":" + pass + "@images.example.com",
+		"https://images.example.com/?X-Amz-Signature=" + token,
+		"https://images.example.com/?",
+		"https://images.example.com/#" + token,
+		"http://" + user + ":" + pass + "@localhost:9001",
+		"http://" + marker + ".example.com/?sig=" + token,
+		"ftp://" + user + ":" + pass + "@" + marker + ".example.com",
+		"https://*." + marker + ".example.com/?sig=" + token,
+		"https://" + marker + ".example.com/a b?sig=" + token,
+		"https://" + marker + ".example.com/../?sig=" + token,
+		"https://" + marker + ".example.com/%2e%2e",
+		"https://" + user + ":" + pass + "@" + marker + ".example.com/%zz",
+	}
+	for _, in := range inputs {
+		_, err := ParsePublicImagesBaseURL(in)
+		if !errors.Is(err, ErrInvalidImagesBaseURL) {
+			t.Errorf("expected ErrInvalidImagesBaseURL, got %v", err)
+			continue
+		}
+		for _, secret := range []string{user, pass, token, marker} {
+			if strings.Contains(err.Error(), secret) {
+				t.Errorf("error %q leaks input fragment %q", err.Error(), secret)
+			}
+		}
+	}
+
+	env := validEnv()
+	env["PUBLIC_IMAGES_BASE_URL"] = "https://" + user + ":" + pass + "@images.example.com/?sig=" + token
+	_, err := FromEnv(lookup(env))
+	if !errors.Is(err, ErrInvalidImagesBaseURL) {
+		t.Fatalf("expected ErrInvalidImagesBaseURL, got %v", err)
+	}
+	for _, secret := range []string{user, pass, token} {
+		if strings.Contains(err.Error(), secret) {
+			t.Errorf("FromEnv error %q leaks input fragment %q", err.Error(), secret)
+		}
+	}
+}
+
 func TestParseAllowedOrigins(t *testing.T) {
 	valid := map[string][]string{
 		"https://admin.example.com":                        {"https://admin.example.com"},

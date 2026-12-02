@@ -162,7 +162,7 @@ func (s *Service) Publish(ctx context.Context, actorID, id int) (*Article, error
 		if a.PublishedAt != nil {
 			return nil, ErrAlreadyPublished
 		}
-		if err := validateForPublish(a.Translation); err != nil {
+		if err := validateForPublish(a); err != nil {
 			return nil, err
 		}
 
@@ -291,10 +291,11 @@ func (s *Service) logEvent(ctx context.Context, q database.Querier, actorID, art
 // the default reading time when the client omitted it.
 func prepareTranslation(in Input) (Translation, error) {
 	t := Translation{
-		Language:    editableLanguage,
-		Title:       strings.TrimSpace(in.Title),
-		Perex:       strings.TrimSpace(in.Perex),
-		ContentHTML: SanitizeContentHTML(in.ContentHTML),
+		Language:      editableLanguage,
+		Title:         strings.TrimSpace(in.Title),
+		Perex:         strings.TrimSpace(in.Perex),
+		ContentHTML:   SanitizeContentHTML(in.ContentHTML),
+		CoverImageAlt: trimToNil(in.CoverImageAlt),
 	}
 
 	errs := []domain.ValidationError{}
@@ -326,7 +327,11 @@ func prepareTranslation(in Input) (Translation, error) {
 	return t, nil
 }
 
-func validateForPublish(t Translation) error {
+// validateForPublish checks the Czech translation, the only published
+// language. A cover image requires a non-blank alt text; without a cover
+// image the alt is optional.
+func validateForPublish(a *Article) error {
+	t := a.Translation
 	errs := []domain.ValidationError{}
 	if strings.TrimSpace(t.Title) == "" {
 		errs = append(errs, domain.ValidationError{Field: "title", Message: "Title is required for publishing."})
@@ -336,6 +341,9 @@ func validateForPublish(t Translation) error {
 	}
 	if !HasText(t.ContentHTML) {
 		errs = append(errs, domain.ValidationError{Field: "content_html", Message: "Content is required for publishing."})
+	}
+	if a.CoverImageKey != nil && trimToNil(t.CoverImageAlt) == nil {
+		errs = append(errs, domain.ValidationError{Field: "cover_image_alt", Message: "Cover image alt text is required for publishing an article with a cover image."})
 	}
 	if len(errs) > 0 {
 		return &ValidationError{Errors: errs}
@@ -358,5 +366,27 @@ func changedFields(before, after Translation) []string {
 	if before.ReadingMinutes != after.ReadingMinutes {
 		fields = append(fields, "reading_minutes")
 	}
+	if !equalOptional(before.CoverImageAlt, after.CoverImageAlt) {
+		fields = append(fields, "cover_image_alt")
+	}
 	return fields
+}
+
+// trimToNil trims s and maps a missing or blank value to nil.
+func trimToNil(s *string) *string {
+	if s == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*s)
+	if trimmed == "" {
+		return nil
+	}
+	return &trimmed
+}
+
+func equalOptional(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }
