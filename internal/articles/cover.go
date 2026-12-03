@@ -59,7 +59,7 @@ func (s *Service) SetCover(ctx context.Context, actorID, id int, src []byte) (*A
 		return nil, err
 	}
 
-	variants, err := images.ProcessCover(src)
+	variants, err := images.ProcessCoverContext(ctx, src)
 	if err != nil {
 		return nil, err
 	}

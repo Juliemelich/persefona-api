@@ -2,6 +2,7 @@ package images
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"image"
@@ -43,6 +44,29 @@ var variantWidths = map[Variant]int{
 // Other decoders registered in the binary (for example GIF) are rejected.
 var allowedFormats = map[string]bool{"jpeg": true, "png": true, "webp": true}
 
+type processingGate struct {
+	slots chan struct{}
+}
+
+func newProcessingGate() *processingGate {
+	return &processingGate{slots: make(chan struct{}, 1)}
+}
+
+func (g *processingGate) run(ctx context.Context, process func() error) error {
+	select {
+	case g.slots <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-g.slots }()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return process()
+}
+
+var coverProcessingGate = newProcessingGate()
+
 // ProcessCover validates src by decoding its actual bytes (never the file
 // name or declared MIME type) and returns freshly encoded JPEG variants,
 // center-cropped to 16:10. The source is re-encoded pixel by pixel, so no
@@ -50,7 +74,26 @@ var allowedFormats = map[string]bool{"jpeg": true, "png": true, "webp": true}
 //
 // The header is checked with image.DecodeConfig before the full decode, so
 // oversized dimensions are rejected before any pixel buffer is allocated.
-func ProcessCover(src []byte) (out map[Variant][]byte, err error) {
+// ProcessCover processes an image with the shared single-slot processor.
+// Request handlers should use ProcessCoverContext so queued work observes
+// request cancellation and deadlines.
+func ProcessCover(src []byte) (map[Variant][]byte, error) {
+	return ProcessCoverContext(context.Background(), src)
+}
+
+// ProcessCoverContext waits for the shared processing slot and abandons its
+// queue position if ctx is canceled or reaches its deadline.
+func ProcessCoverContext(ctx context.Context, src []byte) (map[Variant][]byte, error) {
+	var out map[Variant][]byte
+	var err error
+	err = coverProcessingGate.run(ctx, func() error {
+		out, err = processCover(src)
+		return err
+	})
+	return out, err
+}
+
+func processCover(src []byte) (out map[Variant][]byte, err error) {
 	if len(src) > MaxUploadBytes {
 		return nil, ErrImageTooLarge
 	}

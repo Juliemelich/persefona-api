@@ -2,6 +2,7 @@ package images
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"image"
@@ -334,4 +335,44 @@ func corruptPNG(t *testing.T) []byte {
 	// Flip a byte inside the IDAT data so the header still parses.
 	b[len(b)-20] ^= 0xFF
 	return b
+}
+
+func TestProcessingGateSerializesAndReleasesCanceledWaiters(t *testing.T) {
+	gate := newProcessingGate()
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	firstDone := make(chan error, 1)
+	go func() {
+		firstDone <- gate.run(context.Background(), func() error {
+			close(entered)
+			<-release
+			return nil
+		})
+	}()
+	<-entered
+
+	waitCtx, cancel := context.WithCancel(context.Background())
+	secondRan := false
+	secondDone := make(chan error, 1)
+	go func() {
+		secondDone <- gate.run(waitCtx, func() error {
+			secondRan = true
+			return nil
+		})
+	}()
+	cancel()
+	if err := <-secondDone; !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected canceled waiter, got %v", err)
+	}
+	if secondRan {
+		t.Fatal("canceled waiter must not enter image processing")
+	}
+
+	close(release)
+	if err := <-firstDone; err != nil {
+		t.Fatalf("first processing failed: %v", err)
+	}
+	if err := gate.run(context.Background(), func() error { return nil }); err != nil {
+		t.Fatalf("slot was not released for the next request: %v", err)
+	}
 }
