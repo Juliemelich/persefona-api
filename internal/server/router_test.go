@@ -240,6 +240,38 @@ func cookieByName(res *response, name string) *http.Cookie {
 	return nil
 }
 
+func TestUploadTimeoutSetsRequestAndResponseDeadlines(t *testing.T) {
+	const timeout = 120 * time.Second
+	handler := uploadTimeout(timeout)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	recorder := &deadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	started := time.Now()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPut, "/", nil))
+
+	if recorder.readDeadline.IsZero() || recorder.readDeadline.Before(started.Add(timeout)) || recorder.readDeadline.After(started.Add(timeout+time.Second)) {
+		t.Errorf("unexpected read deadline %v", recorder.readDeadline)
+	}
+	if recorder.writeDeadline.IsZero() || recorder.writeDeadline.Before(started.Add(timeout)) || recorder.writeDeadline.After(started.Add(timeout+time.Second)) {
+		t.Errorf("unexpected write deadline %v", recorder.writeDeadline)
+	}
+}
+
+type deadlineRecorder struct {
+	*httptest.ResponseRecorder
+	readDeadline, writeDeadline time.Time
+}
+
+func (w *deadlineRecorder) SetReadDeadline(deadline time.Time) error {
+	w.readDeadline = deadline
+	return nil
+}
+
+func (w *deadlineRecorder) SetWriteDeadline(deadline time.Time) error {
+	w.writeDeadline = deadline
+	return nil
+}
+
 func TestHealthIsPublic(t *testing.T) {
 	h := newHarness(t)
 	res := h.do(http.MethodGet, "/health", "")

@@ -3,6 +3,7 @@ package server
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
@@ -13,6 +14,20 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/config"
 	"github.com/Juliemelich/persefona-api/internal/images"
 )
+
+// uploadTimeout extends deadlines only for the cover upload request. The
+// server-wide read/write deadlines remain short for every other route.
+func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			deadline := time.Now().Add(timeout)
+			controller := http.NewResponseController(w)
+			_ = controller.SetReadDeadline(deadline)
+			_ = controller.SetWriteDeadline(deadline)
+			http.TimeoutHandler(next, timeout, "request timed out").ServeHTTP(w, r)
+		})
+	}
+}
 
 // NewRouter wires middleware and routes. cfg.CorsAllowedOrigins must already
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
@@ -77,7 +92,7 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Delete("/{id}", articlesHandlers.Delete)
 				r.Post("/{id}/publish", articlesHandlers.Publish)
 				r.Post("/{id}/unpublish", articlesHandlers.Unpublish)
-				r.Put("/{id}/cover", articlesHandlers.UploadCover)
+				r.With(uploadTimeout(120*time.Second)).Put("/{id}/cover", articlesHandlers.UploadCover)
 				r.Delete("/{id}/cover", articlesHandlers.RemoveCover)
 			})
 		})
