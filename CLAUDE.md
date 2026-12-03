@@ -10,6 +10,7 @@ Go REST API for Persefona. Current scope (Stage A): health check, single-admin a
 - `make format` — format with the repository's configured Go formatters.
 - `make generate-docs` — regenerate OpenAPI 3.1 JSON/YAML in `docs/` with swag (no Go file, no runtime dependency).
 - `make seed-admin` — securely create the initial staff account; never accept or log a password as a command argument.
+- `make seed-articles` — insert the 9 public placeholder articles into the local database; requires an existing staff account and refuses conflicting rows.
 - `docker compose up -d` — local PostgreSQL, Valkey, Garage S3-compatible service.
 - `migrate -path migrations -database "$DB_CONNECTION_STRING" up` — local migration only.
 

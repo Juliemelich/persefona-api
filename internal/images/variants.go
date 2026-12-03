@@ -18,6 +18,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/Juliemelich/persefona-api/internal/config"
 )
 
@@ -41,6 +43,26 @@ var (
 
 // keySegment is one "/"-separated segment of a base key.
 var keySegment = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
+
+// publicVariantKey matches exactly the variant keys generated for article
+// covers (articles/<id>/<lowercase UUID>/<variant>.jpg). It is the allowlist
+// of the public image route, so no other bucket object is ever served.
+var publicVariantKey = regexp.MustCompile(
+	`\Aarticles/[1-9][0-9]{0,9}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(card|detail)\.jpg\z`,
+)
+
+// NewCoverBaseKey returns a fresh base key for a cover upload of an article.
+// Every upload gets a new random UUID, so a replaced cover has new URLs and
+// cached copies of the old image are never served for the new one.
+func NewCoverBaseKey(articleID int) string {
+	return fmt.Sprintf("articles/%d/%s", articleID, uuid.NewString())
+}
+
+// IsPublicVariantKey reports whether key is a cover variant key that the
+// public image route may serve.
+func IsPublicVariantKey(key string) bool {
+	return publicVariantKey.MatchString(key)
+}
 
 // VariantKey returns the object key of variant v of the image stored under
 // baseKey.

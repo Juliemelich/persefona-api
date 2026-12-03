@@ -15,8 +15,10 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
 	"github.com/Juliemelich/persefona-api/internal/database"
+	"github.com/Juliemelich/persefona-api/internal/images"
 	"github.com/Juliemelich/persefona-api/internal/server"
 	"github.com/Juliemelich/persefona-api/internal/staff"
+	"github.com/Juliemelich/persefona-api/internal/storage"
 	"github.com/Juliemelich/persefona-api/internal/valkey"
 )
 
@@ -50,9 +52,25 @@ func main() {
 	auditSvc := audit.NewService(db)
 	articlesSvc := articles.NewService(db, auditSvc)
 
+	// Object storage is optional: without any S3_* variable the API runs and
+	// cover uploads and images answer 503. Partial configuration fails closed.
+	// LoadConfig has already loaded .env into the environment.
+	var imageStore images.ObjectReader
+	coverStore, err := storage.NewFromEnv(os.Getenv)
+	switch {
+	case err != nil:
+		slog.Error("invalid object storage configuration", slog.Any("error", err))
+		os.Exit(1)
+	case coverStore == nil:
+		slog.Warn("S3 storage is not configured; cover uploads and images are unavailable")
+	default:
+		articlesSvc.WithCoverStore(coverStore)
+		imageStore = coverStore
+	}
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           server.NewRouter(cfg, authSvc, articlesSvc),
+		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, imageStore),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

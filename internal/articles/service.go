@@ -40,6 +40,7 @@ type Service struct {
 	db       *sql.DB
 	repo     *Repository
 	auditSvc AuditService
+	covers   CoverStore
 }
 
 func NewService(db *sql.DB, auditSvc AuditService) *Service {
@@ -116,6 +117,12 @@ func (s *Service) Update(ctx context.Context, actorID, id int, in Input) (*Artic
 		current, err := s.lockArticle(ctx, tx, id)
 		if err != nil {
 			return nil, err
+		}
+		if current.PublishedAt != nil && current.CoverImageKey != nil && next.CoverImageAlt == nil {
+			return nil, &ValidationError{Errors: []domain.ValidationError{{
+				Field:   "cover_image_alt",
+				Message: "Cover image alt text is required while a published article has a cover image.",
+			}}}
 		}
 
 		t := next

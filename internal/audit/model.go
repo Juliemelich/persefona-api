@@ -50,6 +50,10 @@ var (
 	ArticlePublished   = Action{"article_published"}
 	ArticleUnpublished = Action{"article_unpublished"}
 	ArticleDeleted     = Action{"article_deleted"}
+	// ArticleCoverUploaded and ArticleCoverRemoved record cover image
+	// changes; their metadata never contains storage keys.
+	ArticleCoverUploaded = Action{"article_cover_uploaded"}
+	ArticleCoverRemoved  = Action{"article_cover_removed"}
 )
 
 type Entity struct{ name string }

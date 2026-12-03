@@ -18,7 +18,9 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
+	"github.com/Juliemelich/persefona-api/internal/images"
 	"github.com/Juliemelich/persefona-api/internal/staff"
+	"github.com/Juliemelich/persefona-api/internal/storage"
 )
 
 const (
@@ -143,11 +145,16 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
+	return newHarnessWith(t, testImagesBaseURL, nil)
+}
+
+func newHarnessWith(t *testing.T, imagesBaseURL string, imageStore images.ObjectReader) *harness {
+	t.Helper()
 	cfg := &config.Config{
 		JwtSecret:           strings.Repeat("j", 32),
 		HmacSecretKey:       strings.Repeat("h", 32),
 		CorsAllowedOrigins:  []string{allowedOrigin},
-		PublicImagesBaseURL: testImagesBaseURL,
+		PublicImagesBaseURL: imagesBaseURL,
 	}
 	throttle := &fakeThrottle{failures: map[string]int{}}
 	svc := auth.NewService(cfg,
@@ -166,7 +173,7 @@ func newHarness(t *testing.T) *harness {
 		_ = db.Close()
 	})
 	articlesSvc := articles.NewService(db, audit.NewService(db))
-	return &harness{handler: NewRouter(cfg, svc, articlesSvc), throttle: throttle, cfg: cfg, db: mock}
+	return &harness{handler: NewRouter(cfg, svc, articlesSvc, imageStore), throttle: throttle, cfg: cfg, db: mock}
 }
 
 type requestOption func(*http.Request)
@@ -534,6 +541,76 @@ var adminArticleRoutes = []struct{ method, path string }{
 	{http.MethodDelete, "/v1/admin/articles/x"},
 	{http.MethodPost, "/v1/admin/articles/x/publish"},
 	{http.MethodPost, "/v1/admin/articles/x/unpublish"},
+	{http.MethodPut, "/v1/admin/articles/x/cover"},
+	{http.MethodDelete, "/v1/admin/articles/x/cover"},
+}
+
+type fakeImageStore struct {
+	objects map[string]string
+	keys    []string
+}
+
+func (f *fakeImageStore) Get(_ context.Context, key string) (*storage.Object, error) {
+	f.keys = append(f.keys, key)
+	body, ok := f.objects[key]
+	if !ok {
+		return nil, storage.ErrNotFound
+	}
+	return &storage.Object{Body: io.NopCloser(strings.NewReader(body)), Size: int64(len(body)), ETag: "e1"}, nil
+}
+
+const routeImageKey = "articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg"
+
+func TestImagesRouteIsPublicAndServesTheBuiltCoverURLs(t *testing.T) {
+	store := &fakeImageStore{objects: map[string]string{routeImageKey: "jpeg"}}
+	h := newHarnessWith(t, "http://localhost:3001/images", store)
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	h.db.ExpectQuery(`FROM articles a`).WithArgs("cs", 100, 0).WillReturnRows(sqlmock.NewRows([]string{
+		"id", "author_id", "published_at", "created_at", "updated_at", "deleted_at", "cover_image_key",
+		"t_id", "language", "title", "perex", "slug", "content_html", "reading_minutes",
+		"is_machine_translated", "cover_image_alt", "t_created_at", "t_updated_at",
+	}).AddRow(42, 1, now, now, now, nil, strings.TrimSuffix(routeImageKey, "/card.jpg"), 7, "cs", "T", "P", "t", "<p>x</p>", 1, false, "Popis", now, now))
+
+	list := h.do(http.MethodGet, "/v1/articles", "")
+	var payload struct {
+		Data []struct {
+			CoverImageURL string `json:"cover_image_url"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(list.Body), &payload); err != nil || len(payload.Data) != 1 {
+		t.Fatalf("unexpected list %d %s", list.StatusCode, list.Body)
+	}
+	coverURL := payload.Data[0].CoverImageURL
+	if coverURL != "http://localhost:3001/images/"+routeImageKey {
+		t.Fatalf("unexpected cover URL %q", coverURL)
+	}
+
+	// Anonymous, cross-origin, no cookies and no X-Requested-With.
+	path := strings.TrimPrefix(coverURL, "http://localhost:3001")
+	res := h.do(http.MethodGet, path, "", func(r *http.Request) { r.Header.Set("Origin", "https://www.example.org") })
+	if res.StatusCode != http.StatusOK || res.Body != "jpeg" {
+		t.Fatalf("expected the image, got %d %s", res.StatusCode, res.Body)
+	}
+	if res.Header.Get("Content-Type") != "image/jpeg" || res.Header.Get("Cache-Control") != "public, max-age=31536000, immutable" {
+		t.Errorf("unexpected image headers %v", res.Header)
+	}
+	if res.Header.Get("Set-Cookie") != "" {
+		t.Error("image responses must not set cookies")
+	}
+	if len(store.keys) != 1 || store.keys[0] != routeImageKey {
+		t.Errorf("expected one read of the variant key, got %v", store.keys)
+	}
+
+	if res := h.do(http.MethodGet, "/images/backups/db.sql", ""); res.StatusCode != http.StatusNotFound {
+		t.Errorf("non-variant keys must be 404, got %d", res.StatusCode)
+	}
+}
+
+func TestImagesRouteWithoutStorageIsUnavailable(t *testing.T) {
+	h := newHarness(t)
+	if res := h.do(http.MethodGet, "/images/"+routeImageKey, ""); res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503, got %d %s", res.StatusCode, res.Body)
+	}
 }
 
 func TestAdminArticlesRequireAuthentication(t *testing.T) {

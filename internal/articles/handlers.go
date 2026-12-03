@@ -400,7 +400,9 @@ func (h *Handlers) renderServiceError(w http.ResponseWriter, r *http.Request, er
 		render.Status(r, http.StatusConflict)
 		render.JSON(w, r, domain.ErrorResponse{Message: "Could not allocate a unique slug. Try again."})
 	default:
-		renderInternalError(w, r, err, logMessage)
+		if !renderCoverError(w, r, err) {
+			renderInternalError(w, r, err, logMessage)
+		}
 	}
 }
 

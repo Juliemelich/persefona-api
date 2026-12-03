@@ -5,13 +5,11 @@ Go REST API for Persefona. Stage A provides:
 - `GET /health` (no authentication)
 - staff authentication (login, refresh, logout, userinfo) using cookies
 - the articles API: public list/detail and staff-authenticated admin CRUD
+- article cover image upload/removal and the public `GET /images/*` route
+  (see [Cover images](#cover-images))
 - an audit log written in the same transaction as every article mutation
 - migrations for `staff`, `audit_logs`, `articles` and `article_translations`,
   plus the internal `articles.cover_image_key` column
-
-Image uploads are not implemented yet, so no article has a cover image and
-both cover fields are `null`. The schema, response URLs and publish-time alt
-validation for cover images are in place (see [Articles](#articles)).
 
 ## Prerequisites
 
@@ -127,12 +125,15 @@ mutations also require `X-Requested-With`:
 | `POST /{id}/publish` | Requires title, perex and content, and a non-blank Czech `cover_image_alt` when the article has a cover image; sets `published_at` to now |
 | `POST /{id}/unpublish` | Sets `published_at` to `null` |
 | `DELETE /{id}` | Soft delete (`204`) |
+| `PUT /{id}/cover` | Upload/replace the cover image (multipart field `file`), see [Cover images](#cover-images) |
+| `DELETE /{id}/cover` | Remove the cover image |
 
 Request body: `{"title","perex","content_html","reading_minutes"?,"cover_image_alt"?}`.
 
 - `cover_image_alt` is trimmed; omitted, `null` or blank stores `null` (`PUT`
   replaces the whole translation, so omitting it clears it). It is required
-  for publishing only when the article has a cover image.
+  for publishing only when the article has a cover image, and it cannot be
+  cleared while a published article has a cover image (`400`).
 - The cover image is referenced by the internal `articles.cover_image_key`.
   Clients can never set it (unknown request fields are ignored) and it is
   never returned. Each image is stored as JPEG variants at
@@ -140,8 +141,9 @@ Request body: `{"title","perex","content_html","reading_minutes"?,"cover_image_a
   (large), derived only in `internal/images`.
 - `cover_image_url` is absolute: `PUBLIC_IMAGES_BASE_URL` + `/` + variant key.
   Public and admin lists use the card variant; the public detail and every
-  admin single-article response (get, create, update, publish, unpublish) use
-  the detail variant. Without a cover image both cover fields are `null`.
+  admin single-article response (get, create, update, publish, unpublish,
+  cover upload/removal) use the detail variant. Without a cover image both
+  cover fields are `null`.
 - `PUBLIC_IMAGES_BASE_URL` is optional so the API starts without images. When
   set it must be HTTPS, or HTTP only for loopback hosts (`localhost`,
   `127.0.0.0/8`, `::1`). A configured but invalid `PUBLIC_IMAGES_BASE_URL`
@@ -163,5 +165,59 @@ Request body: `{"title","perex","content_html","reading_minutes"?,"cover_image_a
   `{"message","errors":[{"field","message"}]}`. Publishing an already published
   article or unpublishing a draft returns `409`.
 - Every mutation writes an audit event (`article_created`, `article_updated`,
-  `article_published`, `article_unpublished`, `article_deleted`) in the same
-  transaction. Audit metadata never contains article content.
+  `article_published`, `article_unpublished`, `article_deleted`,
+  `article_cover_uploaded`, `article_cover_removed`) in the same transaction.
+  Audit metadata never contains article content or storage keys.
+
+## Cover images
+
+`PUT /v1/admin/articles/{id}/cover` takes `multipart/form-data` with exactly
+the field `file`; `DELETE` on the same path removes the cover. Both require the
+staff session and `X-Requested-With`, and return the updated article (`200`).
+
+- **Input**: JPEG, PNG or WebP, detected by decoding the bytes; the file name
+  and declared MIME type are ignored. At most 10 MiB and 8000×8000 pixels. The
+  body is read with a hard cap, and dimensions are checked from the header
+  before the image is decoded. Invalid, unsupported, empty or oversized files
+  are `400` validation errors on the field `file`.
+- **Output**: two freshly encoded JPEGs (quality 82), center-cropped to 16:10:
+  `card.jpg` 800×500 and `detail.jpg` 1600×1000 (smaller sources are scaled
+  up). Transparency is flattened onto white. No source metadata (EXIF, GPS,
+  ICC, comments) survives. EXIF orientation is not applied.
+- **Keys**: every upload gets a new base key `articles/{id}/{uuid}`, so URLs
+  change on replacement and can be cached as immutable.
+- **Publishing rule**: a published article must already have a non-blank
+  Czech `cover_image_alt` before a cover can be uploaded.
+- **Consistency**: the new objects are uploaded first; the key update and its
+  audit event (`article_cover_uploaded` / `article_cover_removed`) are one
+  transaction, and an audit failure rolls the change back. If the transaction
+  fails, only the new objects are deleted (best effort). Previous objects are
+  deleted only after a confirmed commit; failures are logged and never undo the
+  committed change. If the commit outcome is unknown, nothing is deleted.
+  Soft-deleted articles cannot be changed, so their objects are never deleted.
+- **Errors**: `404` unknown/deleted article, `503` when object storage is not
+  configured or fails. Responses never contain storage details.
+
+`GET /images/{key}` is public (no session, no `X-Requested-With`). It serves
+only generated cover variant keys (`articles/{id}/{uuid}/card.jpg` or
+`detail.jpg`); everything else is `404`. Responses are `image/jpeg` with
+`Content-Length`, `ETag`, `X-Content-Type-Options: nosniff` and
+`Cache-Control: public, max-age=31536000, immutable`; a matching
+`If-None-Match` returns `304`. Missing objects are `404`, storage problems
+`503`.
+
+`PUBLIC_IMAGES_BASE_URL` must point at this route: `http://localhost:3001/images`
+locally, `https://api.persefona.cz/images` in production. No Garage website
+endpoint is used.
+
+### Object storage configuration
+
+| Variable | Description |
+|---|---|
+| `S3_ENDPOINT` | `http(s)://host[:port]` of the S3 API, e.g. `http://localhost:9001` for local Garage |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Key with read/write access to the bucket (locally the `GARAGE_*` key pair) |
+| `S3_BUCKET` | Bucket name, `persefona` locally |
+
+With none of them set the API starts without image storage; with only some set
+it refuses to start. Credentials, the endpoint and raw S3 errors are never
+logged or returned.

@@ -157,6 +157,12 @@ func (r *Repository) Unpublish(ctx context.Context, q database.Querier, id int) 
 	return requireOneRow(res, err)
 }
 
+// SetCoverImageKey sets the internal cover base key; nil removes the cover.
+func (r *Repository) SetCoverImageKey(ctx context.Context, q database.Querier, id int, key *string) error {
+	res, err := q.ExecContext(ctx, `UPDATE articles SET cover_image_key = $2, updated_at = NOW() WHERE id = $1`, id, key)
+	return requireOneRow(res, err)
+}
+
 func (r *Repository) SoftDelete(ctx context.Context, q database.Querier, id int) error {
 	res, err := q.ExecContext(ctx, `UPDATE articles SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1`, id)
 	return requireOneRow(res, err)

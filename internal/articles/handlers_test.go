@@ -51,6 +51,8 @@ func newTestRouter(h *Handlers, actor *staff.Staff) http.Handler {
 		r.Delete("/{id}", h.Delete)
 		r.Post("/{id}/publish", h.Publish)
 		r.Post("/{id}/unpublish", h.Unpublish)
+		r.Put("/{id}/cover", h.UploadCover)
+		r.Delete("/{id}/cover", h.RemoveCover)
 	})
 	return r
 }

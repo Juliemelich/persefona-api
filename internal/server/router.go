@@ -16,10 +16,12 @@ import (
 
 // NewRouter wires middleware and routes. cfg.CorsAllowedOrigins must already
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
-func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service) http.Handler {
+// imageStore is nil when object storage is not configured.
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, imageStore images.ObjectReader) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
+	imagesHandlers := images.NewHandlers(imageStore)
 
 	r := chi.NewRouter()
 
@@ -43,6 +45,10 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 			slog.Error("Failed to write health response", slog.Any("error", err))
 		}
 	})
+
+	// Public cover images. PUBLIC_IMAGES_BASE_URL must point at this route
+	// (e.g. https://api.persefona.cz/images) so built cover URLs resolve here.
+	r.Get("/images/*", imagesHandlers.Get)
 
 	r.Route("/v1", func(r chi.Router) {
 		r.Route("/auth/staff", func(r chi.Router) {
@@ -71,6 +77,8 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Delete("/{id}", articlesHandlers.Delete)
 				r.Post("/{id}/publish", articlesHandlers.Publish)
 				r.Post("/{id}/unpublish", articlesHandlers.Unpublish)
+				r.Put("/{id}/cover", articlesHandlers.UploadCover)
+				r.Delete("/{id}/cover", articlesHandlers.RemoveCover)
 			})
 		})
 	})

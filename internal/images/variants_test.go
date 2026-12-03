@@ -2,6 +2,7 @@ package images
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -87,6 +88,58 @@ func TestURLBuilderFailsClosedWithoutValidBaseURL(t *testing.T) {
 	var nilBuilder *URLBuilder
 	if _, err := nilBuilder.VariantURL(sampleKey, VariantCard); !errors.Is(err, ErrBaseURLNotConfigured) {
 		t.Errorf("nil builder: expected ErrBaseURLNotConfigured, got %v", err)
+	}
+}
+
+func TestNewCoverBaseKeyIsUniqueAndValid(t *testing.T) {
+	a, b := NewCoverBaseKey(42), NewCoverBaseKey(42)
+	if a == b {
+		t.Fatalf("expected a unique key per upload, got %q twice", a)
+	}
+	for _, key := range []string{a, b} {
+		if !strings.HasPrefix(key, "articles/42/") {
+			t.Errorf("unexpected key %q", key)
+		}
+		for _, v := range []Variant{VariantCard, VariantDetail} {
+			variantKey, err := VariantKey(key, v)
+			if err != nil {
+				t.Fatalf("%q: %v", key, err)
+			}
+			if !IsPublicVariantKey(variantKey) {
+				t.Errorf("generated variant key %q must be publicly readable", variantKey)
+			}
+		}
+	}
+}
+
+func TestIsPublicVariantKeyAllowsOnlyGeneratedCoverVariants(t *testing.T) {
+	for _, key := range []string{sampleKey + "/card.jpg", sampleKey + "/detail.jpg"} {
+		if !IsPublicVariantKey(key) {
+			t.Errorf("%q: expected allowed", key)
+		}
+	}
+	for _, key := range []string{
+		"",
+		sampleKey,
+		sampleKey + "/",
+		sampleKey + "/original.jpg",
+		sampleKey + "/card.png",
+		sampleKey + "/card.jpg/x",
+		"/" + sampleKey + "/card.jpg",
+		"articles/0/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg",
+		"articles/abc/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg",
+		"articles/42/../42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg",
+		"articles/42/0B8F2C1E-6D0A-4C3E-9A51-7F1D2E3C4B5A/card.jpg",
+		"articles/42/not-a-uuid/card.jpg",
+		"staff/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg",
+		"articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg?x=1",
+		"articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg\n",
+		"articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a%2Fcard.jpg",
+		"backups/db.sql",
+	} {
+		if IsPublicVariantKey(key) {
+			t.Errorf("%q: expected rejected", key)
+		}
 	}
 }
 
