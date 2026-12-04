@@ -10,6 +10,7 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	"strconv"
 	"testing"
 )
 
@@ -249,6 +250,97 @@ func TestProcessCoverFlattensTransparencyOntoWhite(t *testing.T) {
 	r, g, b, _ := img.At(400, 250).RGBA()
 	if r>>8 < 245 || g>>8 < 245 || b>>8 < 245 {
 		t.Errorf("transparent pixels should become white, got %d,%d,%d", r>>8, g>>8, b>>8)
+	}
+}
+
+func withExifOrientation(t *testing.T, jpg []byte, orientation uint16) []byte {
+	t.Helper()
+	le := binary.LittleEndian
+	tiff := []byte("II*\x00")
+	tiff = le.AppendUint32(tiff, 8)
+	tiff = le.AppendUint16(tiff, 1)
+	tiff = le.AppendUint16(tiff, 0x0112) // Orientation
+	tiff = le.AppendUint16(tiff, 3)      // SHORT
+	tiff = le.AppendUint32(tiff, 1)
+	tiff = le.AppendUint16(tiff, orientation)
+	tiff = append(tiff, 0, 0) // inline value padding
+	tiff = le.AppendUint32(tiff, 0)
+
+	payload := append([]byte("Exif\x00\x00"), tiff...)
+	segment := []byte{0xFF, 0xE1}
+	segment = binary.BigEndian.AppendUint16(segment, uint16(len(payload)+2))
+	segment = append(segment, payload...)
+	out := append([]byte{}, jpg[:2]...)
+	out = append(out, segment...)
+	return append(out, jpg[2:]...)
+}
+
+func TestExifOrientationCoversAllEightTransforms(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(0, 0, 3, 2))
+	src.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 255})
+	cases := []struct {
+		orientation uint16
+		width       int
+		height      int
+		corner      image.Point
+	}{
+		{1, 3, 2, image.Pt(0, 0)},
+		{2, 3, 2, image.Pt(2, 0)},
+		{3, 3, 2, image.Pt(2, 1)},
+		{4, 3, 2, image.Pt(0, 1)},
+		{5, 2, 3, image.Pt(0, 0)},
+		{6, 2, 3, image.Pt(1, 0)},
+		{7, 2, 3, image.Pt(1, 2)},
+		{8, 2, 3, image.Pt(0, 2)},
+	}
+	for _, tc := range cases {
+		t.Run(strconv.Itoa(int(tc.orientation)), func(t *testing.T) {
+			jpg := withExifOrientation(t, encodeJPEG(t, src), tc.orientation)
+			if got := jpegExifOrientation(jpg); got != int(tc.orientation) {
+				t.Fatalf("read orientation: got %d, want %d", got, tc.orientation)
+			}
+			oriented := orientImage(src, int(tc.orientation))
+			if got := oriented.Bounds().Size(); got != image.Pt(tc.width, tc.height) {
+				t.Fatalf("oriented size: got %v, want %dx%d", got, tc.width, tc.height)
+			}
+			r, g, b, _ := oriented.At(tc.corner.X, tc.corner.Y).RGBA()
+			if r>>8 < 240 || g>>8 > 10 || b>>8 > 10 {
+				t.Errorf("marked top-left corner landed at %v with RGB %d,%d,%d", tc.corner, r>>8, g>>8, b>>8)
+			}
+		})
+	}
+}
+
+func TestProcessCoverAppliesExifClockwiseAndCounterclockwiseBeforeCropping(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		orientation uint16
+		x, y        int
+	}{
+		{name: "clockwise", orientation: 6, x: 1500, y: 100},
+		{name: "counterclockwise", orientation: 8, x: 100, y: 900},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srcImg := image.NewNRGBA(image.Rect(0, 0, 1000, 1600))
+			for y := 0; y < 180; y++ {
+				for x := 0; x < 180; x++ {
+					srcImg.SetNRGBA(x, y, color.NRGBA{R: 255, A: 255})
+				}
+			}
+			src := withExifOrientation(t, encodeJPEG(t, srcImg), tc.orientation)
+			out, err := ProcessCover(src)
+			if err != nil {
+				t.Fatalf("ProcessCover: %v", err)
+			}
+			img, err := jpeg.Decode(bytes.NewReader(out[VariantDetail]))
+			if err != nil {
+				t.Fatalf("decode output: %v", err)
+			}
+			r, g, b, _ := img.At(tc.x, tc.y).RGBA()
+			if r>>8 < 180 || g>>8 > 80 || b>>8 > 80 {
+				t.Errorf("marked source corner did not land at expected output location (%d,%d): RGB %d,%d,%d", tc.x, tc.y, r>>8, g>>8, b>>8)
+			}
+		})
 	}
 }
 

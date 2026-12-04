@@ -117,6 +117,7 @@ func processCover(src []byte) (out map[Variant][]byte, err error) {
 		}
 	}()
 
+	orientation := jpegExifOrientation(src)
 	img, decodedFormat, err := image.Decode(bytes.NewReader(src))
 	if err != nil || decodedFormat != format {
 		return nil, ErrUnsupportedImage
@@ -125,6 +126,9 @@ func processCover(src []byte) (out map[Variant][]byte, err error) {
 		return nil, ErrUnsupportedImage
 	}
 
+	// Apply Exif orientation before crop and scale so landscape/portrait
+	// dimensions and the selected image area match what the camera displayed.
+	img = orientImage(img, orientation)
 	crop := centerCrop(img.Bounds())
 	// The detail variant is scaled from the source, the card from the
 	// detail, which is cheaper and visually equivalent.
