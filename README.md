@@ -34,8 +34,8 @@ port 5434, `VALKEY_ADDRESS` on port 6380, and `CORS_ALLOWED_ORIGINS` set to
 `http://localhost:5174` for local development.
 
 `make migrate` and `make seed-admin` refuse to run unless `DB_CONNECTION_STRING`
-points at `localhost`/`127.0.0.1`. Migrations are for the local development
-database only.
+points at `localhost`/`127.0.0.1`. These Make targets are for the local
+development database only.
 
 `make seed-admin` never takes the password as an argument. It reads it from the
 terminal with echo disabled (or from piped stdin) and refuses to run once any
@@ -57,6 +57,49 @@ invitation, registration, role or password-reset flows exist.
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
+
+## Production migrations
+
+Set the API service's Railway Pre-deploy Command to `/bin/api migrate`. The
+command reads the PostgreSQL URL from `DB_CONNECTION_STRING` in the process
+environment. It does not read `.env`, start the HTTP server, or load its other
+settings. It applies only the pending up migrations embedded in that release's
+binary and keeps the existing `schema_migrations` history. Keep migrations
+compatible with the API version still serving requests during pre-deploy.
+
+The PostgreSQL driver obtains a session advisory lock before applying changes
+and holds it throughout the run. Use the same database, schema, and migration
+table for every runner, and connect directly rather than through a
+transaction-mode pooler. Set a pre-deploy time limit: the driver's initial
+metadata-table lock can wait before the migration engine's lock timeout starts.
+
+Look for `applied migration` with a `version` for every migration actually
+recorded as clean, then `migrations completed`. `no migrations to apply` is
+also success. A failure exits nonzero and stops the rollout; no database URL,
+password, or raw SQL is emitted by the command.
+
+### Dirty database recovery
+
+1. Stop further rollouts and automatic retries. Take a backup or snapshot
+   before touching the database. Keep the failed deployment log and identify
+   the dirty version from it or from `SELECT version, dirty FROM schema_migrations;`.
+2. Compare that release's exact up migration with the actual schema and data.
+   Do not assume a rollback or assume that the full migration ran: the SQL
+   can have failed partway through, or it can have run before recording the
+   clean version failed. Rehearse the repair or restore on an isolated copy.
+3. Restore a verified backup, or use a reviewed repair to bring the database
+   to an actual known state: either the preceding clean version or the failed
+   version with all changes verified as applied. Only if the metadata still
+   disagrees with that verified state, have an operator use the standard
+   golang-migrate CLI's `migrate` executable with `force <verified-version>`
+   and the same database, schema, migration table and release SQL. Supply credentials securely, not in
+   shell history or logs. **`force` changes only the recorded version and dirty
+   flag. It runs no migration SQL and does not repair the schema.** Never use
+   it just to make a deployment green or guess the version.
+4. Verify the migration history is clean at the expected version; then retry
+   pre-deploy and check the migration logs, actual schema and application
+   behavior. If you cannot prove the database matches a version, stop and
+   escalate instead of retrying or forcing it.
 
 ## Authentication
 

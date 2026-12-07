@@ -3,10 +3,13 @@
 package migrations
 
 import (
+	"bytes"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -66,6 +69,33 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 	}
 	if len(keys) != 4 {
 		t.Fatalf("expected 4 migrations, got %d", len(keys))
+	}
+}
+
+func TestEmbeddedFSHoldsExactlyTheSQLFilesOnDisk(t *testing.T) {
+	onDisk, err := filepath.Glob("*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	embedded, err := fs.Glob(FS, "*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(embedded, onDisk) {
+		t.Fatalf("embedded files %v differ from SQL files on disk %v", embedded, onDisk)
+	}
+	for _, name := range onDisk {
+		want, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := fs.ReadFile(FS, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Fatalf("embedded %s differs from the file on disk", name)
+		}
 	}
 }
 

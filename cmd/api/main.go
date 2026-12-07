@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
 	"github.com/Juliemelich/persefona-api/internal/database"
+	"github.com/Juliemelich/persefona-api/internal/dbmigrate"
 	"github.com/Juliemelich/persefona-api/internal/images"
 	"github.com/Juliemelich/persefona-api/internal/server"
 	"github.com/Juliemelich/persefona-api/internal/staff"
@@ -33,6 +35,30 @@ import (
 // @name						__Host-persefona_access
 // @description				Staff session cookie set by POST /v1/auth/staff/login. Mutating requests must also send X-Requested-With.
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
+		os.Exit(migrateCommand(os.Args[2:]))
+	}
+	startServer()
+}
+
+func migrateCommand(args []string) int {
+	logger := slog.Default().With("command", "migrate")
+	if len(args) != 0 {
+		logger.Error("migrate takes no arguments")
+		return 2
+	}
+	dsn := os.Getenv("DB_CONNECTION_STRING")
+	if strings.TrimSpace(dsn) == "" {
+		logger.Error("DB_CONNECTION_STRING is not set")
+		return 1
+	}
+	if err := dbmigrate.Run(dsn, logger); err != nil {
+		return 1
+	}
+	return 0
+}
+
+func startServer() {
 	cfg := config.LoadConfig()
 
 	db := database.Connect(cfg.DbConnectionString)
