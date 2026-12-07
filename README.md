@@ -83,6 +83,38 @@ recorded as clean, then `migrations completed`. `no migrations to apply` is
 also success. A failure exits nonzero and stops the rollout; no database URL,
 password, or raw SQL is emitted by the command.
 
+## Production initial staff account
+
+`/bin/api bootstrap-admin` creates the first staff account in the database
+named by `DB_CONNECTION_STRING` in the process environment. Like `migrate`, it
+does not read `.env` or load the server configuration. It refuses to run once
+any staff account exists and then changes nothing. The account and a system
+`staff_bootstrapped` audit event (numeric staff ID only) are written in one
+transaction. It accepts only `--email` and `--full-name`; the password is never
+an argument or environment variable. The password must have at least 12
+Unicode characters and must not exceed the bcrypt limit of 72 bytes.
+
+- On a terminal it prompts for any value not given as a flag and reads the
+  password twice with echo disabled. It refuses to read a password if it
+  cannot control the terminal.
+- With redirected stdin, both flags are required and stdin must contain
+  exactly one password line.
+
+Never pass the password with `echo` or a here-string, not even through a
+pipe. Use a password-manager command or redirect stdin from a temporary file
+readable only by you, and delete it afterwards:
+
+```sh
+umask 077
+secret_file="$(mktemp)"
+trap 'rm -f "$secret_file"' EXIT
+# Write the password into "$secret_file" with your password manager or editor.
+/bin/api bootstrap-admin --email admin@example.com --full-name "Admin Name" < "$secret_file"
+```
+
+On success stdout shows the account ID and normalized email. Diagnostics on
+stderr never include the password, its hash, the database URL or raw SQL.
+
 ### Dirty database recovery
 
 1. Stop further rollouts and automatic retries. Take a backup or snapshot

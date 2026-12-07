@@ -54,6 +54,9 @@ var (
 	// changes; their metadata never contains storage keys.
 	ArticleCoverUploaded = Action{"article_cover_uploaded"}
 	ArticleCoverRemoved  = Action{"article_cover_removed"}
+	// StaffBootstrapped records the system creating the first staff account
+	// via `api bootstrap-admin`; it carries only the numeric staff ID.
+	StaffBootstrapped = Action{"staff_bootstrapped"}
 )
 
 type Entity struct{ name string }

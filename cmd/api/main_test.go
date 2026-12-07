@@ -111,6 +111,55 @@ func TestMigrateRejectsExtraArguments(t *testing.T) {
 	}
 }
 
+func TestBootstrapAdminWithoutDSNFailsBeforeServerConfiguration(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("DB_CONNECTION_STRING=dotenv-sentinel://unused\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	code, out := runAPI(t, dir, nil, "bootstrap-admin", "--email", "admin@example.com", "--full-name", "Admin")
+
+	if code != 1 {
+		t.Fatalf("expected exit code 1, got %d; output:\n%s", code, out)
+	}
+	if !strings.Contains(out, "command=bootstrap-admin") || !strings.Contains(out, "DB_CONNECTION_STRING is not set") {
+		t.Fatalf("expected the bootstrap command to report the missing DSN; output:\n%s", out)
+	}
+	for _, forbidden := range []string{"invalid configuration", "Config loaded", "dotenv-sentinel", "Starting server"} {
+		if strings.Contains(out, forbidden) {
+			t.Fatalf("bootstrap-admin must not load server configuration or .env (found %q); output:\n%s", forbidden, out)
+		}
+	}
+}
+
+func TestBootstrapAdminRejectsInvalidUsageWithoutEchoingArguments(t *testing.T) {
+	// The DSN scheme is unregistered, so a regression that ignored the usage
+	// error would still fail without network access.
+	env := []string{"DB_CONNECTION_STRING=unregistered-scheme://unused"}
+	cases := [][]string{
+		{"bootstrap-admin", "--password=dummy-flag-value"},
+		{"bootstrap-admin", "--email", "admin@example.com", "dummy-positional-value"},
+		{"bootstrap-admin", "--dummy-unknown-flag"},
+		{"bootstrap-admin", "--email"},
+	}
+	for _, args := range cases {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			code, out := runAPI(t, t.TempDir(), env, args...)
+			if code != 2 {
+				t.Fatalf("expected usage exit code 2, got %d; output:\n%s", code, out)
+			}
+			if !strings.Contains(out, "command=bootstrap-admin") || !strings.Contains(out, "usage") {
+				t.Fatalf("expected a usage error; output:\n%s", out)
+			}
+			for _, forbidden := range []string{"dummy", "unregistered-scheme", "invalid configuration", "Starting server"} {
+				if strings.Contains(out, forbidden) {
+					t.Fatalf("usage error must not echo arguments, the DSN or reach the server (found %q); output:\n%s", forbidden, out)
+				}
+			}
+		})
+	}
+}
+
 func TestStartupWithoutArgumentsStillLoadsServerConfiguration(t *testing.T) {
 	// Empty environment: the server path must fail in configuration loading,
 	// before any database or Valkey connection is attempted.
