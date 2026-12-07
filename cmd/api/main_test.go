@@ -84,6 +84,13 @@ func TestMigrateWithoutDSNFailsBeforeServerConfiguration(t *testing.T) {
 	}
 }
 
+func TestMigrateStatusWithoutDSNFailsBeforeServerConfiguration(t *testing.T) {
+	code, out := runAPI(t, t.TempDir(), nil, "migrate", "status")
+	if code != 1 || !strings.Contains(out, "DB_CONNECTION_STRING is not set") {
+		t.Fatalf("expected a migration status configuration error, got %d: %s", code, out)
+	}
+}
+
 func TestMigrateRejectsExtraArguments(t *testing.T) {
 	// A DSN is present but the scheme is unregistered, so a regression that
 	// ignored the extra argument would still fail without network access.

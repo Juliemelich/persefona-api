@@ -43,14 +43,21 @@ func main() {
 
 func migrateCommand(args []string) int {
 	logger := slog.Default().With("command", "migrate")
-	if len(args) != 0 {
-		logger.Error("migrate takes no arguments")
+	status := len(args) == 1 && args[0] == "status"
+	if len(args) != 0 && !status {
+		logger.Error("migrate takes no arguments except status")
 		return 2
 	}
 	dsn := os.Getenv("DB_CONNECTION_STRING")
 	if strings.TrimSpace(dsn) == "" {
 		logger.Error("DB_CONNECTION_STRING is not set")
 		return 1
+	}
+	if status {
+		if err := dbmigrate.Status(dsn, os.Stdout, logger); err != nil {
+			return 1
+		}
+		return 0
 	}
 	if err := dbmigrate.Run(dsn, logger); err != nil {
 		return 1

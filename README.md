@@ -64,8 +64,13 @@ Set the API service's Railway Pre-deploy Command to `/bin/api migrate`. The
 command reads the PostgreSQL URL from `DB_CONNECTION_STRING` in the process
 environment. It does not read `.env`, start the HTTP server, or load its other
 settings. It applies only the pending up migrations embedded in that release's
-binary and keeps the existing `schema_migrations` history. Keep migrations
-compatible with the API version still serving requests during pre-deploy.
+binary and keeps the existing `schema_migrations` history. Run
+`/bin/api migrate status` with the same database URL to read the default
+migration table without modifying the database. After these migrations it
+prints `version=000004 dirty=false`. An uninitialized database reports
+`version=none dirty=false`; a dirty version is printed and exits nonzero.
+Keep migrations compatible with the API version still serving requests during
+pre-deploy.
 
 The PostgreSQL driver obtains a session advisory lock before applying changes
 and holds it throughout the run. Use the same database, schema, and migration
