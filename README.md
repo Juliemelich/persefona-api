@@ -12,6 +12,14 @@ Go REST API for Persefona. Stage A provides:
 - migrations for `staff`, `audit_logs`, `articles` and `article_translations`,
   plus the internal `articles.cover_image_key` column
 
+## Project documentation
+
+- [Railway deployment runbook](deploy/railway/README.md)
+- [Articles API design](docs/_navrh/01-api-kontrakt-aktuality.md)
+- [Repository plan](docs/_navrh/02-plan-repozitaru.md)
+- [Open questions](docs/_navrh/03-otevrene-otazky.md)
+- [Project status](docs/_navrh/04-stav-projektu.md)
+
 ## Prerequisites
 
 - Go 1.26.x

@@ -1,0 +1,39 @@
+# Persefona — stav projektu
+
+Aktualizováno: 2026-12-07
+
+## Repozitáře
+
+- `persefona-api`: čistý lokální `main` na `1e96596`, 11 commitů před lokální referencí `origin/main` (`ad90805`). Poslední změna přidává volitelné adresování Railway Bucketu přes subdoménu a explicitní region podpisu; překlep ve stylu adresování zastaví start API.
+- `persefona-admin`: čistý lokální `main` na `c3de891`, 13 commitů před lokální referencí `origin/main` (`087af8e`). Poslední změna přidává produkční Dockerfile a nginx pro statický admin.
+- `persefona-webapp`: čistý pracovní strom na `main`, bez rozdílu vůči lokální referenci `origin/main`. Zdrojový kód jsme neměnily.
+- Stav vzdálených repozitářů ani Railway nebyl ověřován. Porovnání je pouze proti lokálním referencím; push ani nasazení neproběhly v rámci této práce.
+
+## Aktuality — funkční lokálně
+
+- Admin: seznam konceptů a publikovaných článků, zakládání, editace, formátovaný text v TipTapu, publikace, stažení z webu a soft delete. Vpravo v seznamu jsou tři kompaktní ikony v jedné řadě: Upravit, Publikovat nebo Stáhnout z webu a Smazat. Stažení i smazání vyžadují potvrzení.
+- API: chráněné administrační endpointy, veřejný seznam `GET /v1/articles` a detail `GET /v1/articles/{slug}`; veřejně se vracejí jen publikované, nesmazané české články. Mutace článků a jejich auditní události jsou v jedné DB transakci. Detail/list používají různé varianty obrázku.
+- HTML kontrakt: `p`, `br`, `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, `blockquote`, `a[href]` s protokoly `http`, `https`, `mailto`. Editor i API sanitizer musí zůstat sladěné; žádné `img`, `style`, `id` ani `class`.
+- Titulní obrázky: JPEG, PNG a WebP do 10 MiB a 8000 × 8000 px; u JPEG se před ořezem aplikuje EXIF orientace. API znovu zakóduje dva JPEGy bez původních metadat včetně EXIF/GPS: 800 × 500 a 1600 × 1000 px. Pro publikovaný článek s obrázkem je povinný český alternativní text. Privátní S3 bucket se nevystavuje; obrázky vydává `GET /images/*` na API. README API zatím uvádí starší informaci o EXIF orientaci; skutečné chování je v `internal/images/process.go` a commitu `8f41d61`.
+- Uživatelka ručně ověřila celý lokální řetězec od nahrání fotky z telefonu po zobrazení na veřejném webu. Při této kontrole navíc prošly `npm run lint`, `npm run check`, 205 testů Vitest a 1 test Playwright včetně buildu; test seznamu v Chromium měří skutečné rozměry a mezery ikon. Produkční prostředí nebylo ověřováno.
+
+## Lokální spuštění a přihlášení
+
+- API `localhost:3001`, admin `localhost:5174`, web obvykle `localhost:5173`, PostgreSQL `localhost:5434`, Valkey `localhost:6380`, Garage `localhost:9001`. Admin a web lokálně používají `PUBLIC_API_BASE_URL=http://localhost:3001`; lokální CORS pro admin je `http://localhost:5174`.
+- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin` a `make seed-articles`, potom `make dev`. Migrace `000001`–`000004` zahrnují staff, audit, články/překlady a interní klíč obrázku. Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
+- Access (`__Host-persefona_access`, `Path=/`) i refresh cookie (`__Secure-persefona_refresh`, `Path=/v1/auth`) jsou vydané API bez `Domain`, s `Secure`, `HttpOnly`, `SameSite=Lax`. Admin volá API s `credentials: 'include'`, mutace přidávají `X-Requested-With`. Špatné heslo a neexistující účet vracejí stejné `401`; Valkey blokuje dvojici normalizovaný e-mail + IP po pěti chybách v 15 minutách na 15 minut.
+- Při `401` klient sdílí jeden probíhající refresh, zopakuje původní požadavek nejvýš jednou a při neúspěchu přesměruje na `/login`. Testy pokrývají i opakovaný multipart upload. Bez ukládání tokenů nebo rozepsaného článku do webového úložiště.
+
+## Před produkcí
+
+- Produkční topologie: `admin.persefona.cz` a `api.persefona.cz` přes HTTPS, soukromé PostgreSQL, Valkey a S3-kompatibilní úložiště. Cookie není sdílená na `persefona.cz`: prohlížeč ji přidává výhradně k požadavkům na API. Přesný produkční CORS allowlist je nutný pro požadavky z adminu.
+- Produkční migrace a kontrolu verze zajišťují `/bin/api migrate` a `/bin/api migrate status`; první účet založí `/bin/api bootstrap-admin`. Statický admin má produkční Dockerfile a nginx se SPA fallbackem (commit `c3de891`, ověřeno v lokálním Dockeru).
+- `/health` ověřuje, že HTTP server odpovídá. Pro Railway nastav `/ready`: kontroluje dostupnost PostgreSQL, Valkey a S3 bucketu souběžně s celkovým limitem 2 s. Odpověď nemá tělo (`200` nebo `503`); podrobnost je jen v logu. Ověřeno na izolovaných lokálních službách. Před nasazením otestovat zálohu a obnovu databáze i objektů.
+- Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Aktuální fallback může po chybě API ukázat ukázkový článek, a u detailu to platí i po skutečné `404`, pokud slug odpovídá ukázce. Samotné zobrazení stránky tedy nedokazuje, že funguje produkční API.
+
+## Odložené
+
+- Angličtina a automatický překlad jsou samostatná etapa; publikování je zatím na úrovni článku, ne jazyka.
+- Admin seznam nemá celkový počet z API; čte po 100 položkách pro každý stav. Při růstu zvážit běžné stránkování.
+- Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
+- [Otevřené otázky](03-otevrene-otazky.md) evidují zbývající produkční otázky a možná rozšíření Aktualit. Kroky nasazení jsou v [postupu pro Railway](../../deploy/railway/README.md).
