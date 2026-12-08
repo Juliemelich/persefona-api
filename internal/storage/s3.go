@@ -23,6 +23,7 @@ var (
 
 	errInvalidEndpoint = errors.New("S3_ENDPOINT must be an http(s) URL with a host and without credentials, path, query or fragment")
 	errInvalidConfig   = errors.New("invalid S3 storage configuration")
+	errInvalidStyle    = errors.New("S3_ADDRESSING_STYLE must be path or virtual-hosted")
 )
 
 // maxRetries bounds the attempts per S3 request (minio-go defaults to 10 with
@@ -40,6 +41,8 @@ type Config struct {
 	AccessKeyID     string
 	SecretAccessKey string
 	Bucket          string
+	Region          string
+	VirtualHosted   bool
 }
 
 // ConfigFromEnv reads the S3 variables with getenv. When none is set it
@@ -55,7 +58,12 @@ func ConfigFromEnv(getenv func(string) string) (*Config, error) {
 			missing = append(missing, name)
 		}
 	}
-	if len(missing) == len(envNames) {
+	style := strings.TrimSpace(getenv("S3_ADDRESSING_STYLE"))
+	region := strings.TrimSpace(getenv("S3_REGION"))
+	if style != "" && style != "path" && style != "virtual-hosted" {
+		return nil, errInvalidStyle
+	}
+	if len(missing) == len(envNames) && style == "" && region == "" {
 		return nil, nil
 	}
 	if len(missing) > 0 {
@@ -72,6 +80,8 @@ func ConfigFromEnv(getenv func(string) string) (*Config, error) {
 		AccessKeyID:     values["S3_ACCESS_KEY_ID"],
 		SecretAccessKey: values["S3_SECRET_ACCESS_KEY"],
 		Bucket:          values["S3_BUCKET"],
+		Region:          region,
+		VirtualHosted:   style == "virtual-hosted",
 	}, nil
 }
 
@@ -107,13 +117,17 @@ type S3Store struct {
 	bucket string
 }
 
-// NewS3Store creates the client. Path-style bucket addressing is used so no
-// per-bucket DNS name is needed (Garage locally and in production).
+// NewS3Store uses path-style addressing unless virtual-hosted is requested.
 func NewS3Store(cfg Config) (*S3Store, error) {
+	lookup := minio.BucketLookupPath
+	if cfg.VirtualHosted {
+		lookup = minio.BucketLookupDNS
+	}
 	client, err := minio.New(cfg.Endpoint, &minio.Options{
 		Creds:        credentials.NewStaticV4(cfg.AccessKeyID, cfg.SecretAccessKey, ""),
 		Secure:       cfg.Secure,
-		BucketLookup: minio.BucketLookupPath,
+		BucketLookup: lookup,
+		Region:       cfg.Region,
 		MaxRetries:   maxRetries,
 	})
 	if err != nil {

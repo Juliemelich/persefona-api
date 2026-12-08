@@ -57,6 +57,46 @@ func TestConfigFromEnvComplete(t *testing.T) {
 	}
 }
 
+func TestConfigFromEnvVirtualHostedOptions(t *testing.T) {
+	env := fullEnv()
+	env["S3_ADDRESSING_STYLE"] = "virtual-hosted"
+	env["S3_REGION"] = "test-region"
+	cfg, err := ConfigFromEnv(envOf(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.VirtualHosted || cfg.Region != "test-region" {
+		t.Fatal("explicit addressing and region were ignored")
+	}
+	env["S3_ADDRESSING_STYLE"] = testSecretKey
+	if _, err := ConfigFromEnv(envOf(env)); err == nil {
+		t.Fatal("unsupported addressing style was accepted")
+	} else {
+		assertNoSecrets(t, err)
+	}
+}
+
+func TestNewFromEnvSignsVirtualHostedURL(t *testing.T) {
+	env := fullEnv()
+	env["S3_ENDPOINT"] = "https://s3.example.test"
+	env["S3_ADDRESSING_STYLE"] = "virtual-hosted"
+	env["S3_REGION"] = "test-region"
+	store, err := NewFromEnv(envOf(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed, err := store.client.PresignedGetObject(context.Background(), testBucket, "cover.jpg", time.Minute, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if signed.Host != "persefona.s3.example.test" || signed.Path != "/cover.jpg" {
+		t.Fatalf("expected bucket in host, got host %q and path %q", signed.Host, signed.Path)
+	}
+	if !strings.Contains(signed.Query().Get("X-Amz-Credential"), "/test-region/s3/aws4_request") {
+		t.Fatal("request was not signed for the configured region")
+	}
+}
+
 func TestConfigFromEnvPartialFailsClosedWithoutValues(t *testing.T) {
 	for _, missing := range []string{"S3_ENDPOINT", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_BUCKET"} {
 		env := fullEnv()

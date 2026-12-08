@@ -336,7 +336,13 @@ endpoint is used.
 | `S3_ENDPOINT` | `http(s)://host[:port]` of the S3 API, e.g. `http://localhost:9001` for local Garage |
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Key with read/write access to the bucket (locally the `GARAGE_*` key pair) |
 | `S3_BUCKET` | Bucket name, `persefona` locally |
+| `S3_ADDRESSING_STYLE` | Optional: `path` (default, local Garage) or `virtual-hosted` (bucket in the hostname) |
+| `S3_REGION` | Optional signing region; leave blank to let the SDK discover it |
 
-With none of them set the API starts without image storage; with only some set
-it refuses to start. Credentials, the endpoint and raw S3 errors are never
-logged or returned.
+With no S3 variables set the API starts without image storage; otherwise all
+four base variables are required. For a virtual-hosted Railway Bucket, set
+`S3_ADDRESSING_STYLE=virtual-hosted`, use the base endpoint without the bucket
+prefix and set `S3_REGION` to the region listed in the bucket credentials.
+`/ready` checks access to the bucket; separately upload, view and delete a
+test image before switching the public web to the new API. Credentials, the
+endpoint and raw S3 errors are never logged or returned.
