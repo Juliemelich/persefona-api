@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +19,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
+	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/images"
 	"github.com/Juliemelich/persefona-api/internal/staff"
 	"github.com/Juliemelich/persefona-api/internal/storage"
@@ -150,6 +152,11 @@ func newHarness(t *testing.T) *harness {
 
 func newHarnessWith(t *testing.T, imagesBaseURL string, imageStore images.ObjectReader) *harness {
 	t.Helper()
+	return newHarnessWithReadiness(t, imagesBaseURL, imageStore, health.NewReadiness(time.Second))
+}
+
+func newHarnessWithReadiness(t *testing.T, imagesBaseURL string, imageStore images.ObjectReader, readiness *health.Readiness) *harness {
+	t.Helper()
 	cfg := &config.Config{
 		JwtSecret:           strings.Repeat("j", 32),
 		HmacSecretKey:       strings.Repeat("h", 32),
@@ -173,7 +180,7 @@ func newHarnessWith(t *testing.T, imagesBaseURL string, imageStore images.Object
 		_ = db.Close()
 	})
 	articlesSvc := articles.NewService(db, audit.NewService(db))
-	return &harness{handler: NewRouter(cfg, svc, articlesSvc, imageStore), throttle: throttle, cfg: cfg, db: mock}
+	return &harness{handler: NewRouter(cfg, svc, articlesSvc, imageStore, readiness), throttle: throttle, cfg: cfg, db: mock}
 }
 
 type requestOption func(*http.Request)
@@ -277,6 +284,43 @@ func TestHealthIsPublic(t *testing.T) {
 	res := h.do(http.MethodGet, "/health", "")
 	if res.StatusCode != http.StatusOK || readBody(res) != "OK" {
 		t.Fatalf("unexpected health response %d", res.StatusCode)
+	}
+}
+
+func TestReadyIsPublicAndReportsReadiness(t *testing.T) {
+	h := newHarness(t)
+	res := h.do(http.MethodGet, "/ready", "")
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 from /ready without a session, got %d %s", res.StatusCode, res.Body)
+	}
+	if res.Header.Get("Cache-Control") != "no-store" {
+		t.Errorf("readiness must not be cached, got %q", res.Header.Get("Cache-Control"))
+	}
+}
+
+func TestReadyFailureIsGenericAndLeavesLivenessUp(t *testing.T) {
+	const secret = "postgres://persefona:s3cret@db.internal:5432/persefona"
+	readiness := health.NewReadiness(time.Second, health.Check{
+		Name:  "database",
+		Probe: func(context.Context) error { return errors.New("dial " + secret) },
+	})
+	h := newHarnessWithReadiness(t, testImagesBaseURL, nil, readiness)
+
+	res := h.do(http.MethodGet, "/ready", "", func(r *http.Request) { r.Header.Set("Origin", allowedOrigin) })
+	if res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503, got %d", res.StatusCode)
+	}
+	for _, leak := range []string{secret, "s3cret", "database", "postgres", "db.internal"} {
+		if strings.Contains(res.Body, leak) {
+			t.Errorf("readiness body leaked %q: %s", leak, res.Body)
+		}
+	}
+	if res.Header.Get("Cache-Control") != "no-store" {
+		t.Errorf("readiness failures must not be cached, got %q", res.Header.Get("Cache-Control"))
+	}
+
+	if live := h.do(http.MethodGet, "/health", ""); live.StatusCode != http.StatusOK || live.Body != "OK" {
+		t.Fatalf("liveness must stay 200 OK while not ready, got %d %s", live.StatusCode, live.Body)
 	}
 }
 

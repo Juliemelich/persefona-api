@@ -162,6 +162,16 @@ func (s *S3Store) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
+// CheckBucket succeeds only when the bucket exists and the credentials may
+// access it (S3 HeadBucket via BucketExists). It writes nothing.
+func (s *S3Store) CheckBucket(ctx context.Context) error {
+	exists, err := s.client.BucketExists(ctx, s.bucket)
+	if err != nil || !exists {
+		return ErrUnavailable
+	}
+	return nil
+}
+
 // mapError drops the raw S3 error, which can contain the endpoint, bucket,
 // key and backend details.
 func mapError(err error) error {

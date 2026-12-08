@@ -1,6 +1,7 @@
 package valkey
 
 import (
+	"context"
 	"log/slog"
 	"os"
 
@@ -28,4 +29,9 @@ func NewClient(cfg *config.Config) vk.Client {
 	slog.Info("Valkey connection established.")
 
 	return client
+}
+
+// Ping sends PING on the existing client and returns its error. It honors ctx.
+func Ping(ctx context.Context, client vk.Client) error {
+	return client.Do(ctx, client.B().Ping().Build()).Error()
 }

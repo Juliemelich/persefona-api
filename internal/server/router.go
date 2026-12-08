@@ -12,6 +12,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
+	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/images"
 )
 
@@ -31,8 +32,9 @@ func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 
 // NewRouter wires middleware and routes. cfg.CorsAllowedOrigins must already
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
-// imageStore is nil when object storage is not configured.
-func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, imageStore images.ObjectReader) http.Handler {
+// imageStore is nil when object storage is not configured. readiness serves
+// GET /ready; GET /health is liveness only and checks no dependency.
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, imageStore images.ObjectReader, readiness *health.Readiness) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
@@ -60,6 +62,10 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 			slog.Error("Failed to write health response", slog.Any("error", err))
 		}
 	})
+
+	// Readiness for the deployment platform (Railway): unauthenticated, 200
+	// only when the required dependencies answer.
+	r.Method(http.MethodGet, "/ready", readiness)
 
 	// Public cover images. PUBLIC_IMAGES_BASE_URL must point at this route
 	// (e.g. https://api.persefona.cz/images) so built cover URLs resolve here.

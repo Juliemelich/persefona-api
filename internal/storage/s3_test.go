@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 const (
@@ -132,6 +133,9 @@ type fakeS3 struct {
 	types    map[string]string
 	requests []string
 	fail     bool
+	// noBucket answers HeadBucket with 404; deny answers it with 403.
+	noBucket bool
+	deny     bool
 }
 
 func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -150,6 +154,15 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/xml")
 		w.WriteHeader(http.StatusInternalServerError)
 		_, _ = io.WriteString(w, `<?xml version="1.0" encoding="UTF-8"?><Error><Code>InternalError</Code><Message>backend secret detail at 10.0.0.9</Message></Error>`)
+		return
+	}
+	if r.Method == http.MethodHead && strings.TrimSuffix(r.URL.Path, "/") == "/"+testBucket {
+		switch {
+		case f.deny:
+			w.WriteHeader(http.StatusForbidden)
+		case f.noBucket:
+			w.WriteHeader(http.StatusNotFound)
+		}
 		return
 	}
 	key, ok := strings.CutPrefix(r.URL.Path, "/"+testBucket+"/")
@@ -295,5 +308,85 @@ func TestS3StoreErrorsAreGeneric(t *testing.T) {
 				t.Errorf("%d: error leaked %q: %q", i, leak, err)
 			}
 		}
+	}
+}
+
+func TestS3StoreCheckBucketRequiresExistenceAndAccess(t *testing.T) {
+	cases := map[string]struct {
+		configure func(*fakeS3)
+		wantErr   bool
+	}{
+		"exists and accessible": {func(*fakeS3) {}, false},
+		"missing bucket":        {func(f *fakeS3) { f.noBucket = true }, true},
+		"access denied":         {func(f *fakeS3) { f.deny = true }, true},
+		"backend error":         {func(f *fakeS3) { f.fail = true }, true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			store, fake := newTestStore(t)
+			tc.configure(fake)
+
+			err := store.CheckBucket(context.Background())
+			if tc.wantErr {
+				if !errors.Is(err, ErrUnavailable) {
+					t.Fatalf("expected ErrUnavailable, got %v", err)
+				}
+				for _, leak := range []string{"secret detail", "10.0.0.9", "127.0.0.1", testSecretKey, testAccessKey, testBucket} {
+					if strings.Contains(err.Error(), leak) {
+						t.Errorf("error leaked %q: %q", leak, err)
+					}
+				}
+			} else if err != nil {
+				t.Fatalf("expected nil, got %v", err)
+			}
+
+			fake.mu.Lock()
+			defer fake.mu.Unlock()
+			heads := 0
+			for _, req := range fake.requests {
+				method, path, _ := strings.Cut(req, " ")
+				if method != http.MethodGet && method != http.MethodHead {
+					t.Errorf("CheckBucket must not write, sent %s", req)
+				}
+				if method == http.MethodHead && strings.TrimSuffix(path, "/") == "/"+testBucket {
+					heads++
+				}
+			}
+			if heads < 1 {
+				t.Errorf("expected a HeadBucket request, got %v", fake.requests)
+			}
+		})
+	}
+}
+
+func TestS3StoreCheckBucketHonorsContext(t *testing.T) {
+	block := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		select {
+		case <-block:
+		case <-r.Context().Done():
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Cleanup(func() { close(block) })
+	env := fullEnv()
+	env["S3_ENDPOINT"] = srv.URL
+	cfg, err := ConfigFromEnv(envOf(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := NewS3Store(*cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	started := time.Now()
+	if err := store.CheckBucket(ctx); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("expected ErrUnavailable, got %v", err)
+	}
+	if elapsed := time.Since(started); elapsed > time.Second {
+		t.Fatalf("CheckBucket ignored the deadline: %v", elapsed)
 	}
 }

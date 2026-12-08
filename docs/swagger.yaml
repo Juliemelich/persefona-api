@@ -248,6 +248,19 @@ paths:
       summary: Get image variant
       tags:
       - images
+  /ready:
+    get:
+      description: Unauthenticated readiness probe for the deployment platform. Required
+        checks run in parallel with a 2-second overall deadline. Responses have no
+        body. GET /health remains the liveness probe and checks nothing.
+      responses:
+        "200":
+          description: Ready
+        "503":
+          description: Not ready
+      summary: Readiness probe
+      tags:
+      - health
   /v1/admin/articles:
     get:
       description: 'Returns non-deleted drafts and published articles with their Czech

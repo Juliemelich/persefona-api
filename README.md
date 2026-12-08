@@ -2,7 +2,8 @@
 
 Go REST API for Persefona. Stage A provides:
 
-- `GET /health` (no authentication)
+- `GET /health` liveness and `GET /ready` readiness (no authentication, see
+  [Health and readiness](#health-and-readiness))
 - staff authentication (login, refresh, logout, userinfo) using cookies
 - the articles API: public list/detail and staff-authenticated admin CRUD
 - article cover image upload/removal and the public `GET /images/*` route
@@ -57,6 +58,44 @@ invitation, registration, role or password-reset flows exist.
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
+
+## Health and readiness
+
+- `GET /health` is liveness: a constant `200 OK` that checks no dependency.
+  The Docker `HEALTHCHECK` uses it.
+- `GET /ready` returns `200` only when every required check succeeds, otherwise
+  `503`. Both responses have an empty body. The server logs the failed check
+  and a safe reason code, never the raw error or connection details. Both
+  routes are unauthenticated and need no `X-Requested-With`; `/ready` is
+  `Cache-Control: no-store` and checks dependencies on every request.
+
+Readiness runs the checks in parallel using the existing clients. Each probe
+receives a deadline within the overall 2-second request budget. A hung probe
+makes the request answer `503` by the deadline; at most 4 probes per check
+may still be running, after which that check fails immediately.
+
+| Check | Probe |
+|---|---|
+| PostgreSQL | `PingContext` on the API's connection pool |
+| Valkey | `PING` with the API's client |
+| Object storage | S3 `HeadBucket` (minio-go `BucketExists`): the bucket must exist and the key must be allowed to access it |
+
+Object storage is required unless the `ENV` environment variable is exactly
+`development` and no `S3_*` variable is set. With S3 not configured and `ENV`
+unset, empty or any other value (e.g. `production`), `/ready` stays `503`;
+the config default of `development` for an unset `ENV` does not apply here.
+
+Limitations: readiness writes nothing and reads no data. It does not check the
+database schema or migration version (that is the pre-deploy `migrate`
+command's job), Valkey writes, or S3 write/read/delete permissions. The S3
+key therefore needs `HeadBucket` access in addition to the object permissions
+the API uses (on AWS-style policies that is `s3:ListBucket` on the bucket;
+on Garage, a key with read access to the bucket). minio-go may also look up the
+bucket region (`GetBucketLocation`) before the first request.
+
+**Railway**: set the API service's Healthcheck Path to `/ready` (the port is the
+service's `PORT`). Keep the Docker `HEALTHCHECK` on `/health`, so a temporary
+dependency outage does not mark the container itself unhealthy.
 
 ## Production migrations
 

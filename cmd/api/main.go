@@ -17,6 +17,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/config"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/dbmigrate"
+	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/images"
 	"github.com/Juliemelich/persefona-api/internal/server"
 	"github.com/Juliemelich/persefona-api/internal/staff"
@@ -92,6 +93,7 @@ func startServer() {
 	// cover uploads and images answer 503. Partial configuration fails closed.
 	// LoadConfig has already loaded .env into the environment.
 	var imageStore images.ObjectReader
+	var bucketProbe health.Probe
 	coverStore, err := storage.NewFromEnv(os.Getenv)
 	switch {
 	case err != nil:
@@ -102,11 +104,24 @@ func startServer() {
 	default:
 		articlesSvc.WithCoverStore(coverStore)
 		imageStore = coverStore
+		bucketProbe = coverStore.CheckBucket
 	}
+
+	// Readiness probes the existing clients; startup is unchanged. Missing
+	// storage is tolerated only for the exact ENV value "development" in the
+	// environment, so an unset ENV fails closed (config's default is not used).
+	readyChecks := []health.Check{
+		{Name: "database", Probe: db.PingContext},
+		{Name: "valkey", Probe: func(ctx context.Context) error { return valkey.Ping(ctx, valkeyClient) }},
+	}
+	if storageCheck, ok := health.StorageCheck(bucketProbe, os.Getenv("ENV")); ok {
+		readyChecks = append(readyChecks, storageCheck)
+	}
+	readiness := health.NewReadiness(health.DefaultTimeout, readyChecks...)
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, imageStore),
+		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, imageStore, readiness),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
