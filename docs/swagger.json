@@ -180,6 +180,29 @@
                 },
                 "type": "object"
             },
+            "ChangeEmailRequest": {
+                "properties": {
+                    "current_password": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "example": "new.admin@example.com",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "ChangePasswordRequest": {
+                "properties": {
+                    "current_password": {
+                        "type": "string"
+                    },
+                    "new_password": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "ErrorResponse": {
                 "properties": {
                     "message": {
@@ -228,6 +251,22 @@
                 },
                 "type": "object"
             },
+            "Response-domain_Session": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.Session"
+                    }
+                },
+                "type": "object"
+            },
+            "Response-domain_StaffMember": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/domain.StaffMember"
+                    }
+                },
+                "type": "object"
+            },
             "ValidationError": {
                 "properties": {
                     "field": {
@@ -250,6 +289,34 @@
                     },
                     "message": {
                         "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.Session": {
+                "properties": {
+                    "access_expires_in": {
+                        "type": "number"
+                    },
+                    "refresh_expires_in": {
+                        "type": "number"
+                    },
+                    "staff": {
+                        "$ref": "#/components/schemas/domain.StaffMember"
+                    }
+                },
+                "type": "object"
+            },
+            "domain.StaffMember": {
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "full_name": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "integer"
                     }
                 },
                 "type": "object"
@@ -1391,6 +1458,250 @@
                 "summary": "Get published article",
                 "tags": [
                     "articles"
+                ]
+            }
+        },
+        "/v1/auth/staff/profile/email": {
+            "patch": {
+                "description": "Changes the email of the staff member identified by the session cookie; no account ID is accepted. The address is trimmed and lowercased. The current password is required, also when the address is unchanged (nothing is then written). Wrong current passwords answer 403 and count towards the login throttle of the account's current email and client IP (shared with login and the password change). No verification email is sent; existing sessions stay valid. The change and its staff_email_changed audit event are written in one transaction.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeEmailRequest",
+                                "summary": "request",
+                                "description": "New email and current password"
+                            }
+                        }
+                    },
+                    "description": "New email and current password",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-domain_StaffMember"
+                                }
+                            }
+                        },
+                        "description": "Email changed (userinfo-compatible body)"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing or invalid session"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Wrong current password or missing X-Requested-With"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Email already in use, or the account changed concurrently"
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Too many failed attempts; see Retry-After",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds until the block ends",
+                                "schema": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Change own email",
+                "tags": [
+                    "auth"
+                ]
+            }
+        },
+        "/v1/auth/staff/profile/password": {
+            "patch": {
+                "description": "Changes the password of the staff member identified by the session cookie; no account ID is accepted. The new password needs at least 12 Unicode code points and at most 72 bytes and is not trimmed. Wrong current passwords answer 403 and count towards the login throttle of the account's current email and client IP (shared with login and the email change). Every other session (access and refresh tokens) is rejected immediately afterwards; the caller receives new access and refresh cookies from a fresh refresh-token family. The change and its staff_password_changed audit event are written in one transaction.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangePasswordRequest",
+                                "summary": "request",
+                                "description": "Current and new password"
+                            }
+                        }
+                    },
+                    "description": "Current and new password",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-domain_Session"
+                                }
+                            }
+                        },
+                        "description": "Password changed; session cookies rotated",
+                        "headers": {
+                            "Set-Cookie": {
+                                "description": "New __Host-persefona_access and __Secure-persefona_refresh cookies",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing or invalid session"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Wrong current password or missing X-Requested-With"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "The account changed concurrently"
+                    },
+                    "429": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Too many failed attempts; see Retry-After",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds until the block ends",
+                                "schema": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Change own password",
+                "tags": [
+                    "auth"
                 ]
             }
         }

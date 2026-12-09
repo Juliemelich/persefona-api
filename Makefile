@@ -15,7 +15,7 @@ dev:
 # binary gains no swag runtime dependency.
 .PHONY: generate-docs
 generate-docs:
-	swag init -g main.go -d ./cmd/api,./internal/articles,./internal/images,./internal/health,./internal/domain --parseInternal --v3.1 --outputTypes json,yaml --output docs
+	swag init -g main.go -d ./cmd/api,./internal/auth,./internal/articles,./internal/images,./internal/health,./internal/domain --parseInternal --v3.1 --outputTypes json,yaml --output docs
 
 .PHONY: lint
 lint:

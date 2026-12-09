@@ -57,6 +57,11 @@ var (
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}
+	// StaffEmailChanged and StaffPasswordChanged record a staff member
+	// changing their own profile. They carry only numeric IDs: never the old
+	// or new email, a password, hash or token.
+	StaffEmailChanged    = Action{"staff_email_changed"}
+	StaffPasswordChanged = Action{"staff_password_changed"}
 )
 
 type Entity struct{ name string }

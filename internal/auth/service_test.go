@@ -29,13 +29,24 @@ var testPasswordHash = func() string {
 
 type fakeStaffService struct {
 	byID map[int]*staff.Staff
+	// afterGetByEmail runs after GetByEmail returned its snapshot, simulating
+	// a concurrent change committed right after the read.
+	afterGetByEmail func()
+	// onChangePassword runs when ChangePassword is called, before the write.
+	onChangePassword func()
+	changeErr        error
+	changeCalls      int
 }
 
 func (f *fakeStaffService) GetByEmail(_ context.Context, email string) (*staff.Staff, error) {
 	email = staff.NormalizeEmail(email)
 	for _, s := range f.byID {
 		if s.Email == email {
-			return s, nil
+			c := *s
+			if f.afterGetByEmail != nil {
+				f.afterGetByEmail()
+			}
+			return &c, nil
 		}
 	}
 	return nil, staff.ErrUserNotFound
@@ -43,15 +54,46 @@ func (f *fakeStaffService) GetByEmail(_ context.Context, email string) (*staff.S
 
 func (f *fakeStaffService) GetByID(_ context.Context, id int) (*staff.Staff, error) {
 	if s, ok := f.byID[id]; ok {
-		return s, nil
+		c := *s
+		return &c, nil
 	}
 	return nil, staff.ErrUserNotFound
+}
+
+func (f *fakeStaffService) ChangeEmail(_ context.Context, current staff.Credentials, email string) (*staff.Staff, error) {
+	f.changeCalls++
+	s, ok := f.byID[current.ID]
+	if !ok || s.Email != current.Email || s.Password != current.PasswordHash || s.SessionVersion != current.SessionVersion {
+		return nil, staff.ErrCredentialsChanged
+	}
+	s.Email = staff.NormalizeEmail(email)
+	c := *s
+	return &c, nil
+}
+
+func (f *fakeStaffService) ChangePassword(_ context.Context, current staff.Credentials, passwordHash string) (*staff.Staff, error) {
+	f.changeCalls++
+	if f.onChangePassword != nil {
+		f.onChangePassword()
+	}
+	if f.changeErr != nil {
+		return nil, f.changeErr
+	}
+	s, ok := f.byID[current.ID]
+	if !ok || s.Password != current.PasswordHash || s.SessionVersion != current.SessionVersion {
+		return nil, staff.ErrCredentialsChanged
+	}
+	s.Password = passwordHash
+	s.SessionVersion++
+	c := *s
+	return &c, nil
 }
 
 type fakeStore struct {
 	mu              sync.Mutex
 	tokens          map[string]*RefreshToken
 	revokedFamilies map[uuid.UUID]bool
+	createErr       error
 }
 
 func newFakeStore() *fakeStore {
@@ -61,6 +103,9 @@ func newFakeStore() *fakeStore {
 func (f *fakeStore) Create(_ context.Context, token RefreshToken) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.createErr != nil {
+		return f.createErr
+	}
 	f.tokens[token.TokenHash] = &token
 	return nil
 }
@@ -84,6 +129,7 @@ func (f *fakeStore) Rotate(_ context.Context, oldHash string, next RefreshToken,
 	}
 	next.TokenFamilyId = old.TokenFamilyId
 	next.SubjectId = old.SubjectId
+	next.SessionVersion = old.SessionVersion
 	f.tokens[next.TokenHash] = &next
 	return &next, nil
 }
@@ -105,10 +151,11 @@ func (f *fakeStore) RevokeFamilyByTokenHash(_ context.Context, tokenHash string)
 }
 
 type fakeThrottle struct {
-	blockedFor time.Duration
-	err        error
-	failures   map[string]int
-	resets     map[string]int
+	blockedFor  time.Duration
+	err         error
+	registerErr error
+	failures    map[string]int
+	resets      map[string]int
 }
 
 func newFakeThrottle() *fakeThrottle {
@@ -120,6 +167,9 @@ func (f *fakeThrottle) Blocked(_ context.Context, key string) (time.Duration, er
 }
 
 func (f *fakeThrottle) RegisterFailure(_ context.Context, key string) error {
+	if f.registerErr != nil {
+		return f.registerErr
+	}
 	f.failures[key]++
 	return nil
 }
@@ -168,8 +218,8 @@ func TestLoginIssuesTokensAndStoresOnlyHash(t *testing.T) {
 	if session.Staff.ID != 1 {
 		t.Fatalf("expected staff 1, got %d", session.Staff.ID)
 	}
-	if id, err := ParseAccessToken(testJwtSecret, session.AccessToken); err != nil || id != 1 {
-		t.Fatalf("access token invalid: id=%d err=%v", id, err)
+	if claims, err := ParseAccessToken(testJwtSecret, session.AccessToken); err != nil || claims.SubjectID != 1 {
+		t.Fatalf("access token invalid: claims=%+v err=%v", claims, err)
 	}
 	if !session.AccessExpiresAt.Equal(env.now.Add(DefaultAccessTokenExpiration)) {
 		t.Errorf("unexpected access expiry %v", session.AccessExpiresAt)

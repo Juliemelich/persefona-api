@@ -120,8 +120,11 @@ func rotateOnce(ctx context.Context, c vk.DedicatedClient, oldHash string, next 
 		return nil, err
 	}
 
+	// The family's subject and session version are inherited, never taken
+	// from the caller, so a rotation cannot upgrade an old record.
 	next.TokenFamilyId = old.TokenFamilyId
 	next.SubjectId = old.SubjectId
+	next.SessionVersion = old.SessionVersion
 
 	cmds := vk.Commands{c.B().Multi().Build()}
 	if old.RevokedAt == nil {
@@ -186,6 +189,7 @@ func writeTokenCmds(c commandBuilder, token RefreshToken) vk.Commands {
 		c.B().Hset().Key(key).FieldValue().
 			FieldValue("family", token.TokenFamilyId.String()).
 			FieldValue("sub", strconv.Itoa(token.SubjectId)).
+			FieldValue("sv", strconv.FormatInt(token.SessionVersion, 10)).
 			FieldValue("exp", formatTime(token.ExpiresAt)).
 			FieldValue("created", formatTime(token.CreatedAt)).
 			FieldValue("ip", token.CreatedByIp).
@@ -223,6 +227,16 @@ func parseRefreshToken(tokenHash string, fields map[string]string) (*RefreshToke
 		ExpiresAt:     expiresAt,
 		CreatedAt:     createdAt,
 		CreatedByIp:   fields["ip"],
+	}
+
+	// A missing version is a record written before session versions
+	// existed (version 0); a present but malformed one fails closed.
+	if sv, ok := fields["sv"]; ok {
+		version, err := parseSessionVersion(sv)
+		if err != nil {
+			return nil, fmt.Errorf("parse token session version: %w", err)
+		}
+		token.SessionVersion = version
 	}
 
 	if rev, ok := fields["rev"]; ok {

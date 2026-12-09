@@ -79,6 +79,10 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 			r.Post("/refresh", authHandlers.Refresh)
 			r.Post("/logout", authHandlers.Logout)
 			r.With(authMiddleware.Authenticate).Get("/userinfo", authHandlers.UserInfo)
+
+			// Own profile: the account comes only from the session cookie.
+			r.With(authMiddleware.Authenticate).Patch("/profile/email", authHandlers.ChangeEmail)
+			r.With(authMiddleware.Authenticate).Patch("/profile/password", authHandlers.ChangePassword)
 		})
 
 		r.Route("/articles", func(r chi.Router) {

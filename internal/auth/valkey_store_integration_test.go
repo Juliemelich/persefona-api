@@ -69,6 +69,56 @@ func TestValkeyRefreshTokenStoreRotation(t *testing.T) {
 	}
 }
 
+// The session version is stored with the record and inherited by rotation;
+// the caller's value for the next token is ignored, so it can never upgrade.
+func TestValkeyRefreshTokenStoreKeepsSessionVersionAcrossRotation(t *testing.T) {
+	ctx := context.Background()
+	client := newValkeyClient(t)
+	store := NewValkeyRefreshTokenStore(client)
+	now := time.Now()
+
+	first := RefreshToken{
+		TokenHash: uuid.NewString(), TokenFamilyId: uuid.New(), SubjectId: 1, SessionVersion: 4,
+		ExpiresAt: now.Add(time.Hour), CreatedAt: now,
+	}
+	if err := store.Create(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	next := RefreshToken{TokenHash: uuid.NewString(), SessionVersion: 99, ExpiresAt: now.Add(time.Hour), CreatedAt: now}
+	rotated, err := store.Rotate(ctx, first.TokenHash, next, now)
+	if err != nil || rotated.SessionVersion != 4 {
+		t.Fatalf("expected the rotated record to keep version 4, got %+v, %v", rotated, err)
+	}
+	stored, err := client.Do(ctx, client.B().Hget().Key(refreshTokenKey(next.TokenHash)).Field("sv").Build()).ToString()
+	if err != nil || stored != "4" {
+		t.Fatalf("expected sv=4 stored, got %q, %v", stored, err)
+	}
+
+	// A legacy record without sv rotates as version 0; a malformed one fails.
+	legacy := RefreshToken{TokenHash: uuid.NewString(), TokenFamilyId: uuid.New(), SubjectId: 1, ExpiresAt: now.Add(time.Hour), CreatedAt: now}
+	if err := store.Create(ctx, legacy); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Do(ctx, client.B().Hdel().Key(refreshTokenKey(legacy.TokenHash)).Field("sv").Build()).Error(); err != nil {
+		t.Fatal(err)
+	}
+	legacyNext := RefreshToken{TokenHash: uuid.NewString(), ExpiresAt: now.Add(time.Hour), CreatedAt: now}
+	if rotated, err := store.Rotate(ctx, legacy.TokenHash, legacyNext, now); err != nil || rotated.SessionVersion != 0 {
+		t.Fatalf("expected legacy version 0, got %+v, %v", rotated, err)
+	}
+
+	malformed := RefreshToken{TokenHash: uuid.NewString(), TokenFamilyId: uuid.New(), SubjectId: 1, ExpiresAt: now.Add(time.Hour), CreatedAt: now}
+	if err := store.Create(ctx, malformed); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Do(ctx, client.B().Hset().Key(refreshTokenKey(malformed.TokenHash)).FieldValue().FieldValue("sv", "x").Build()).Error(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Rotate(ctx, malformed.TokenHash, RefreshToken{TokenHash: uuid.NewString(), ExpiresAt: now.Add(time.Hour), CreatedAt: now}, now); err == nil {
+		t.Fatal("a malformed session version must fail closed")
+	}
+}
+
 func TestValkeyRefreshTokenStoreLogout(t *testing.T) {
 	ctx := context.Background()
 	store := NewValkeyRefreshTokenStore(newValkeyClient(t))

@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 4 {
-		t.Fatalf("expected 4 migrations, got %d", len(keys))
+	if len(keys) != 5 {
+		t.Fatalf("expected 5 migrations, got %d", len(keys))
 	}
 }
 
@@ -188,5 +188,17 @@ func TestArticleCoverImageKeyMigrationAddsNullableTextColumnAndRollsBack(t *test
 	down := readMigration(t, "000004_add_articles_cover_image_key.down.sql")
 	if want := "alter table articles drop column if exists cover_image_key;"; down != want {
 		t.Errorf("unexpected cover image key down migration %q", down)
+	}
+}
+
+func TestStaffSessionVersionMigrationAddsOneBigintColumnAndRollsBack(t *testing.T) {
+	up := readMigration(t, "000005_add_staff_session_version.up.sql")
+	if want := "alter table staff add column session_version bigint not null default 0;"; up != want {
+		t.Errorf("unexpected session version up migration %q", up)
+	}
+
+	down := readMigration(t, "000005_add_staff_session_version.down.sql")
+	if want := "alter table staff drop column if exists session_version;"; down != want {
+		t.Errorf("unexpected session version down migration %q", down)
 	}
 }

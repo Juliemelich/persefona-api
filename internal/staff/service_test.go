@@ -14,7 +14,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/domain"
 )
 
-var staffColumns = []string{"id", "full_name", "email", "password", "created_at", "updated_at", "deleted_at"}
+var staffColumns = []string{"id", "full_name", "email", "password", "session_version", "created_at", "updated_at", "deleted_at"}
 
 func newMock(t *testing.T) (*Service, sqlmock.Sqlmock) {
 	t.Helper()
@@ -37,7 +37,7 @@ func TestGetByEmailNormalizesAndReturnsActiveStaff(t *testing.T) {
 
 	mock.ExpectQuery(`FROM staff\s+WHERE email = \$1 AND deleted_at IS NULL`).
 		WithArgs("admin@example.com").
-		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(1, "Admin", "admin@example.com", "hash", now, now, nil))
+		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(1, "Admin", "admin@example.com", "hash", 0, now, now, nil))
 
 	s, err := svc.GetByEmail(context.Background(), "  Admin@Example.com ")
 	if err != nil {
@@ -83,7 +83,7 @@ func TestCreateInitialLocksTableAndInsertsInOneTransaction(t *testing.T) {
 	mock.ExpectExec(lockStaffSQL).WithoutArgs().WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectQuery(insertInitialSQL).
 		WithArgs("Admin", "admin@example.com", "hash").
-		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(1, "Admin", "admin@example.com", "hash", now, now, nil))
+		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(1, "Admin", "admin@example.com", "hash", 0, now, now, nil))
 	mock.ExpectCommit()
 
 	s, err := svc.CreateInitial(context.Background(), " Admin ", "Admin@Example.com", "hash")
@@ -160,7 +160,7 @@ func TestCreateInitialReturnsCommitError(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectExec(lockStaffSQL).WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectQuery(insertInitialSQL).
-		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(1, "Admin", "admin@example.com", "hash", now, now, nil))
+		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(1, "Admin", "admin@example.com", "hash", 0, now, now, nil))
 	mock.ExpectCommit().WillReturnError(commitErr)
 
 	s, err := svc.CreateInitial(context.Background(), "Admin", "admin@example.com", "hash")
@@ -200,7 +200,7 @@ func TestBootstrapInitialWritesSystemAuditEventInSameTransaction(t *testing.T) {
 	mock.ExpectExec(lockStaffSQL).WithoutArgs().WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectQuery(insertInitialSQL).
 		WithArgs("Admin", "admin@example.com", "hash").
-		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(5, "Admin", "admin@example.com", "hash", now, now, nil))
+		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(5, "Admin", "admin@example.com", "hash", 0, now, now, nil))
 	mock.ExpectQuery(insertAuditSQL).
 		WithArgs(domain.ActorTypeSystem, nil, audit.SubjectStaff, 5, audit.StaffBootstrapped, audit.Staff, 5, []byte(`{}`), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "actor_type", "actor_id", "subject_type", "subject_id", "action", "entity", "entity_id", "metadata", "created_at"}).
@@ -224,7 +224,7 @@ func TestBootstrapInitialRollsBackWhenAuditFails(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectExec(lockStaffSQL).WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectQuery(insertInitialSQL).
-		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(5, "Admin", "admin@example.com", "hash", now, now, nil))
+		WillReturnRows(sqlmock.NewRows(staffColumns).AddRow(5, "Admin", "admin@example.com", "hash", 0, now, now, nil))
 	mock.ExpectQuery(insertAuditSQL).WillReturnError(auditErr)
 	mock.ExpectRollback()
 

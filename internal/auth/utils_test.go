@@ -95,7 +95,7 @@ func TestDummyPasswordHashIsCost12(t *testing.T) {
 
 func TestAccessTokenRoundTrip(t *testing.T) {
 	now := time.Now()
-	token, err := GenerateAccessToken(testJwtSecret, 42, now)
+	token, err := GenerateAccessToken(testJwtSecret, 42, 7, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,18 +112,79 @@ func TestAccessTokenRoundTrip(t *testing.T) {
 		t.Fatalf("expected 15m expiry, got %v", got)
 	}
 
-	id, err := ParseAccessToken(testJwtSecret, token)
+	claims, err := ParseAccessToken(testJwtSecret, token)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if id != 42 {
-		t.Fatalf("expected subject 42, got %d", id)
+	if claims.SubjectID != 42 || claims.SessionVersion != 7 {
+		t.Fatalf("expected subject 42 at version 7, got %+v", claims)
+	}
+}
+
+// Tokens issued before session versions existed carry no "sv" claim; they
+// parse as version 0, so they stay valid only for accounts still at 0.
+func TestParseAccessTokenTreatsMissingSessionVersionAsLegacyZero(t *testing.T) {
+	legacy, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"sub": "1", "exp": time.Now().Add(time.Minute).Unix(), "iat": time.Now().Unix(),
+	}).SignedString([]byte(testJwtSecret))
+
+	claims, err := ParseAccessToken(testJwtSecret, legacy)
+	if err != nil || claims.SubjectID != 1 || claims.SessionVersion != 0 {
+		t.Fatalf("expected legacy version 0, got %+v, %v", claims, err)
+	}
+}
+
+func TestParseAccessTokenRejectsMalformedSessionVersion(t *testing.T) {
+	for name, sv := range map[string]any{
+		"empty":    "",
+		"text":     "abc",
+		"negative": "-1",
+		"signed":   "+1",
+		"spaces":   " 1",
+		"overflow": "9223372036854775808",
+		"number":   1,
+		"null":     nil,
+		"bool":     true,
+	} {
+		t.Run(name, func(t *testing.T) {
+			token, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+				"sub": "1", "sv": sv, "exp": time.Now().Add(time.Minute).Unix(),
+			}).SignedString([]byte(testJwtSecret))
+			if _, err := ParseAccessToken(testJwtSecret, token); !errors.Is(err, ErrUnauthorized) {
+				t.Fatalf("expected ErrUnauthorized, got %v", err)
+			}
+		})
+	}
+}
+
+func TestParseRefreshTokenSessionVersion(t *testing.T) {
+	fields := func(sv *string) map[string]string {
+		m := map[string]string{"family": "0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a", "sub": "1", "exp": "1", "created": "1", "ip": "x"}
+		if sv != nil {
+			m["sv"] = *sv
+		}
+		return m
+	}
+	str := func(s string) *string { return &s }
+
+	legacy, err := parseRefreshToken("h", fields(nil))
+	if err != nil || legacy.SessionVersion != 0 {
+		t.Fatalf("a record without sv must parse as legacy version 0, got %+v, %v", legacy, err)
+	}
+	current, err := parseRefreshToken("h", fields(str("3")))
+	if err != nil || current.SessionVersion != 3 {
+		t.Fatalf("expected version 3, got %+v, %v", current, err)
+	}
+	for _, bad := range []string{"", "x", "-1", "+1", "1.0"} {
+		if _, err := parseRefreshToken("h", fields(str(bad))); err == nil {
+			t.Errorf("sv %q: a malformed version must fail closed", bad)
+		}
 	}
 }
 
 func TestParseAccessTokenRejectsInvalidTokens(t *testing.T) {
-	expired, _ := GenerateAccessToken(testJwtSecret, 1, time.Now().Add(-time.Hour))
-	wrongSecret, _ := GenerateAccessToken(strings.Repeat("x", 32), 1, time.Now())
+	expired, _ := GenerateAccessToken(testJwtSecret, 1, 0, time.Now().Add(-time.Hour))
+	wrongSecret, _ := GenerateAccessToken(strings.Repeat("x", 32), 1, 0, time.Now())
 	hs512, _ := jwt.NewWithClaims(jwt.SigningMethodHS512, jwt.MapClaims{
 		"sub": "1", "exp": time.Now().Add(time.Minute).Unix(), "iat": time.Now().Unix(),
 	}).SignedString([]byte(testJwtSecret))

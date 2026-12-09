@@ -13,6 +13,10 @@ type RefreshToken struct {
 	TokenFamilyId uuid.UUID
 
 	SubjectId int
+	// SessionVersion is the staff session version the family was issued
+	// for. Rotation copies it unchanged; records stored before versions
+	// existed read as 0.
+	SessionVersion int64
 
 	// RevokedAt is set when the token has been rotated.
 	RevokedAt *time.Time

@@ -79,14 +79,14 @@ func startServer() {
 	defer valkeyClient.Close()
 
 	// Services
-	staffSvc := staff.NewService(db)
+	auditSvc := audit.NewService(db)
+	staffSvc := staff.NewService(db).WithAudit(auditSvc)
 	authSvc := auth.NewService(
 		cfg,
 		staffSvc,
 		auth.NewValkeyRefreshTokenStore(valkeyClient),
 		auth.NewValkeyLoginThrottle(valkeyClient),
 	)
-	auditSvc := audit.NewService(db)
 	articlesSvc := articles.NewService(db, auditSvc)
 
 	// Object storage is optional: without any S3_* variable the API runs and

@@ -39,22 +39,85 @@ var passwordHash = func() string {
 	return h
 }()
 
-type fakeStaff struct{ members map[int]*staff.Staff }
+// fakeStaff behaves like the staff table: reads return copies, and profile
+// changes apply only while the row matches the verified snapshot.
+type fakeStaff struct {
+	mu      sync.Mutex
+	members map[int]*staff.Staff
+	// changeErr, when set, fails the next profile change as a rolled-back
+	// transaction (e.g. an audit failure) would.
+	changeErr error
+	// beforeChange runs inside a profile change before the snapshot check,
+	// simulating a concurrent credential change.
+	beforeChange func(members map[int]*staff.Staff)
+}
 
 func (f *fakeStaff) GetByEmail(_ context.Context, email string) (*staff.Staff, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	for _, s := range f.members {
 		if s.Email == staff.NormalizeEmail(email) {
-			return s, nil
+			c := *s
+			return &c, nil
 		}
 	}
 	return nil, staff.ErrUserNotFound
 }
 
 func (f *fakeStaff) GetByID(_ context.Context, id int) (*staff.Staff, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if s, ok := f.members[id]; ok {
-		return s, nil
+		c := *s
+		return &c, nil
 	}
 	return nil, staff.ErrUserNotFound
+}
+
+func (f *fakeStaff) change(current staff.Credentials, checkEmail bool, apply func(s *staff.Staff) error) (*staff.Staff, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if hook := f.beforeChange; hook != nil {
+		f.beforeChange = nil
+		hook(f.members)
+	}
+	if err := f.changeErr; err != nil {
+		f.changeErr = nil
+		return nil, err
+	}
+	s, ok := f.members[current.ID]
+	if !ok || s.Password != current.PasswordHash || s.SessionVersion != current.SessionVersion ||
+		(checkEmail && s.Email != current.Email) {
+		return nil, staff.ErrCredentialsChanged
+	}
+	updated := *s
+	if err := apply(&updated); err != nil {
+		return nil, err
+	}
+	f.members[current.ID] = &updated
+	c := updated
+	return &c, nil
+}
+
+func (f *fakeStaff) ChangeEmail(_ context.Context, current staff.Credentials, email string) (*staff.Staff, error) {
+	email = staff.NormalizeEmail(email)
+	return f.change(current, true, func(s *staff.Staff) error {
+		for id, other := range f.members {
+			if id != s.ID && other.Email == email {
+				return staff.ErrEmailTaken
+			}
+		}
+		s.Email = email
+		return nil
+	})
+}
+
+func (f *fakeStaff) ChangePassword(_ context.Context, current staff.Credentials, passwordHash string) (*staff.Staff, error) {
+	return f.change(current, false, func(s *staff.Staff) error {
+		s.Password = passwordHash
+		s.SessionVersion++
+		return nil
+	})
 }
 
 // fakeStore is a minimal single-use store: a token can be rotated once and
@@ -86,9 +149,22 @@ func (f *fakeStore) Rotate(_ context.Context, oldHash string, next auth.RefreshT
 		return nil, auth.ErrRefreshTokenReused
 	}
 	old.RevokedAt = &now
-	next.TokenFamilyId, next.SubjectId = old.TokenFamilyId, old.SubjectId
+	next.TokenFamilyId, next.SubjectId, next.SessionVersion = old.TokenFamilyId, old.SubjectId, old.SessionVersion
 	f.tokens[next.TokenHash] = &next
 	return &next, nil
+}
+
+// usableFamilies counts the token families that are not revoked.
+func (f *fakeStore) usableFamilies() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	families := map[uuid.UUID]bool{}
+	for _, t := range f.tokens {
+		if !f.revoked[t.TokenFamilyId] {
+			families[t.TokenFamilyId] = true
+		}
+	}
+	return len(families)
 }
 
 func (f *fakeStore) RevokeFamily(_ context.Context, id uuid.UUID) error {
@@ -112,11 +188,15 @@ type fakeThrottle struct {
 	mu       sync.Mutex
 	failures map[string]int
 	keys     []string
+	err      error
 }
 
 func (f *fakeThrottle) Blocked(_ context.Context, key string) (time.Duration, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.err != nil {
+		return 0, f.err
+	}
 	if f.failures[key] >= auth.MaxFailedLoginAttempts {
 		return auth.LoginBlockDuration, nil
 	}
@@ -141,6 +221,8 @@ func (f *fakeThrottle) Reset(_ context.Context, key string) error {
 type harness struct {
 	handler  http.Handler
 	throttle *fakeThrottle
+	staff    *fakeStaff
+	store    *fakeStore
 	cfg      *config.Config
 	db       sqlmock.Sqlmock
 }
@@ -164,11 +246,9 @@ func newHarnessWithReadiness(t *testing.T, imagesBaseURL string, imageStore imag
 		PublicImagesBaseURL: imagesBaseURL,
 	}
 	throttle := &fakeThrottle{failures: map[string]int{}}
-	svc := auth.NewService(cfg,
-		&fakeStaff{members: map[int]*staff.Staff{1: {ID: 1, FullName: "Admin", Email: "admin@example.com", Password: passwordHash}}},
-		&fakeStore{tokens: map[string]*auth.RefreshToken{}, revoked: map[uuid.UUID]bool{}},
-		throttle,
-	)
+	staffSvc := &fakeStaff{members: map[int]*staff.Staff{1: {ID: 1, FullName: "Admin", Email: "admin@example.com", Password: passwordHash}}}
+	store := &fakeStore{tokens: map[string]*auth.RefreshToken{}, revoked: map[uuid.UUID]bool{}}
+	svc := auth.NewService(cfg, staffSvc, store, throttle)
 	db, mock, err := sqlmock.New()
 	if err != nil {
 		t.Fatalf("sqlmock: %v", err)
@@ -180,7 +260,7 @@ func newHarnessWithReadiness(t *testing.T, imagesBaseURL string, imageStore imag
 		_ = db.Close()
 	})
 	articlesSvc := articles.NewService(db, audit.NewService(db))
-	return &harness{handler: NewRouter(cfg, svc, articlesSvc, imageStore, readiness), throttle: throttle, cfg: cfg, db: mock}
+	return &harness{handler: NewRouter(cfg, svc, articlesSvc, imageStore, readiness), throttle: throttle, staff: staffSvc, store: store, cfg: cfg, db: mock}
 }
 
 type requestOption func(*http.Request)

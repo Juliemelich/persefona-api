@@ -9,8 +9,11 @@ Go REST API for Persefona. Stage A provides:
 - article cover image upload/removal and the public `GET /images/*` route
   (see [Cover images](#cover-images))
 - an audit log written in the same transaction as every article mutation
+- own-profile email and password changes for the signed-in staff member
+  (see [Own profile](#own-profile))
 - migrations for `staff`, `audit_logs`, `articles` and `article_translations`,
-  plus the internal `articles.cover_image_key` column
+  plus the internal `articles.cover_image_key` and `staff.session_version`
+  columns
 
 ## Project documentation
 
@@ -114,10 +117,19 @@ settings. It applies only the pending up migrations embedded in that release's
 binary and keeps the existing `schema_migrations` history. Run
 `/bin/api migrate status` with the same database URL to read the default
 migration table without modifying the database. After these migrations it
-prints `version=000004 dirty=false`. An uninitialized database reports
+prints `version=000005 dirty=false`. An uninitialized database reports
 `version=none dirty=false`; a dirty version is printed and exits nonzero.
 Keep migrations compatible with the API version still serving requests during
 pre-deploy.
+
+`000005` only adds `staff.session_version BIGINT NOT NULL DEFAULT 0`, so the
+previous binary keeps working during pre-deploy. **Rollback caveat:** a
+binary older than the session-version release ignores versions, so rolling
+back after any password change would make the ended sessions valid again
+(access tokens until expiry, refresh tokens for up to 7 days). Do not roll
+back past it once a password has been changed in production. If you must,
+rotate both `JWT_SECRET` and `HMAC_SECRET_KEY` with the rollback, which
+signs everyone out.
 
 The PostgreSQL driver obtains a session advisory lock before applying changes
 and holds it throughout the run. Use the same database, schema, and migration
@@ -195,6 +207,37 @@ All routes are under `/v1/auth/staff`:
 | `POST /refresh` | Rotates the refresh cookie and issues a new access cookie |
 | `POST /logout` | Revokes the refresh-token family and clears cookies (`204`) |
 | `GET /userinfo` | Returns the authenticated staff member |
+| `PATCH /profile/email` | `{"email","current_password"}`; changes the caller's own email, returns the `userinfo` body |
+| `PATCH /profile/password` | `{"current_password","new_password"}`; changes the caller's own password, ends every other session and rotates both cookies, returns the login body |
+
+### Own profile
+
+- The account is taken only from the session; no account ID is accepted.
+  Both routes need the session cookie and `X-Requested-With` and are `no-store`.
+- The current password is required for both, also for an unchanged email
+  (then nothing is written). A wrong one answers `403` (not `401`, so clients
+  do not start a refresh) and counts towards the **login throttle**: same
+  key (the account's current normalized email + client IP), same counter,
+  5 failures / 15 minutes, 15-minute block, `429` with `Retry-After`. If the
+  throttle cannot be read or updated the request fails with `500`.
+- Email: trimmed and lowercased, `409` if another account uses it. No
+  verification email; sessions stay valid.
+- New password: at least 12 Unicode code points, at most 72 bytes, never
+  trimmed, must differ from the current one.
+- Each change and its audit event (`staff_email_changed` /
+  `staff_password_changed`, numeric staff IDs only) is one transaction. The
+  update applies only while the account still matches the verified password
+  hash, session version (and, for email, the current email); otherwise `409`.
+- **Session version**: `staff.session_version` increments on every password
+  change. Access tokens (`sv` claim) and refresh records store the version
+  they were issued for; authentication and refresh reject any other version,
+  so all other sessions end immediately, and rotation never upgrades a
+  record. Tokens issued before this release carry no version and count as
+  `0`, valid only while the account is still at `0`; a malformed version is
+  rejected. The caller's new refresh family is stored at the new version
+  before the database write (its token is returned only after the commit);
+  if that fails nothing changes, and if the write fails only that new family
+  is revoked.
 
 - **Tokens**: 15-minute HS256 access token; 7-day refresh token of 32 random
   bytes. Only HMAC-SHA256 hashes of refresh tokens are stored.
