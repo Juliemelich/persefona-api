@@ -29,15 +29,20 @@ var imagesBasePath = regexp.MustCompile(
 )
 
 type Config struct {
-	Port               string
-	Env                string
-	DbConnectionString string
-	ValkeyAddress      string
-	ValkeyUsername     string
-	ValkeyPassword     string
-	JwtSecret          string
-	HmacSecretKey      string
-	CorsAllowedOrigins []string
+	Port string
+	// Env defaults to "development" when ENV is unset.
+	Env string
+	// ExplicitDevelopment is true only when the ENV variable itself is
+	// exactly "development"; the default for an unset ENV does not count.
+	// It gates the local-only cookie exception (see auth cookie policy).
+	ExplicitDevelopment bool
+	DbConnectionString  string
+	ValkeyAddress       string
+	ValkeyUsername      string
+	ValkeyPassword      string
+	JwtSecret           string
+	HmacSecretKey       string
+	CorsAllowedOrigins  []string
 	// PublicImagesBaseURL is the absolute base URL that public image URLs are
 	// built from, without a trailing slash. It is empty when not configured.
 	PublicImagesBaseURL string
@@ -95,6 +100,10 @@ func FromEnv(getenv func(string) string) (*Config, error) {
 		JwtSecret:          getenv("JWT_SECRET"),
 		HmacSecretKey:      getenv("HMAC_SECRET_KEY"),
 	}
+
+	// Captured before the default below, so an unset ENV never enables
+	// development-only behavior.
+	cfg.ExplicitDevelopment = cfg.Env == "development"
 
 	if cfg.Port == "" {
 		cfg.Port = "3001"

@@ -27,6 +27,24 @@ var (
 	ErrCurrentPasswordInvalid = errors.New("current password invalid")
 )
 
+// Typed causes of authentication failures. Access-token causes are wrapped
+// in ErrUnauthorized and refresh causes in the matching ErrRefreshToken*
+// error, so existing errors.Is checks and HTTP mapping are unchanged. They
+// only select a fixed diagnostic label (see unauthorizedReason).
+var (
+	ErrAccessTokenMissing   = errors.New("access token missing")
+	ErrAccessTokenSignature = errors.New("access token signature invalid")
+	ErrAccessTokenExpired   = errors.New("access token expired")
+	ErrAccessTokenMalformed = errors.New("access token malformed")
+	ErrAccessTokenInvalid   = errors.New("access token invalid")
+	ErrRefreshTokenMissing  = errors.New("refresh token missing")
+	// ErrSessionVersionMismatch: the token was issued for an older staff
+	// session version (e.g. before a password change).
+	ErrSessionVersionMismatch = errors.New("session version mismatch")
+	// ErrSubjectNotFound: the token's staff account no longer exists.
+	ErrSubjectNotFound = errors.New("subject not found")
+)
+
 // TooManyAttemptsError is returned while a login throttle block is active.
 type TooManyAttemptsError struct {
 	RetryAfter time.Duration
@@ -137,7 +155,7 @@ func (s *Service) Login(ctx context.Context, email, password, clientIP string) (
 // the whole family.
 func (s *Service) Refresh(ctx context.Context, refreshToken, clientIP string) (*Session, error) {
 	if refreshToken == "" {
-		return nil, ErrRefreshTokenNotFound
+		return nil, fmt.Errorf("%w: %w", ErrRefreshTokenNotFound, ErrRefreshTokenMissing)
 	}
 
 	oldHash, err := HashToken(s.config.HmacSecretKey, refreshToken)
@@ -170,7 +188,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken, clientIP string) (*
 			if err := s.store.RevokeFamily(ctx, rotated.TokenFamilyId); err != nil {
 				slog.With("service", "auth").With("error", err).Error("failed to revoke token family")
 			}
-			return nil, ErrRefreshTokenNotFound
+			return nil, fmt.Errorf("%w: %w", ErrRefreshTokenNotFound, ErrSubjectNotFound)
 		}
 		return nil, err
 	}
@@ -179,7 +197,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken, clientIP string) (*
 	// change it no longer matches and the whole family is revoked.
 	if rotated.SessionVersion != member.SessionVersion {
 		s.discardFamily(ctx, rotated.TokenFamilyId)
-		return nil, ErrRefreshTokenRevoked
+		return nil, fmt.Errorf("%w: %w", ErrRefreshTokenRevoked, ErrSessionVersionMismatch)
 	}
 
 	return s.newSession(member, nextToken, rotated.ExpiresAt, rotated.SessionVersion, now)
@@ -214,13 +232,13 @@ func (s *Service) AuthenticateAccessToken(ctx context.Context, accessToken strin
 	member, err := s.staffSvc.GetByID(ctx, claims.SubjectID)
 	if err != nil {
 		if errors.Is(err, staff.ErrUserNotFound) {
-			return nil, ErrUnauthorized
+			return nil, fmt.Errorf("%w: %w", ErrUnauthorized, ErrSubjectNotFound)
 		}
 		return nil, err
 	}
 
 	if claims.SessionVersion != member.SessionVersion {
-		return nil, fmt.Errorf("%w: session version changed", ErrUnauthorized)
+		return nil, fmt.Errorf("%w: %w", ErrUnauthorized, ErrSessionVersionMismatch)
 	}
 
 	return member, nil

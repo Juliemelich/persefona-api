@@ -144,6 +144,8 @@ func (f *fakeStore) Rotate(_ context.Context, oldHash string, next auth.RefreshT
 		return nil, auth.ErrRefreshTokenNotFound
 	case f.revoked[old.TokenFamilyId]:
 		return nil, auth.ErrRefreshTokenRevoked
+	case !now.Before(old.ExpiresAt):
+		return nil, auth.ErrRefreshTokenExpired
 	case old.RevokedAt != nil:
 		f.revoked[old.TokenFamilyId] = true
 		return nil, auth.ErrRefreshTokenReused
@@ -245,6 +247,11 @@ func newHarnessWithReadiness(t *testing.T, imagesBaseURL string, imageStore imag
 		CorsAllowedOrigins:  []string{allowedOrigin},
 		PublicImagesBaseURL: imagesBaseURL,
 	}
+	return newHarnessFromConfig(t, cfg, imageStore, readiness)
+}
+
+func newHarnessFromConfig(t *testing.T, cfg *config.Config, imageStore images.ObjectReader, readiness *health.Readiness) *harness {
+	t.Helper()
 	throttle := &fakeThrottle{failures: map[string]int{}}
 	staffSvc := &fakeStaff{members: map[int]*staff.Staff{1: {ID: 1, FullName: "Admin", Email: "admin@example.com", Password: passwordHash}}}
 	store := &fakeStore{tokens: map[string]*auth.RefreshToken{}, revoked: map[uuid.UUID]bool{}}

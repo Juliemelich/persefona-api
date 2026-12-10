@@ -244,6 +244,31 @@ All routes are under `/v1/auth/staff`:
 - **Cookies**: `__Host-persefona_access` (`Path=/`) and
   `__Secure-persefona_refresh` (`Path=/v1/auth`), both `Secure`, `HttpOnly`,
   `SameSite=Lax`. Tokens never appear in response bodies; no bearer headers.
+- **Local development cookies** (direct loopback only): Safari does not send
+  `Secure` cookies over plain `http://localhost`. When, and only when, the
+  `ENV` variable is explicitly set to exactly `development` (an unset `ENV`
+  does not count, although the config defaults to `development`) **and** the
+  request is plain HTTP with `Host` exactly `localhost` or `127.0.0.1`
+  (optional numeric port), arrives from a loopback peer on a loopback local
+  socket, and carries no proxy header (`Forwarded`, `X-Forwarded-*`,
+  `X-Real-IP`, `Via`, …), the API uses the unprefixed, non-`Secure` cookies
+  `persefona_local_access` / `persefona_local_refresh` instead (still
+  `HttpOnly`, `SameSite=Lax`, host-only, same paths). Eligibility comes from
+  the connection, never from headers or `Origin`. The same per-request choice
+  is used to set, read and clear cookies, with no fallback between the two
+  name sets. Any other request, every TLS request, every proxied request
+  (production behind Railway) and every other `ENV` value use the production
+  cookies. This does not support cross-host local setups (e.g. a LAN IP or a
+  custom hostname); use the admin and API on the same loopback host.
+- **401 diagnostics**: rejected access tokens and refreshes log one `INFO`
+  record with `service=auth`, a fixed `reason` (`access_cookie_missing`,
+  `access_token_bad_signature`, `access_token_expired`,
+  `access_token_malformed`, `access_token_invalid`,
+  `session_version_mismatch`, `subject_not_found`, `refresh_cookie_missing`,
+  `refresh_token_not_found`, `refresh_token_expired`, `refresh_token_revoked`)
+  and the `request_id`. Refresh-token reuse keeps its single existing warning.
+  No token, cookie, hash, account data or raw error text is logged; the 401
+  status and body are unchanged.
 - **Refresh families** live in Valkey (no auth table). Each refresh rotates the
   token within its family. Re-presenting a rotated token more than one minute
   later (the reference's grace period for concurrent refreshes) revokes the
@@ -267,8 +292,9 @@ Frontend requests must use `credentials: "include"` and send
   cannot be forged to bypass the throttle. Behind a reverse proxy every client
   shares the proxy IP until trusted-proxy handling is added.
 - An access token stays valid until it expires (≤15 minutes) after logout.
-- `Secure` cookies over plain `http://localhost` work in Chrome and Firefox;
-  other browsers may require HTTPS locally.
+- `Secure` cookies over plain `http://localhost` work in Chrome and Firefox
+  but not in Safari; set `ENV=development` explicitly to get the local
+  development cookies described above.
 
 ## Articles
 

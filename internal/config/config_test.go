@@ -38,6 +38,36 @@ func TestFromEnvLoadsValidConfig(t *testing.T) {
 	}
 }
 
+func TestFromEnvExplicitDevelopmentRequiresExactENV(t *testing.T) {
+	cfg, err := FromEnv(lookup(validEnv()))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.ExplicitDevelopment {
+		t.Fatal("unset ENV must not count as explicit development, even though Env defaults to development")
+	}
+
+	for value, want := range map[string]bool{
+		"development":  true,
+		"":             false,
+		"production":   false,
+		"Development":  false,
+		" development": false,
+		"development ": false,
+		"dev":          false,
+	} {
+		env := validEnv()
+		env["ENV"] = value
+		cfg, err := FromEnv(lookup(env))
+		if err != nil {
+			t.Fatalf("%q: unexpected error: %v", value, err)
+		}
+		if cfg.ExplicitDevelopment != want {
+			t.Errorf("ENV=%q: expected ExplicitDevelopment=%v", value, want)
+		}
+	}
+}
+
 func TestFromEnvRequiresSettings(t *testing.T) {
 	for _, key := range []string{"DB_CONNECTION_STRING", "VALKEY_ADDRESS", "JWT_SECRET", "HMAC_SECRET_KEY", "CORS_ALLOWED_ORIGINS"} {
 		t.Run(key, func(t *testing.T) {

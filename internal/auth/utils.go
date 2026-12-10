@@ -71,10 +71,11 @@ func GenerateAccessToken(jwtSecret string, subjectID int, sessionVersion int64, 
 
 // ParseAccessToken validates an HS256 access token and returns its claims.
 // A missing session version is a legacy token (version 0); a present but
-// malformed one is rejected. Every failure is reported as ErrUnauthorized.
+// malformed one is rejected. Every failure is reported as ErrUnauthorized
+// wrapping one typed cause (ErrAccessToken*); the library error is not kept.
 func ParseAccessToken(jwtSecret, tokenString string) (AccessClaims, error) {
 	if tokenString == "" {
-		return AccessClaims{}, ErrUnauthorized
+		return AccessClaims{}, unauthorized(ErrAccessTokenMissing)
 	}
 
 	claims := jwt.MapClaims{}
@@ -84,28 +85,36 @@ func ParseAccessToken(jwtSecret, tokenString string) (AccessClaims, error) {
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithExpirationRequired(),
 	)
-	if err != nil || !token.Valid {
-		return AccessClaims{}, fmt.Errorf("%w: %w", ErrUnauthorized, err)
+	switch {
+	case err == nil && token.Valid:
+	case errors.Is(err, jwt.ErrTokenSignatureInvalid):
+		return AccessClaims{}, unauthorized(ErrAccessTokenSignature)
+	case errors.Is(err, jwt.ErrTokenExpired):
+		return AccessClaims{}, unauthorized(ErrAccessTokenExpired)
+	case errors.Is(err, jwt.ErrTokenMalformed):
+		return AccessClaims{}, unauthorized(ErrAccessTokenMalformed)
+	default:
+		return AccessClaims{}, unauthorized(ErrAccessTokenInvalid)
 	}
 
 	sub, err := claims.GetSubject()
 	if err != nil {
-		return AccessClaims{}, fmt.Errorf("%w: %w", ErrUnauthorized, err)
+		return AccessClaims{}, unauthorized(ErrAccessTokenInvalid)
 	}
 
 	id, err := strconv.Atoi(sub)
 	if err != nil || id <= 0 {
-		return AccessClaims{}, fmt.Errorf("%w: invalid subject", ErrUnauthorized)
+		return AccessClaims{}, unauthorized(ErrAccessTokenInvalid)
 	}
 
 	var version int64
 	if raw, ok := claims[sessionVersionClaim]; ok {
 		s, isString := raw.(string)
 		if !isString {
-			return AccessClaims{}, fmt.Errorf("%w: invalid session version", ErrUnauthorized)
+			return AccessClaims{}, unauthorized(ErrAccessTokenInvalid)
 		}
 		if version, err = parseSessionVersion(s); err != nil {
-			return AccessClaims{}, fmt.Errorf("%w: %w", ErrUnauthorized, err)
+			return AccessClaims{}, unauthorized(ErrAccessTokenInvalid)
 		}
 	}
 

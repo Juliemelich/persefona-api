@@ -43,9 +43,10 @@ func NewAuthMiddleware(service *Service) *AuthMiddleware {
 // headers are intentionally not accepted.
 func (m *AuthMiddleware) Authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s, err := m.service.AuthenticateAccessToken(r.Context(), cookieValue(r, AccessTokenCookieName))
+		s, err := m.service.AuthenticateAccessToken(r.Context(), cookiePolicyFor(m.service.config, r).accessToken(r))
 		if err != nil {
 			if errors.Is(err, ErrUnauthorized) {
+				logUnauthorized(r, "request unauthorized", err)
 				render.Status(r, http.StatusUnauthorized)
 				render.JSON(w, r, domain.ErrorResponse{Message: "Unauthorized."})
 				return

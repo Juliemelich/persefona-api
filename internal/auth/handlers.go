@@ -75,20 +75,25 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	setSessionCookies(w, session)
+	cookiePolicyFor(h.service.config, r).setSession(w, session)
 	render.Status(r, http.StatusOK)
 	render.JSON(w, r, &domain.Response[domain.Session]{Data: toDomainSession(session)})
 }
 
 // Refresh rotates the refresh-token cookie and issues a new access token.
 func (h *Handlers) Refresh(w http.ResponseWriter, r *http.Request) {
-	session, err := h.service.Refresh(r.Context(), cookieValue(r, RefreshTokenCookieName), ClientIP(r))
+	cookies := cookiePolicyFor(h.service.config, r)
+	session, err := h.service.Refresh(r.Context(), cookies.refreshToken(r), ClientIP(r))
 	if err != nil {
-		clearSessionCookies(w)
+		cookies.clearSession(w)
 		if errors.Is(err, ErrRefreshTokenNotFound) ||
 			errors.Is(err, ErrRefreshTokenExpired) ||
 			errors.Is(err, ErrRefreshTokenRevoked) ||
 			errors.Is(err, ErrRefreshTokenReused) {
+			// Reuse is already logged by the service when it revokes the family.
+			if !errors.Is(err, ErrRefreshTokenReused) {
+				logUnauthorized(r, "session refresh rejected", err)
+			}
 			render.Status(r, http.StatusUnauthorized)
 			render.JSON(w, r, domain.ErrorResponse{Message: "Session is invalid or expired."})
 			return
@@ -100,16 +105,17 @@ func (h *Handlers) Refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	setSessionCookies(w, session)
+	cookies.setSession(w, session)
 	render.Status(r, http.StatusOK)
 	render.JSON(w, r, &domain.Response[domain.Session]{Data: toDomainSession(session)})
 }
 
 // Logout revokes the refresh-token family and clears the session cookies.
 func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request) {
-	clearSessionCookies(w)
+	cookies := cookiePolicyFor(h.service.config, r)
+	cookies.clearSession(w)
 
-	if err := h.service.Logout(r.Context(), cookieValue(r, RefreshTokenCookieName)); err != nil {
+	if err := h.service.Logout(r.Context(), cookies.refreshToken(r)); err != nil {
 		slog.With("service", "auth").With("error", err).Error("failed to revoke session")
 		render.Status(r, http.StatusInternalServerError)
 		render.JSON(w, r, domain.ErrorResponse{Message: "Internal server error."})
@@ -265,7 +271,7 @@ func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	setSessionCookies(w, session)
+	cookiePolicyFor(h.service.config, r).setSession(w, session)
 	render.Status(r, http.StatusOK)
 	render.JSON(w, r, &domain.Response[domain.Session]{Data: toDomainSession(session)})
 }
