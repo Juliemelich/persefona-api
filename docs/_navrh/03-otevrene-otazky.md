@@ -16,6 +16,11 @@ Plný `npm audit` našel 23 nálezů, `npm audit --omit=dev` žádný. Samotné 
 3. Jak budou vypadat jazykové adresy veřejného webu a co má vidět návštěvník, když anglická verze ještě není dostupná?
 4. Jak rozšíříme publikační model, veřejné endpointy a kontrolu alternativního textu, aby se čeština a angličtina daly publikovat nezávisle?
 
+## Odložené otázky k novým sekcím
+
+1. Zpětné vazby ke kurzům: jak organizace získá a doloží souhlas se zveřejněním citace? Kombinace profese a názvu kurzu může člověka identifikovat i bez jména. Do vyřešení nezavádět formulář, sběr ani publikaci zpětných vazeb.
+2. Výroční zprávy: zda a jak před zveřejněním kontrolovat PDF na škodlivý obsah. Automatická kontrola není součástí aktuálního rozsahu; zprávy nahrávají pracovnice organizace a jde o jejich vlastní dokumenty.
+
 ## Budoucí správa redaktorských účtů
 
 1. Jak oprávněná správkyně bezpečně založí a spravuje účty dalších redaktorek? Bootstrap je určený jen pro první účet v prázdné tabulce `staff` a administrace zatím správu uživatelů nemá.
