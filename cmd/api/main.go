@@ -15,6 +15,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
+	"github.com/Juliemelich/persefona-api/internal/courses"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/dbmigrate"
 	"github.com/Juliemelich/persefona-api/internal/health"
@@ -88,6 +89,7 @@ func startServer() {
 		auth.NewValkeyLoginThrottle(valkeyClient),
 	)
 	articlesSvc := articles.NewService(db, auditSvc)
+	coursesSvc := courses.NewService(db)
 
 	// Object storage is optional: without any S3_* variable the API runs and
 	// cover uploads and images answer 503. Partial configuration fails closed.
@@ -121,7 +123,7 @@ func startServer() {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, imageStore, readiness),
+		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, coursesSvc, imageStore, readiness),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

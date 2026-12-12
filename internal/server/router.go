@@ -12,6 +12,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
+	"github.com/Juliemelich/persefona-api/internal/courses"
 	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/images"
 )
@@ -34,10 +35,11 @@ func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
 // imageStore is nil when object storage is not configured. readiness serves
 // GET /ready; GET /health is liveness only and checks no dependency.
-func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, imageStore images.ObjectReader, readiness *health.Readiness) http.Handler {
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, imageStore images.ObjectReader, readiness *health.Readiness) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
+	coursesHandlers := courses.NewHandlers(coursesSvc)
 	imagesHandlers := images.NewHandlers(imageStore)
 
 	r := chi.NewRouter()
@@ -88,6 +90,11 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 		r.Route("/articles", func(r chi.Router) {
 			r.Get("/", articlesHandlers.ListPublished)
 			r.Get("/{slug}", articlesHandlers.GetPublished)
+		})
+
+		r.Route("/courses", func(r chi.Router) {
+			r.Get("/", coursesHandlers.ListPublished)
+			r.Get("/{slug}", coursesHandlers.GetPublished)
 		})
 
 		r.Route("/admin", func(r chi.Router) {

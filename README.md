@@ -6,6 +6,7 @@ Go REST API for Persefona. Stage A provides:
   [Health and readiness](#health-and-readiness))
 - staff authentication (login, refresh, logout, userinfo) using cookies
 - the articles API: public list/detail and staff-authenticated admin CRUD
+- the public courses list/detail (see [Courses](#courses))
 - article cover image upload/removal and the public `GET /images/*` route
   (see [Cover images](#cover-images))
 - an audit log written in the same transaction as every article mutation
@@ -364,6 +365,23 @@ Request body: `{"title","perex","content_html","reading_minutes"?,"cover_image_a
   `article_published`, `article_unpublished`, `article_deleted`,
   `article_cover_uploaded`, `article_cover_removed`) in the same transaction.
   Audit metadata never contains article content or storage keys.
+
+## Courses
+
+Public read-only routes (no authentication). There are no admin course
+routes yet.
+
+| Route | Description |
+|---|---|
+| `GET /v1/courses?limit=&offset=` | Published, non-deleted courses in admin-controlled order (`position ASC, id ASC`). Paging as for articles: `limit` 1–100 (default 100), `offset` ≥ 0, invalid values are `400`. Empty result is `{"data":[]}` |
+| `GET /v1/courses/{slug}` | Published, non-deleted course by exact slug; missing, draft and deleted courses all return the same `404` |
+
+List items: `slug`, `field`, `title`, `lead`, `hours`. The detail adds `meta`,
+`detail_lead`, `for_whom`, `outcome`, `program` (`[{"no","title","text"}]`)
+and `lektor`. All values are strings returned unchanged (`hours` and
+`program[].no`, e.g. `"01"`, are display strings); array fields are always
+arrays in stored order, `[]` when empty. Internal IDs, position, author and
+publication state are not exposed.
 
 ## Cover images
 

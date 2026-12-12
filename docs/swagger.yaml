@@ -147,6 +147,87 @@ components:
         new_password:
           type: string
       type: object
+    Course:
+      properties:
+        detail_lead:
+          example: Anotace kurzu.
+          type: string
+        field:
+          example: PRÁVO
+          type: string
+        for_whom:
+          example:
+          - Sociální pracovníci
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        hours:
+          example: 8 vyučovacích hodin
+          type: string
+        lead:
+          example: Jedna věta do karty.
+          type: string
+        lektor:
+          example: Kurz vede zkušená lektorka.
+          type: string
+        meta:
+          example:
+          - 8 vyučovacích hodin
+          - Akreditace MPSV
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        outcome:
+          example:
+          - Orientace v právní úpravě
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        program:
+          items:
+            $ref: '#/components/schemas/CourseProgramBlock'
+          type: array
+          uniqueItems: false
+        slug:
+          example: pravo-v-praxi
+          type: string
+        title:
+          example: Právo v praxi
+          type: string
+      type: object
+    CourseMinimal:
+      properties:
+        field:
+          example: PRÁVO
+          type: string
+        hours:
+          example: 8 vyučovacích hodin
+          type: string
+        lead:
+          example: Jedna věta do karty.
+          type: string
+        slug:
+          example: pravo-v-praxi
+          type: string
+        title:
+          example: Právo v praxi
+          type: string
+      type: object
+    CourseProgramBlock:
+      properties:
+        "no":
+          example: "01"
+          type: string
+        text:
+          example: Popis bloku.
+          type: string
+        title:
+          example: Úvod
+          type: string
+      type: object
     ErrorResponse:
       properties:
         message:
@@ -162,6 +243,11 @@ components:
         data:
           $ref: '#/components/schemas/Article'
       type: object
+    Response-Course:
+      properties:
+        data:
+          $ref: '#/components/schemas/Course'
+      type: object
     Response-array_AdminArticle:
       properties:
         data:
@@ -175,6 +261,14 @@ components:
         data:
           items:
             $ref: '#/components/schemas/ArticleMinimal'
+          type: array
+          uniqueItems: false
+      type: object
+    Response-array_CourseMinimal:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/CourseMinimal'
           type: array
           uniqueItems: false
       type: object
@@ -1117,5 +1211,81 @@ paths:
       summary: Change own password
       tags:
       - auth
+  /v1/courses:
+    get:
+      description: Returns published, non-deleted courses ordered by their admin-controlled
+        position, then by creation order. An empty result is an empty array. hours
+        is a display string.
+      parameters:
+      - description: Items per page (default 100, max 100)
+        in: query
+        name: limit
+        schema:
+          maximum: 100
+          minimum: 1
+          type: integer
+      - description: Items to skip (default 0)
+        in: query
+        name: offset
+        schema:
+          minimum: 0
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_CourseMinimal'
+          description: Courses retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid paging parameters
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: List published courses
+      tags:
+      - courses
+  /v1/courses/{slug}:
+    get:
+      description: Returns a published, non-deleted course by its exact slug. Missing,
+        draft and deleted courses are all not found. Array fields are always arrays
+        (empty when there are no items) and keep their stored order. hours and program[].no
+        are display strings.
+      parameters:
+      - description: Course slug
+        in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-Course'
+          description: Course retrieved
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Course not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: Get published course
+      tags:
+      - courses
 servers:
 - url: http://localhost:3001

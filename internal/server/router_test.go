@@ -19,6 +19,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
+	"github.com/Juliemelich/persefona-api/internal/courses"
 	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/images"
 	"github.com/Juliemelich/persefona-api/internal/staff"
@@ -267,7 +268,7 @@ func newHarnessFromConfig(t *testing.T, cfg *config.Config, imageStore images.Ob
 		_ = db.Close()
 	})
 	articlesSvc := articles.NewService(db, audit.NewService(db))
-	return &harness{handler: NewRouter(cfg, svc, articlesSvc, imageStore, readiness), throttle: throttle, staff: staffSvc, store: store, cfg: cfg, db: mock}
+	return &harness{handler: NewRouter(cfg, svc, articlesSvc, courses.NewService(db), imageStore, readiness), throttle: throttle, staff: staffSvc, store: store, cfg: cfg, db: mock}
 }
 
 type requestOption func(*http.Request)
