@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 5 {
-		t.Fatalf("expected 5 migrations, got %d", len(keys))
+	if len(keys) != 6 {
+		t.Fatalf("expected 6 migrations, got %d", len(keys))
 	}
 }
 
@@ -200,5 +200,53 @@ func TestStaffSessionVersionMigrationAddsOneBigintColumnAndRollsBack(t *testing.
 	down := readMigration(t, "000005_add_staff_session_version.down.sql")
 	if want := "alter table staff drop column if exists session_version;"; down != want {
 		t.Errorf("unexpected session version down migration %q", down)
+	}
+}
+
+func TestCoursesMigrationMatchesConfirmedModel(t *testing.T) {
+	up := readMigration(t, "000006_create_courses_table.up.sql")
+	for _, want := range []string{
+		"create table courses (",
+		"id int generated always as identity primary key",
+		"author_id int not null references staff (id) on delete restrict",
+		"slug text not null check (slug <> '')",
+		"field text not null",
+		"title text not null",
+		"lead text not null",
+		"hours text not null",
+		"meta text[] not null default '{}'",
+		"detail_lead text not null",
+		"for_whom text[] not null default '{}'",
+		"outcome text[] not null default '{}'",
+		"program jsonb not null default '[]' check (jsonb_typeof(program) = 'array')",
+		"lektor text not null",
+		"position int not null default 0 check (position >= 0)",
+		"published_at timestamp with time zone,",
+		"first_published_at timestamp with time zone,",
+		"created_at timestamp with time zone not null default now()",
+		"updated_at timestamp with time zone not null default now()",
+		"deleted_at timestamp with time zone",
+		"constraint ck_courses_published_has_first_published check (published_at is null or first_published_at is not null)",
+		"create unique index uq_courses_slug on courses (slug)",
+		"create index idx_courses_public_order on courses (position asc, id asc) where published_at is not null and deleted_at is null",
+		"create index idx_courses_author_id on courses (author_id)",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("courses up migration is missing %q", want)
+		}
+	}
+	for _, forbidden := range []string{
+		"trigger", "function", "numeric", "decimal", "hours int",
+		"attachment", "feedback", "translation", "language", "images",
+		"audit_logs", "alter table", "drop ",
+	} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("courses up migration must not contain %q", forbidden)
+		}
+	}
+
+	down := readMigration(t, "000006_create_courses_table.down.sql")
+	if want := "drop table if exists courses;"; down != want {
+		t.Errorf("unexpected courses down migration %q", down)
 	}
 }
