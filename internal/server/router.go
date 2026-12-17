@@ -112,6 +112,16 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.With(uploadTimeout(120*time.Second)).Put("/{id}/cover", articlesHandlers.UploadCover)
 				r.Delete("/{id}/cover", articlesHandlers.RemoveCover)
 			})
+
+			r.Route("/courses", func(r chi.Router) {
+				r.Get("/", coursesHandlers.List)
+				r.Post("/", coursesHandlers.Create)
+				r.Get("/{id}", coursesHandlers.Get)
+				r.Put("/{id}", coursesHandlers.Update)
+				r.Delete("/{id}", coursesHandlers.Delete)
+				r.Post("/{id}/publish", coursesHandlers.Publish)
+				r.Post("/{id}/unpublish", coursesHandlers.Unpublish)
+			})
 		})
 	})
 

@@ -89,7 +89,7 @@ func startServer() {
 		auth.NewValkeyLoginThrottle(valkeyClient),
 	)
 	articlesSvc := articles.NewService(db, auditSvc)
-	coursesSvc := courses.NewService(db)
+	coursesSvc := courses.NewService(db, auditSvc)
 
 	// Object storage is optional: without any S3_* variable the API runs and
 	// cover uploads and images answer 503. Partial configuration fails closed.

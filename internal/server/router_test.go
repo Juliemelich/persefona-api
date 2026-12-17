@@ -268,7 +268,8 @@ func newHarnessFromConfig(t *testing.T, cfg *config.Config, imageStore images.Ob
 		_ = db.Close()
 	})
 	articlesSvc := articles.NewService(db, audit.NewService(db))
-	return &harness{handler: NewRouter(cfg, svc, articlesSvc, courses.NewService(db), imageStore, readiness), throttle: throttle, staff: staffSvc, store: store, cfg: cfg, db: mock}
+	coursesSvc := courses.NewService(db, audit.NewService(db))
+	return &harness{handler: NewRouter(cfg, svc, articlesSvc, coursesSvc, imageStore, readiness), throttle: throttle, staff: staffSvc, store: store, cfg: cfg, db: mock}
 }
 
 type requestOption func(*http.Request)

@@ -54,6 +54,13 @@ var (
 	// changes; their metadata never contains storage keys.
 	ArticleCoverUploaded = Action{"article_cover_uploaded"}
 	ArticleCoverRemoved  = Action{"article_cover_removed"}
+	// Course events record staff changes to a course. Their metadata carries
+	// only field names and flags, never course text.
+	CourseCreated     = Action{"course_created"}
+	CourseUpdated     = Action{"course_updated"}
+	CoursePublished   = Action{"course_published"}
+	CourseUnpublished = Action{"course_unpublished"}
+	CourseDeleted     = Action{"course_deleted"}
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}
@@ -77,6 +84,7 @@ func (e *Entity) Scan(value any) error { return scanEnum(&e.name, value) }
 var (
 	Staff   = Entity{"staff"}
 	Article = Entity{"article"}
+	Course  = Entity{"course"}
 )
 
 type SubjectType struct{ name string }
@@ -92,6 +100,7 @@ func (s *SubjectType) Scan(value any) error { return scanEnum(&s.name, value) }
 var (
 	SubjectStaff   = SubjectType{"staff"}
 	SubjectArticle = SubjectType{"article"}
+	SubjectCourse  = SubjectType{"course"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never

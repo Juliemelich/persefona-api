@@ -23,6 +23,52 @@ type Course struct {
 	Lektor     string               `json:"lektor" example:"Kurz vede zkušená lektorka."`
 } // @name Course
 
+// AdminCourse is the staff representation of a draft or published course.
+// Timestamps are RFC 3339 in UTC. published_at is null for drafts;
+// first_published_at is set on the first publication and kept after
+// unpublishing. Every array is present and keeps its stored order.
+type AdminCourse struct {
+	ID               string               `json:"id" example:"7"`
+	AuthorID         int                  `json:"author_id" example:"1"`
+	Status           string               `json:"status" enums:"draft,published" example:"draft"`
+	Position         int                  `json:"position" example:"0"`
+	Slug             string               `json:"slug" example:"pravo-v-praxi"`
+	Field            string               `json:"field" example:"PRÁVO"`
+	Title            string               `json:"title" example:"Právo v praxi"`
+	Lead             string               `json:"lead" example:"Jedna věta do karty."`
+	Hours            string               `json:"hours" example:"8 vyučovacích hodin"`
+	Meta             []string             `json:"meta" example:"8 vyučovacích hodin,Akreditace MPSV"`
+	DetailLead       string               `json:"detail_lead" example:"Anotace kurzu."`
+	ForWhom          []string             `json:"for_whom" example:"Sociální pracovníci"`
+	Outcome          []string             `json:"outcome" example:"Orientace v právní úpravě"`
+	Program          []CourseProgramBlock `json:"program"`
+	Lektor           string               `json:"lektor" example:"Kurz vede zkušená lektorka."`
+	PublishedAt      *string              `json:"published_at" extensions:"x-nullable" example:"2026-01-02T03:04:05Z"`
+	FirstPublishedAt *string              `json:"first_published_at" extensions:"x-nullable" example:"2026-01-02T03:04:05Z"`
+	CreatedAt        string               `json:"created_at" example:"2026-01-02T03:04:05Z"`
+	UpdatedAt        string               `json:"updated_at" example:"2026-01-02T03:04:05Z"`
+} // @name AdminCourse
+
+// CourseRequest creates or replaces a course. All values are plain display
+// text (no HTML); strings and array items are trimmed, and arrays keep their
+// order. Omitted or null arrays are stored empty. position is the
+// admin-controlled public order (0..2147483647): omitted on create it is 0,
+// omitted on update the current position is kept. The slug, author and
+// publication state cannot be set through this request.
+type CourseRequest struct {
+	Field      string               `json:"field" example:"PRÁVO"`
+	Title      string               `json:"title" example:"Právo v praxi"`
+	Lead       string               `json:"lead" example:"Jedna věta do karty."`
+	Hours      string               `json:"hours" example:"8 vyučovacích hodin"`
+	Meta       []string             `json:"meta" example:"8 vyučovacích hodin,Akreditace MPSV"`
+	DetailLead string               `json:"detail_lead" example:"Anotace kurzu."`
+	ForWhom    []string             `json:"for_whom" example:"Sociální pracovníci"`
+	Outcome    []string             `json:"outcome" example:"Orientace v právní úpravě"`
+	Program    []CourseProgramBlock `json:"program"`
+	Lektor     string               `json:"lektor" example:"Kurz vede zkušená lektorka."`
+	Position   *int                 `json:"position,omitempty" minimum:"0" maximum:"2147483647" example:"0"`
+} // @name CourseRequest
+
 // CourseProgramBlock is one block of the course program. no is the block
 // number as text.
 type CourseProgramBlock struct {
