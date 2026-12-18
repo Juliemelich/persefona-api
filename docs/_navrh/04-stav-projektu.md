@@ -8,18 +8,19 @@ Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](
 
 Stav k 2026-12-18 po `git fetch origin`: ve všech třech repech je lokální `main` shodný s `origin/main` (`0 0`) a pracovní strom je čistý.
 
-- `persefona-api`: `main` na `b3e64c0`. Kromě Aktualit obsahuje schéma kurzů (`c6d174c`), veřejné endpointy kurzů (`045a384`) a záznam odložené zpětné vazby a kontroly PDF (`b3e64c0`).
-- `persefona-webapp`: `main` na `4f5d0dc`.
-- `persefona-admin`: `main` na `937777d`. Poslední změny přidávají nastavení vlastního profilu a zastavují opakované pokusy o obnovu zamítnuté session.
-- Rozpracované a neschválené: větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, jeden commit `04c6981` nad `main`, admin endpointy kurzů). Nesahá se na ni, nemerguje se a nic z ní se nepřebírá, dokud ji uživatelka neschválí.
-- Úkol `chore/claude-workflow` (větev ve všech třech repech) sjednocuje pracovní pravidla; push a merge dělá uživatelka v pořadí API → web → admin.
+- `persefona-api`: `main` na `f9bf2b6` (sloučený `chore/claude-workflow`). Kromě Aktualit obsahuje schéma kurzů (`c6d174c`), veřejné endpointy kurzů (`045a384`) a záznam odložené zpětné vazby a kontroly PDF (`b3e64c0`).
+- `persefona-webapp`: `main` na `a21daa6`.
+- `persefona-admin`: `main` na `20997b5`.
+- Rozpracované a neschválené: větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, jeden commit `04c6981` nad `b3e64c0`, admin endpointy kurzů). Nesahá se na ni, nemerguje se a nic z ní se nepřebírá, dokud ji uživatelka neschválí. Rozbor a možnosti jsou v [SECTIONS.md](SECTIONS.md), kap. 5.3.
+- Větev `docs/sections-analysis` v `persefona-api` (jen lokálně, čeká na push uživatelky): inventura sekcí webu [SECTIONS.md](SECTIONS.md), podklad pro výběr sekcí editovatelných z adminu. Otázky k rozhodnutí jsou v jejím kap. 8.2.
 - Stav Railway nebyl ověřován.
 
 ## Kurzy
 
 - API na `main`: tabulka kurzů (migrace `000006`) a veřejné endpointy `GET /v1/courses` a `GET /v1/courses/{slug}`; vracejí jen publikované, nesmazané kurzy v pořadí určeném v administraci.
 - Admin endpointy kurzů ani správa kurzů v adminu na `main` nejsou (rozpracováno ve `wip/admin-courses`, viz výše).
-- Zpětné vazby ke kurzům jsou odložené, viz [otevřené otázky](03-otevrene-otazky.md).
+- Zpětné vazby ke kurzům jsou odložené, viz [otevřené otázky](03-otevrene-otazky.md). Web je čte z `GET /v1/courses/feedbacks`; na `main` ten požadavek padne do `GET /v1/courses/{slug}` a vrátí 404, web proto ukazuje ukázková data.
+- Veřejný tvar kurzů v API odpovídá typům webu pole po poli (srovnání v [SECTIONS.md](SECTIONS.md), kap. 5.2).
 
 ## Aktuality — funkční lokálně
 
