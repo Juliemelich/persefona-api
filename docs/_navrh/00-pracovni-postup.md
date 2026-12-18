@@ -139,6 +139,14 @@ Zapisují se do `persefona-api/docs/_navrh/`:
 - Vizuálně se ověřuje přes Playwright MCP (výstup ve `.playwright-mcp/`, ignorovaný gitem).
 - Dev servery a procesy, které spustíš, na konci ukonči.
 
+## Responzivita
+
+- Web i admin jsou mobile-first (`persefona-webapp/docs/01-technicke-konvence.md`).
+- Každá změna UI se vizuálně ověřuje přes Playwright na šířkách **375 px** (mobil), **768 px** (tablet) a **1280 px** (počítač) a navíc na **320 px** kvůli WCAG 1.4.10: žádné vodorovné posouvání, nic se nepřekrývá ani neořezává.
+- Na mobilu musí být krizové kontakty vidět bez posouvání (`persefona-webapp/docs/02-obsah-a-jazyk.md`).
+- Obsah editovatelný z adminu se testuje i s krajními hodnotami: velmi dlouhý nadpis, dlouhé slovo bez mezer, prázdné volitelné pole, obrázek s jiným poměrem stran. Rozložení se nesmí rozbít na žádné z šířek výše.
+- V reportu v sekci „Ke kontrole“ uváděj, na jaké šířce se má bod vyzkoušet.
+
 ## Závěrečný report
 
 Česky a stručně, v tomto pořadí:
@@ -149,7 +157,7 @@ Zapisují se do `persefona-api/docs/_navrh/`:
 4. **Otevřené otázky**
 5. **Kontroly**: výsledek každého příkazu
 6. **Commity**: repo → větev → seznam commitů
-7. **Ke kontrole**: nejvýš 10 bodů ve tvaru stránka → co se změnilo → jak to vyzkoušet
+7. **Ke kontrole**: nejvýš 10 bodů ve tvaru stránka → co se změnilo → jak to vyzkoušet (u UI i na jaké šířce, viz Responzivita)
 
 ## Nadřazený CLAUDE.md
 
