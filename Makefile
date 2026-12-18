@@ -1,3 +1,7 @@
+# Run local Go commands on the same toolchain as the Dockerfile: GOTOOLCHAIN=auto
+# never downgrades a newer system Go to the go.mod toolchain line on its own.
+export GOTOOLCHAIN := $(shell awk '/^toolchain/ {print $$2}' go.mod)
+
 # Loads .env (if present) into the recipe's shell without echoing values.
 LOAD_ENV = set -a; [ -f .env ] && . ./.env; set +a
 
