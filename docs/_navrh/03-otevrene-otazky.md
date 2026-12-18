@@ -4,6 +4,7 @@
 
 1. Produkční úložiště je zvolené: Railway Bucket. Klient už podporuje virtual-hosted adresování; před nasazením zbývá ověřit na skutečném bucketu podpis, přístup a čtení, zápis i mazání objektů.
 2. Jakou retenci budou mít zálohy PostgreSQL a objektů a jak ověříme obnovu obou úložišť před spuštěním?
+3. Podmínka spuštění webu: každá sekce s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md).
 
 ## Poznámka pro příští audit adminu (uzavřeno)
 
@@ -20,6 +21,19 @@ Plný `npm audit` našel 23 nálezů, `npm audit --omit=dev` žádný. Samotné 
 
 1. Zpětné vazby ke kurzům: jak organizace získá a doloží souhlas se zveřejněním citace? Kombinace profese a názvu kurzu může člověka identifikovat i bez jména. Do vyřešení nezavádět formulář, sběr ani publikaci zpětných vazeb.
 2. Výroční zprávy: zda a jak před zveřejněním kontrolovat PDF na škodlivý obsah. Automatická kontrola není součástí aktuálního rozsahu; zprávy nahrávají pracovnice organizace a jde o jejich vlastní dokumenty.
+
+## Otázky pro klientku
+
+Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2).
+
+1. Otevírací doba: jak často se mění (svátky, provoz)? Podle toho zůstane v kódu, nebo bude později editovatelná (Q1).
+2. Víceleté projekty v „Podporují nás“: má se projekt zobrazit ve všech letech, kdy běží (Q5)?
+3. Mediální výstupy: chce je organizace na webu? Do rozhodnutí je sekce skrytá (Q7).
+4. Fotky poradny (Kdo jsme) a z kurzů (Vzdělávání): dodá je organizace, s jakými souhlasy a jak často se budou měnit (Q8)?
+5. Názvy kurzů se slovem „oběť“: jsou vázané na akreditaci MPSV? Pokud ano, zůstanou (Q9).
+6. Rok založení: docs/02 uvádí 2005, web `FOUNDED_YEAR` 2007. Který platí?
+7. Registrující úřad sociální služby a akreditace pro text na `/kdo-jsme`.
+8. E-mail pro vzdělávání (`EDUCATION_CONTACT.email` je neověřený).
 
 ## Budoucí správa redaktorských účtů
 

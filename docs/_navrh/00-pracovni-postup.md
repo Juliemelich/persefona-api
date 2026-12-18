@@ -135,7 +135,7 @@ Zapisují se do `persefona-api/docs/_navrh/`:
 
 - `04-stav-projektu.md`: stav rep a úkolů, rozpracované větve;
 - `03-otevrene-otazky.md`: otevřené otázky;
-- `SECTIONS.md`: plán sekcí webu editovatelných z adminu. Zatím neexistuje; vznikne v úkolu analýzy sekcí.
+- `SECTIONS.md`: inventura sekcí webu, rozhodnutí o jejich editovatelnosti z adminu a plán úkolů.
 
 Na konci každého úkolu aktualizuj `04-stav-projektu.md` (co je hotové, rozpracované větve, odložené věci) a podle potřeby `03-otevrene-otazky.md`.
 
