@@ -1,6 +1,6 @@
 # Persefona API
 
-Go REST API for Persefona. Stage A provides:
+Go REST API for Persefona. It provides:
 
 - `GET /health` liveness and `GET /ready` readiness (no authentication, see
   [Health and readiness](#health-and-readiness))
@@ -12,12 +12,13 @@ Go REST API for Persefona. Stage A provides:
 - an audit log written in the same transaction as every article mutation
 - own-profile email and password changes for the signed-in staff member
   (see [Own profile](#own-profile))
-- migrations for `staff`, `audit_logs`, `articles` and `article_translations`,
-  plus the internal `articles.cover_image_key` and `staff.session_version`
-  columns
+- migrations for `staff`, `audit_logs`, `articles`, `article_translations` and
+  `courses`, plus the internal `articles.cover_image_key` and
+  `staff.session_version` columns
 
 ## Project documentation
 
+- [Shared workflow for the Persefona repos](docs/_navrh/00-pracovni-postup.md)
 - [Railway deployment runbook](deploy/railway/README.md)
 - [Articles API design](docs/_navrh/01-api-kontrakt-aktuality.md)
 - [Repository plan](docs/_navrh/02-plan-repozitaru.md)
@@ -26,7 +27,8 @@ Go REST API for Persefona. Stage A provides:
 
 ## Prerequisites
 
-- Go 1.26.x
+- Go 1.26.x (the Makefile pins `GOTOOLCHAIN` to the `toolchain` line in
+  `go.mod`, so `make` targets use that version even with a newer system Go)
 - Docker (local infrastructure)
 - [golangci-lint](https://golangci-lint.run/) v2, [Air](https://github.com/air-verse/air), [golang-migrate](https://github.com/golang-migrate/migrate) (`brew install golang-migrate`)
 
@@ -118,7 +120,7 @@ settings. It applies only the pending up migrations embedded in that release's
 binary and keeps the existing `schema_migrations` history. Run
 `/bin/api migrate status` with the same database URL to read the default
 migration table without modifying the database. After these migrations it
-prints `version=000005 dirty=false`. An uninitialized database reports
+prints `version=000006 dirty=false`. An uninitialized database reports
 `version=none dirty=false`; a dirty version is printed and exits nonzero.
 Keep migrations compatible with the API version still serving requests during
 pre-deploy.
@@ -397,7 +399,8 @@ staff session and `X-Requested-With`, and return the updated article (`200`).
 - **Output**: two freshly encoded JPEGs (quality 82), center-cropped to 16:10:
   `card.jpg` 800×500 and `detail.jpg` 1600×1000 (smaller sources are scaled
   up). Transparency is flattened onto white. No source metadata (EXIF, GPS,
-  ICC, comments) survives. EXIF orientation is not applied.
+  ICC, comments) survives. For JPEG sources the EXIF orientation is applied
+  before cropping and scaling, so the variants match what the camera showed.
 - **Keys**: every upload gets a new base key `articles/{id}/{uuid}`, so URLs
   change on replacement and can be cached as immutable.
 - **Publishing rule**: a published article must already have a non-blank
