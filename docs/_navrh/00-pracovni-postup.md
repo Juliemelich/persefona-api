@@ -92,7 +92,6 @@ Rozdíly zjištěné při srovnání se vzory (prosinec 2026). Teď se nic z toh
 - API: sdílený helper pro chybové odpovědi místo kopií v každém balíčku (`renderInternalError` v `articles` i `courses`);
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
 - API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit;
-- webapp: zastaralý komentář v `src/routes/aktuality/+page.server.ts:16-18` (tvrdí, že `/vzdelavani` a `/kdo-jsme` vytvářejí API klienta mimo `try`; neplatí).
 
 Ponechává se, jak je: `app.css` v adminu místo `routes/layout.css`, chi v5, commitované OpenAPI v `docs/` bez swag runtime, cookies místo Bearer.
 

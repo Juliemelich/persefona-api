@@ -33,7 +33,7 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2).
 5. Názvy kurzů se slovem „oběť“: jsou vázané na akreditaci MPSV? Pokud ano, zůstanou (Q9).
 6. Rok založení: docs/02 uvádí 2005, web `FOUNDED_YEAR` 2007. Který platí?
 7. Registrující úřad sociální služby a akreditace pro text na `/kdo-jsme`.
-8. E-mail pro vzdělávání (`EDUCATION_CONTACT.email` je neověřený).
+8. Kontakt pro vzdělávání: e-mail (`EDUCATION_CONTACT.email`) a doba pro objednávky kurzů (`EDUCATION_CONTACT.hours`, dnes „každý pracovní den 9–17 h“ převzaté ze stávajícího textu) jsou neověřené.
 
 ## Budoucí správa redaktorských účtů
 
