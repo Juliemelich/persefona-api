@@ -91,7 +91,8 @@ Rozdíly zjištěné při srovnání se vzory (prosinec 2026). Teď se nic z toh
 - admin: `bits-ui`, `Select`, `Switch` a další komponenty až při potřebě a se schválením závislosti; TipTap aktualizovat, rozšíření ale jen v rozsahu HTML kontraktu (žádné underline, text-align apod.);
 - API: sdílený helper pro chybové odpovědi místo kopií v každém balíčku (`renderInternalError` v `articles` i `courses`);
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
-- API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit.
+- API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit;
+- webapp: zastaralý komentář v `src/routes/aktuality/+page.server.ts:16-18` (tvrdí, že `/vzdelavani` a `/kdo-jsme` vytvářejí API klienta mimo `try`; neplatí).
 
 Ponechává se, jak je: `app.css` v adminu místo `routes/layout.css`, chi v5, commitované OpenAPI v `docs/` bez swag runtime, cookies místo Bearer.
 
@@ -115,6 +116,13 @@ Ponechává se, jak je: `app.css` v adminu místo `routes/layout.css`, chi v5, c
 
 - Nikdy `docker compose down -v` ani mazání volumes. Lokální data jsou jediná kopie testovacích dat.
 
+## Rozsah změn
+
+- Měň jen to, co úkol vyžaduje. Žádné refaktory navíc ani přeformátování nesouvisejících souborů.
+- Čeho si všimneš mimo zadání, neopravuj a uveď v reportu v sekci Mimo zadání.
+- Nové závislosti (npm, Go) jen se schválením v rámci úkolu.
+- Chybějící obsah (texty, kontakty, čísla) nevymýšlej. Použij existující placeholder nebo `TODO` podle `CLAUDE.md` repa.
+
 ## Úkoly s nejasnostmi
 
 1. Nejdřív sepiš rozpory a otázky, u každé možnosti a doporučení.
@@ -129,6 +137,8 @@ Zapisují se do `persefona-api/docs/_navrh/`:
 - `03-otevrene-otazky.md`: otevřené otázky;
 - `SECTIONS.md`: plán sekcí webu editovatelných z adminu. Zatím neexistuje; vznikne v úkolu analýzy sekcí.
 
+Na konci každého úkolu aktualizuj `04-stav-projektu.md` (co je hotové, rozpracované větve, odložené věci) a podle potřeby `03-otevrene-otazky.md`.
+
 ## Lokální vývoj a přístupy
 
 - Vývoj jen proti lokálnímu API a lokální databázi, nikdy proti produkci.
@@ -138,6 +148,7 @@ Zapisují se do `persefona-api/docs/_navrh/`:
 
 - Vizuálně se ověřuje přes Playwright MCP (výstup ve `.playwright-mcp/`, ignorovaný gitem).
 - Dev servery a procesy, které spustíš, na konci ukonči.
+- Web při chybě API potichu zobrazí ukázková data z `src/lib/const/placeholder-*.ts`. Stránka, která vypadá správně, proto nedokazuje napojení na API. Napojení ověřuj změnou, která je vidět jen z API (upravený text v adminu nebo v lokální DB), a v logu API zkontroluj, že požadavek přišel. Po ověření takovou změnu vrať.
 
 ## Responzivita
 
