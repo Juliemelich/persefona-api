@@ -340,6 +340,8 @@ Doporučení: varianta 1, ale až po rozhodnutí otázek k modelu kurzu (kap. 8,
 
 ## 7. Shrnutí návrhu kategorií
 
+Původní návrh kategorií z analýzy. Platná rozhodnutí jsou ve sloupci Editovatelné? a v kap. 8.2 a 9.
+
 **Kolekce (K):**
 
 - Aktuality (existuje);
