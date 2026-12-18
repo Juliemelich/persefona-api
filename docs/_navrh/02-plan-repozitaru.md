@@ -1,5 +1,7 @@
 # Plán repozitářů Persefony
 
+> Historický návrh. Aktuální stav: 04-stav-projektu.md, postup: 00-pracovni-postup.md.
+
 Stav: upravený návrh podle rozhodnutí uživatelky; repozitáře zatím nevytvářím. Administrace vychází z M2safe/m2safe-admin, zejména UX, SPA/adapter-static a TipTap. Auth se záměrně odchýlí od jeho localStorage tokenů a použije HttpOnly cookies dle rozhodnutí uživatelky.
 
 ## persefona-api
