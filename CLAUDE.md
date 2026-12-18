@@ -1,18 +1,23 @@
 # persefona-api
 
-Go REST API for Persefona. Current scope (Stage A): health check, single-admin authentication, the audit log, and the articles API (public list/detail, staff-authenticated admin CRUD with publish/unpublish/soft delete). Images and cover uploads are not implemented yet: cover fields are always `null`, and there is no images table.
+Go REST API for Persefona. Scope on `main`: health/readiness, staff authentication including own-profile changes, the audit log, the articles API (public list/detail, staff-authenticated admin CRUD with publish/unpublish/soft delete, cover images served via `/images/*`), and the public courses catalogue. Admin course endpoints are not on `main`. Current state: `docs/_navrh/04-stav-projektu.md`.
+
+Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `docs/_navrh/00-pracovni-postup.md`.
 
 ## Commands
 
 - `make dev` — run local server on port 3001 with Air.
 - `make lint` — golangci-lint.
 - `make test` — `go test ./...`.
+- `make test-integration` — also runs Valkey store/throttle tests (needs `VALKEY_ADDRESS`).
 - `make format` — format with the repository's configured Go formatters.
 - `make generate-docs` — regenerate OpenAPI 3.1 JSON/YAML in `docs/` with swag (no Go file, no runtime dependency).
 - `make seed-admin` — securely create the initial staff account; never accept or log a password as a command argument.
 - `make seed-articles` — insert the 9 public placeholder articles into the local database; requires an existing staff account and refuses conflicting rows.
 - `docker compose up -d` — local PostgreSQL, Valkey, Garage S3-compatible service.
-- `migrate -path migrations -database "$DB_CONNECTION_STRING" up` — local migration only.
+- `make migrate` (or `migrate -path migrations -database "$DB_CONNECTION_STRING" up`) — local migration only.
+
+The Makefile pins `GOTOOLCHAIN` to the `toolchain` line in `go.mod`, so run Go commands through `make`. Call `go` directly only with `GOTOOLCHAIN=go1.26.11`.
 
 ## Local ports
 
@@ -22,7 +27,7 @@ Locally set `CORS_ALLOWED_ORIGINS=http://localhost:5174` and admin `PUBLIC_API_B
 
 ## Architecture and dependencies
 
-Follow the domain-oriented structure and Go conventions in `M2safe/m2safe-api`, which is the reference even though its module path is still `github.com/lemonitech/real-invest-point-api`. Module path here is `github.com/Juliemelich/persefona-api`. Follow its Go 1.26.x toolchain and dependency versions. Keep PostgreSQL, Valkey, and Garage in local Compose. No email or Sentry in this phase. Do not add dependencies without approval. Approved additions: `github.com/microcosm-cc/bluemonday` (article HTML sanitization).
+Reference repos and their roles are listed in `docs/_navrh/00-pracovni-postup.md`. Primary: `M2safe/m2safe-api` (domain packages, `database.InTx` and `Querier`, audit subject/entity, swag; `internal/aboutpage` is the single-page pattern), even though its module path is still `github.com/lemonitech/real-invest-point-api`. Supplementary: `Resot/resot-api`. Module path here is `github.com/Juliemelich/persefona-api`. The Go toolchain comes from `go.mod` (pinned via the Makefile). Keep PostgreSQL, Valkey, and Garage in local Compose. No email or Sentry in this phase. Do not add dependencies without approval. Approved additions: `github.com/microcosm-cc/bluemonday` (article HTML sanitization).
 
 ## Security requirements
 
@@ -32,12 +37,12 @@ Follow the domain-oriented structure and Go conventions in `M2safe/m2safe-api`, 
 - Login rate limit: five failed attempts per normalized account + client IP within 15 minutes, then apply a temporary delay/block using Valkey. Do not expose whether an account exists; login errors are uniform.
 - Follow the reference auth mechanisms: 15-minute HS256 access token, 7-day refresh token, rotating token family, HMAC-SHA256 refresh-token hashes, bcrypt cost 12.
 - The sole initial account is provisioned by CLI/Make target. The schema must support additional accounts later, but do not implement invitations, roles, public registration, email flows, or password reset.
-- Every state mutation writes its audit event with `audit.Service.LogEvent(ctx, tx, ...)` in the same transaction; an audit failure rolls the change back. Article events: `article_created`, `article_updated`, `article_published`, `article_unpublished`, `article_deleted` (actor = staff, subject/entity = article). Never put article content, secrets, tokens or cookies in audit metadata or logs.
+- Every state mutation writes its audit event with `audit.Service.LogEvent(ctx, tx, ...)` in the same transaction; an audit failure rolls the change back. Article events: `article_created`, `article_updated`, `article_published`, `article_unpublished`, `article_deleted`, `article_cover_uploaded`, `article_cover_removed` (actor = staff, subject/entity = article). Staff events: `staff_bootstrapped`, `staff_email_changed`, `staff_password_changed`. As in `m2safe-api`: the subject is the top-level record the change belongs to, the entity is the record touched directly (e.g. an image of a page); when they are the same record, subject == entity. Add new actions, entities and subjects as constants in `internal/audit/model.go`. Never put article content, secrets, tokens or cookies in audit metadata or logs.
 
 ## Database and scope
 
-Migrations: `000001` staff, `000002` audit_logs, `000003` articles + article_translations. Do not add images or other domain tables without approval. Article slugs are globally unique across all translations; they follow the title until first publication and are preserved afterwards. `content_html` is sanitized at write time with the exact, binding allowlist in `internal/articles/content.go`: elements `p`, `br`, `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, and `blockquote`; only `a[href]` is allowed, with protocols `http`, `https`, and `mailto`. No other elements or attributes are permitted, especially no `img`, `style`, `id`, or `class`. The API allowlist and the Persefona admin TipTap extension configuration are one contract, not separate decisions. Any editor extension enabled later must match this list exactly and both sides must be updated and reviewed together, or the API may silently strip formatting the editor allows. All migration commands target only the local development database. `/health` must be usable without authentication.
+Migrations: `000001` staff, `000002` audit_logs, `000003` articles + article_translations, `000004` articles cover image key, `000005` staff session version, `000006` courses. Add new tables only within an approved task. Article slugs are globally unique across all translations; they follow the title until first publication and are preserved afterwards. `content_html` is sanitized at write time with the exact, binding allowlist in `internal/articles/content.go`: elements `p`, `br`, `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, and `blockquote`; only `a[href]` is allowed, with protocols `http`, `https`, and `mailto`. No other elements or attributes are permitted, especially no `img`, `style`, `id`, or `class`. The API allowlist and the Persefona admin TipTap extension configuration are one contract, not separate decisions. Any editor extension enabled later must match this list exactly and both sides must be updated and reviewed together, or the API may silently strip formatting the editor allows. All migration commands target only the local development database. `/health` must be usable without authentication.
 
 ## Git and external systems
 
-Work on local `main`. Do not create branches, configure remotes, access GitHub/Railway, or push. Stage reviewed changes and show the staged diff; commit only after explicit user approval. Keep generated secrets and `.env` out of Git.
+Git workflow, Docker rules and the final report: see `docs/_navrh/00-pracovni-postup.md`. Do not configure remotes or access GitHub/Railway. Keep generated secrets and `.env` out of Git.

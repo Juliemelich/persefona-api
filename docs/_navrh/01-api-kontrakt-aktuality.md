@@ -1,5 +1,7 @@
 # Návrh API kontraktu — Aktuality
 
+> Historický návrh. Aktuální stav: 04-stav-projektu.md, postup: 00-pracovni-postup.md.
+
 Stav: návrh zapracovává uživatelkou zodpovězené otázky; repozitáře/kód zatím nevznikají. První etapa edituje pouze Aktuality. Datový model podporuje jazykové překlady, v první etapě se ukládá pouze čeština. Automatický překlad je budoucí etapa.
 
 ## Závazné vstupy a kompatibilita

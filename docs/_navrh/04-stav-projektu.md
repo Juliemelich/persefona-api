@@ -1,26 +1,38 @@
 # Persefona — stav projektu
 
-Aktualizováno: 2026-12-07
+Aktualizováno: 2026-12-18
+
+Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](00-pracovni-postup.md).
 
 ## Repozitáře
 
-- `persefona-api`: čistý lokální `main` na `1e96596`, 11 commitů před lokální referencí `origin/main` (`ad90805`). Poslední změna přidává volitelné adresování Railway Bucketu přes subdoménu a explicitní region podpisu; překlep ve stylu adresování zastaví start API.
-- `persefona-admin`: čistý lokální `main` na `c3de891`, 13 commitů před lokální referencí `origin/main` (`087af8e`). Poslední změna přidává produkční Dockerfile a nginx pro statický admin.
-- `persefona-webapp`: čistý pracovní strom na `main`, bez rozdílu vůči lokální referenci `origin/main`. Zdrojový kód jsme neměnily.
-- Stav vzdálených repozitářů ani Railway nebyl ověřován. Porovnání je pouze proti lokálním referencím; push ani nasazení neproběhly v rámci této práce.
+Stav k 2026-12-18 po `git fetch origin`: ve všech třech repech je lokální `main` shodný s `origin/main` (`0 0`) a pracovní strom je čistý.
+
+- `persefona-api`: `main` na `b3e64c0`. Kromě Aktualit obsahuje schéma kurzů (`c6d174c`), veřejné endpointy kurzů (`045a384`) a záznam odložené zpětné vazby a kontroly PDF (`b3e64c0`).
+- `persefona-webapp`: `main` na `4f5d0dc`.
+- `persefona-admin`: `main` na `937777d`. Poslední změny přidávají nastavení vlastního profilu a zastavují opakované pokusy o obnovu zamítnuté session.
+- Rozpracované a neschválené: větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, jeden commit `04c6981` nad `main`, admin endpointy kurzů). Nesahá se na ni, nemerguje se a nic z ní se nepřebírá, dokud ji uživatelka neschválí.
+- Úkol `chore/claude-workflow` (větev ve všech třech repech) sjednocuje pracovní pravidla; push a merge dělá uživatelka v pořadí API → web → admin.
+- Stav Railway nebyl ověřován.
+
+## Kurzy
+
+- API na `main`: tabulka kurzů (migrace `000006`) a veřejné endpointy `GET /v1/courses` a `GET /v1/courses/{slug}`; vracejí jen publikované, nesmazané kurzy v pořadí určeném v administraci.
+- Admin endpointy kurzů ani správa kurzů v adminu na `main` nejsou (rozpracováno ve `wip/admin-courses`, viz výše).
+- Zpětné vazby ke kurzům jsou odložené, viz [otevřené otázky](03-otevrene-otazky.md).
 
 ## Aktuality — funkční lokálně
 
 - Admin: seznam konceptů a publikovaných článků, zakládání, editace, formátovaný text v TipTapu, publikace, stažení z webu a soft delete. Vpravo v seznamu jsou tři kompaktní ikony v jedné řadě: Upravit, Publikovat nebo Stáhnout z webu a Smazat. Stažení i smazání vyžadují potvrzení.
 - API: chráněné administrační endpointy, veřejný seznam `GET /v1/articles` a detail `GET /v1/articles/{slug}`; veřejně se vracejí jen publikované, nesmazané české články. Mutace článků a jejich auditní události jsou v jedné DB transakci. Detail/list používají různé varianty obrázku.
 - HTML kontrakt: `p`, `br`, `strong`, `em`, `h2`, `h3`, `ul`, `ol`, `li`, `blockquote`, `a[href]` s protokoly `http`, `https`, `mailto`. Editor i API sanitizer musí zůstat sladěné; žádné `img`, `style`, `id` ani `class`.
-- Titulní obrázky: JPEG, PNG a WebP do 10 MiB a 8000 × 8000 px; u JPEG se před ořezem aplikuje EXIF orientace. API znovu zakóduje dva JPEGy bez původních metadat včetně EXIF/GPS: 800 × 500 a 1600 × 1000 px. Pro publikovaný článek s obrázkem je povinný český alternativní text. Privátní S3 bucket se nevystavuje; obrázky vydává `GET /images/*` na API. README API zatím uvádí starší informaci o EXIF orientaci; skutečné chování je v `internal/images/process.go` a commitu `8f41d61`.
+- Titulní obrázky: JPEG, PNG a WebP do 10 MiB a 8000 × 8000 px; u JPEG se před ořezem aplikuje EXIF orientace. API znovu zakóduje dva JPEGy bez původních metadat včetně EXIF/GPS: 800 × 500 a 1600 × 1000 px. Pro publikovaný článek s obrázkem je povinný český alternativní text. Privátní S3 bucket se nevystavuje; obrázky vydává `GET /images/*` na API. EXIF orientaci aplikuje `internal/images/process.go` (commit `8f41d61`).
 - Uživatelka ručně ověřila celý lokální řetězec od nahrání fotky z telefonu po zobrazení na veřejném webu. Při této kontrole navíc prošly `npm run lint`, `npm run check`, 205 testů Vitest a 1 test Playwright včetně buildu; test seznamu v Chromium měří skutečné rozměry a mezery ikon. Produkční prostředí nebylo ověřováno.
 
 ## Lokální spuštění a přihlášení
 
 - API `localhost:3001`, admin `localhost:5174`, web obvykle `localhost:5173`, PostgreSQL `localhost:5434`, Valkey `localhost:6380`, Garage `localhost:9001`. Admin a web lokálně používají `PUBLIC_API_BASE_URL=http://localhost:3001`; lokální CORS pro admin je `http://localhost:5174`.
-- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin` a `make seed-articles`, potom `make dev`. Migrace `000001`–`000005` zahrnují staff, audit, články/překlady, interní klíč obrázku a verzi relace účtu. Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
+- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin` a `make seed-articles`, potom `make dev`. Migrace `000001`–`000006` zahrnují staff, audit, články/překlady, interní klíč obrázku, verzi relace účtu a kurzy. Go příkazy běží přes `make` na toolchainu z `go.mod`. Devcare MinIO (porty 9000–9001) koliduje s Garage a musí být zastavený. Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
 - Access (`__Host-persefona_access`, `Path=/`) i refresh cookie (`__Secure-persefona_refresh`, `Path=/v1/auth`) jsou vydané API bez `Domain`, s `Secure`, `HttpOnly`, `SameSite=Lax`. Admin volá API s `credentials: 'include'`, mutace přidávají `X-Requested-With`. Špatné heslo a neexistující účet vracejí stejné `401`; Valkey blokuje dvojici normalizovaný e-mail + IP po pěti chybách v 15 minutách na 15 minut.
 - Při `401` klient sdílí jeden probíhající refresh, zopakuje původní požadavek nejvýš jednou a při neúspěchu přesměruje na `/login`. Testy pokrývají i opakovaný multipart upload. Bez ukládání tokenů nebo rozepsaného článku do webového úložiště.
 
