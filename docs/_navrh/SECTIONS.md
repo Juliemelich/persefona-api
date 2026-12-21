@@ -61,7 +61,7 @@ Cesty k souborům webu jsou relativní k `persefona-webapp/src/`, cesty k API k 
 | `about.meta` | stránka | titulek, popis (s `FOUNDED_YEAR`) | krátký text | kód + const | rok založení v heru, textu a kartě archivu | běžná | žádné | S | Fáze 2 |
 | `about.hero` | stránka | horní řádek, H1 s kurzívou, perex s `FOUNDED_YEAR`, řádek s linkou pomoci | krátký text, odkaz | kód + const | linka pomoci jako výše | bezpečnostní | střední: fotka pod herem je vytažená záporným okrajem přes jeho spodní hranu; delší text jen posune vše dolů | S | Ne (kód) |
 | `about.photo` | stránka | slot na fotku poradny (dnes čárkovaný rámeček „dodá klient“) | obrázek + alt | kód (TODO) | podobný slot na `/vzdelavani` | jazyková (alt podle skutečného záběru); soukromí (žádné rozpoznatelné osoby) | střední: pevná výška 240/340/440 px, doporučený formát 1320×880; jiný poměr stran se musí ořezat (`object-cover`) | S (obrázek stránky, vzor aboutpage) | Ano – fáze 1 |
-| `about.text` | stránka | 4 odstavce o organizaci ve dvou sloupcích; poslední obsahuje **viditelné** „TODO: doplnit registrující úřad“ a „TODO: ověřit akreditaci“ a odkaz na výroční zprávy | formátovaný text (odstavce, tučné, odkaz) | kód | obsah služeb opakuje `/jak-pomahame` | **právní** (registrace sociální služby, akreditace) | nízké: `md:columns-2`, odstavce se nedělí (`break-inside-avoid`); velmi dlouhý odstavec udělá nevyvážené sloupce | S | Ano – fáze 1 |
+| `about.text` | stránka | 4 odstavce o organizaci ve dvou sloupcích; poslední říká „Jsme zapsaný spolek.“ a odkazuje na výroční zprávy; registrující úřad a akreditace jsou jen jako `TODO` v kódu, na stránce se nezobrazují (úkol 2, viz `04-stav-projektu.md`) | formátovaný text (odstavce, tučné, odkaz) | kód | obsah služeb opakuje `/jak-pomahame` | **právní** (registrace sociální služby, akreditace) | nízké: `md:columns-2`, odstavce se nedělí (`break-inside-avoid`); velmi dlouhý odstavec udělá nevyvážené sloupce | S | Ano – fáze 1 |
 | `about.stats` | stránka (`STATISTICS`) + `lib/components/Stat.svelte` | nadpis „Data za rok 2020“, 4 čísla s popisky | krátký text + seznam položek (`value`, `label`) | kód | ne | **právní/věcná** (čísla musí odpovídat výroční zprávě a roku v nadpisu) | střední: hodnota `text-5xl` ve 4 sloupcích od `lg`; dlouhá hodnota (např. „12 345 678“) přeteče sloupec. Rok v nadpisu je samostatný text, musí se měnit spolu s čísly | S (čísla jako opakovatelná pole stránky) | Ano – fáze 1 |
 | `about.annual_reports` | stránka + `lib/components/AnnualReportCard.svelte` | „Výroční zprávy“, popis, vodorovný seznam karet (rok, velikost PDF, „Stáhnout“) a karta „Starší · Celý archiv od 2007“ | seznam položek s poli (viz kap. 4.3) | PREDBEZNE `GET /v1/annual-reports` | archivní stránka `/vyrocni-zpravy` (prázdná); odkaz v patičce | **právní** (oficiální dokumenty); otevřená otázka kontroly PDF v `03` | nízké: karty mají pevnou šířku 236 px a vodorovný posun; rok je hlavní text, `title` jen pro čtečky | K | Ano – fáze 1 |
 | `about.supporters` | stránka + `lib/components/SupportYears.svelte` + `lib/components/ProjectSupportCard.svelte` | „Podporují nás“, záložky po letech (`?rok=`), u roku úvod a karty projektů (poskytovatel, název, perex, období, logo), pod tím výzva „Chci podpořit“ | seznam položek s poli (viz kap. 4.4) | PREDBEZNE `GET /v1/projects/by-year` | `/projekty` (prázdná); výzva k podpoře v `home.support_banner` | **právní** (publicita grantů: jméno poskytovatele v altu loga je povinné u EU projektů) | střední: logo v boxu 190×96 px `object-contain` (široké logo bude drobné); hodně let = vodorovný posun čipů (řešeno). Text výzvy pod záložkami je kód | K (projekty) + S (výzva) | Ano – fáze 1 (projekty a roky; text výzvy: Fáze 2) |
@@ -98,7 +98,7 @@ Cesty k souborům webu jsou relativní k `persefona-webapp/src/`, cesty k API k 
 | `edu.custom_course` | stránka | „Potřebujete něco jiného?“, text, „Kurz na míru“ → `/kontakty` | krátký text, odkaz | kód | ne | běžná | nízké | S | Fáze 2 |
 | `edu.how_it_works` | stránka (`HOW_IT_WORKS`) | „Jak kurzy probíhají“, 4 sloupce (titulek, text), pod tím 3 neodkazované názvy dokumentů | seznam položek s poli (`title`, `text`); odkazy na dokumenty (TODO) | kód | ne | **právní** (podmínky účasti, storno, osvědčení) | nízké: 4 sloupce od `lg`. Dokumenty nemají cíl, budou potřebovat PDF (upload) nebo stránku | S (opakovatelná pole) + soubory | Fáze 2 (vč. PDF) |
 | `edu.feedbacks` | stránka + `lib/components/FeedbackCard.svelte` | „Co říkají účastníci“, 3 citace (citace, profese, kurz) | seznam položek s poli (kap. 4.2) | PREDBEZNE `GET /v1/courses/feedbacks` | ne | **právní** (souhlasy, identifikovatelnost; odloženo v `03`) | nízké: 3 sloupce, dlouhá citace kartu prodlouží | K (odloženo) | Fáze 2 |
-| `edu.order_cta` | stránka | „Chcete kurz pro svůj tým? *Napište nebo zavolejte.*“, „Každý pracovní den 9–17 h.“, e-mail a telefon `EDUCATION_CONTACT` | krátký text, odkaz | kód + const | doba „9–17 h“ je **natvrdo**, nezávisle na `HELPLINE.hours` | bezpečnostní (nesmí se plést s linkou pomoci); `EDUCATION_CONTACT.email` je neověřený (TODO) | nízké: e-mail na tlačítku je dlouhý, na 320 px těsně | S | Ne (kód) |
+| `edu.order_cta` | stránka | „Chcete kurz pro svůj tým? *Napište nebo zavolejte.*“, „Rádi probereme, co váš tým potřebuje. Ozvat se můžete …“ s dobou z `EDUCATION_CONTACT.hours`, e-mail a telefon `EDUCATION_CONTACT` | krátký text, odkaz | kód + const | doba je v `EDUCATION_CONTACT.hours`, záměrně oddělená od `HELPLINE.hours` (úkol 2, viz `04-stav-projektu.md`) | bezpečnostní (nesmí se plést s linkou pomoci); `EDUCATION_CONTACT.email` i `hours` jsou neověřené (TODO) | nízké: e-mail na tlačítku je dlouhý, na 320 px těsně | S | Ne (kód) |
 | `edu.course_modal` | `lib/components/CourseDetailModal.svelte` + `CourseDetailBody.svelte` | detail kurzu jako dialog nad mřížkou (od 640 px) | — (data kurzu) | API | = `course.*` níže | **bezpečnostní** (Escape bez `stopPropagation`, trojí Escape) | jako `course.*` | K | Ano – fáze 1 |
 
 ### 1.7 Detail kurzu `/vzdelavani/[course_slug]` (`routes/vzdelavani/[course_slug]/`)
@@ -175,13 +175,13 @@ Odkaz „Přejít na hlavní obsah“, pak `CrisisBar` (jen na světlých strán
 | `SITE_NAME`, `SITE_DESCRIPTION` | název, popis webu | titulky všech stránek, meta úvodu |
 | `FOUNDED_YEAR` | 2007 | `/kdo-jsme` (meta, hero, text, karta archivu) |
 | `CONTACT` | organizace, ulice, PSČ, město, IČ, datová schránka | patička |
-| `HELPLINE` | 2 telefony, 2 e-maily, `hours` „po–pá 9:00–17:00“ | CrisisBar, hero úvodu, hery tmavých stránek, výzvy, patička (první telefon skoro všude, druhý a e-maily jen v patičce) |
+| `HELPLINE` | 2 telefony, 2 e-maily, `hours` „po–pá 9:00–17:00“ | CrisisBar, hero úvodu, hery tmavých stránek, výzvy, patička, chybová stránka (úkol 2, viz `04-stav-projektu.md`) (první telefon skoro všude, druhý a e-maily jen v patičce) |
 | `OPENING_HOURS` | strojová podoba doby (dny, od, do) | jen `lib/helpline-status.ts`, který web dnes nevykresluje (zmínka jen v komentáři `app.css`); TODO v kódu: editovat spolu s `HELPLINE.hours` |
-| `EDUCATION_CONTACT` | e-mail (TODO: neověřený), telefon (stejný jako 2. telefon linky) | `/vzdelavani` (výzva), detail kurzu |
+| `EDUCATION_CONTACT` | e-mail (TODO: neověřený), telefon (stejný jako 2. telefon linky), `hours` doba pro objednávky kurzů (TODO: neověřená) (úkol 2, viz `04-stav-projektu.md`) | `/vzdelavani` (výzva), detail kurzu (jen e-mail) |
 | `AGGRESSION_SUPPORT` | telefon, e-mail (e-mail se nikde nevykresluje) | hero úvodu, `/jak-pomahame` |
 | `MAIN_NAVIGATION`, `FOOTER_NAVIGATION` | navigace | Navbar, patička |
 
-Mimo konstanty je telefon natvrdo v `routes/+error.svelte` („737 834 345“) a doba „9–17 h“ na `/vzdelavani` (viz Mimo zadání v reportu úkolu).
+Kontakty natvrdo mimo konstanty už nejsou: `routes/+error.svelte` bere telefon z `HELPLINE.phones[0]`, doba na `/vzdelavani` je v `EDUCATION_CONTACT.hours` (úkol 2, viz `04-stav-projektu.md`).
 
 **Citlivost:** **bezpečnostní**. Kdyby kontakty šly z API, výpadek API nesmí nechat web bez čísla. Návrh: S („Kontakty organizace“, jeden singleton) jen s povinným fallbackem na konstanty a s validací formátu telefonu; jinak ponechat v kódu (doporučení v kap. 8).
 
@@ -189,7 +189,7 @@ Mimo konstanty je telefon natvrdo v `routes/+error.svelte` („737 834 345“) a
 
 ### 3.6 Ostatní
 
-- `routes/+error.svelte`: texty chyb 404/500, telefon natvrdo. Needitovat (stránka musí fungovat i bez API). **Editovatelné:** Ne (kód); telefon se bere z konstant (hotovo v úkolu 2, viz `04-stav-projektu.md`).
+- `routes/+error.svelte`: texty chyb 404/500, telefon z `HELPLINE`. Needitovat (stránka musí fungovat i bez API). **Editovatelné:** Ne (kód); telefon se bere z konstant (hotovo v úkolu 2, viz `04-stav-projektu.md`).
 - `lib/components/ContactBanner.svelte` a `lib/components/ProfessionalsBanner.svelte`: hotové, ale nikde nepoužité.
 - `routes/sitemap.xml/+server.ts`: seznam stránek odpovídá skutečným cestám (hotovo v úkolu 2, viz `04-stav-projektu.md`).
 
@@ -385,7 +385,7 @@ Původní návrh kategorií z analýzy. Platná rozhodnutí jsou ve sloupci Edit
 - Názvy kurzů v ukázkách obsahují „oběť(mi) domácího násilí“ (`placeholder-courses.ts`) a média „Proč oběť domácího násilí neodejde hned“. docs/02 připouští odborné termíny v textech pro odborníky, ale „oběť“ je ve sloupci „Nepoužívat“. U editovatelného obsahu to admin nijak nehlídá.
 - Nadpis prázdné stránky `/nasili-v-blizkem-vztahu` „Ubližuje mi člověk, se kterým žiju“ předpokládá společnou domácnost (kontrolní otázka 3 v docs/02); karta na úvodu říká „Ubližuje nebo ubližoval mi někdo blízký“.
 - docs/02 uvádí založení „od roku 2005“, `FOUNDED_YEAR` je 2007 (podle komentáře potvrzeno klientem).
-- Na `/kdo-jsme` jsou v UI vidět texty „TODO: doplnit registrující úřad“ a „TODO: ověřit akreditaci“, což `CLAUDE.md` webu zakazuje.
+- ~~Na `/kdo-jsme` jsou v UI vidět texty „TODO: doplnit registrující úřad“ a „TODO: ověřit akreditaci“.~~ Vyřešeno: na stránce se nezobrazují, zůstaly jako `TODO` v kódu (úkol 2, viz `04-stav-projektu.md`).
 - Hlášky API jsou anglicky; admin je dnes zobrazuje (otevřená otázka v `00`).
 
 **Responzivita**
@@ -412,7 +412,7 @@ Doporučuji **a)**. Mění se zřídka a chyba je bezpečnostní. Pokud se doba 
 - b) Začít jednou stránkou jako pilotem (např. **Kdo jsme**: text, fotka, statistiky, s TODO, která stejně čekají na klienta) a ostatní podle zkušenosti.
 - c) Texty hlavních stránek zatím needitovat, nejdřív kolekce.
 
-Doporučuji **b)** s Kdo jsme: odpovídá vzoru aboutpage (text + obrázek) a řeší viditelná TODO. Úvod nechat v kódu nejdéle kvůli kontrastu hera a docs/02.
+Doporučuji **b)** s Kdo jsme: odpovídá vzoru aboutpage (text + obrázek) a doplní údaje, které čekají na klienta (viditelná TODO už skryl úkol 2, viz `04-stav-projektu.md`). Úvod nechat v kódu nejdéle kvůli kontrastu hera a docs/02.
 
 **Rozhodnutí:** b) Kdo jsme (`about.text`, `about.stats`, `about.photo`).
 
