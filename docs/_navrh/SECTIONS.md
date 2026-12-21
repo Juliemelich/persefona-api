@@ -189,7 +189,7 @@ Mimo konstanty je telefon natvrdo v `routes/+error.svelte` („737 834 345“) a
 
 ### 3.6 Ostatní
 
-- `routes/+error.svelte`: texty chyb 404/500, telefon natvrdo. Needitovat (stránka musí fungovat i bez API). **Editovatelné:** Ne (kód); telefon převzít z konstant v úkolu 2.
+- `routes/+error.svelte`: texty chyb 404/500, telefon natvrdo. Needitovat (stránka musí fungovat i bez API). **Editovatelné:** Ne (kód); telefon se bere z konstant (hotovo v úkolu 2, viz `04-stav-projektu.md`).
 - `lib/components/ContactBanner.svelte` a `lib/components/ProfessionalsBanner.svelte`: hotové, ale nikde nepoužité.
 - `routes/sitemap.xml/+server.ts`: seznam stránek neodpovídá dnešním cestám (`/o-nas`, `/komu-pomahame` …).
 
@@ -478,7 +478,7 @@ Rozhodnutí klienta. Doporučuji zjistit, zda jsou názvy vázané na akreditaci
 
 Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle `00-pracovni-postup.md`.
 
-1. **Úkol 2: drobné opravy webu** (`persefona-webapp`):
+1. **Úkol 2: drobné opravy webu** (`persefona-webapp`), **hotovo**, viz `04-stav-projektu.md`:
    - viditelná TODO na `/kdo-jsme` (registrující úřad, akreditace) skrýt podle pravidel `CLAUDE.md` webu, dokud klientka nedodá údaje;
    - telefon v `routes/+error.svelte` a „9–17 h“ na `/vzdelavani` brát z konstant v `lib/const/site.ts`;
    - `routes/sitemap.xml/+server.ts` podle skutečných cest;
