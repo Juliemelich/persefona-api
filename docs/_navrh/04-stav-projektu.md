@@ -6,17 +6,21 @@ Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](
 
 ## Repozitáře
 
-Stav k 2026-12-21 po `git fetch origin` (na začátku úkolu 3): ve všech třech repech byl lokální `main` shodný s `origin/main` (`0 0`) a pracovní strom čistý.
+Stav k 2026-12-21 po `git fetch origin` (na začátku úkolu 4): ve všech třech repech byl lokální `main` shodný s `origin/main` (`0 0`) a pracovní strom čistý.
 
-- `persefona-api`: `main` na `672af5c` (sloučený `fix/webapp-cleanup`, úkol 2). Kromě Aktualit obsahuje schéma kurzů (`c6d174c`), veřejné endpointy kurzů (`045a384`) a záznam odložené zpětné vazby a kontroly PDF (`b3e64c0`).
+- `persefona-api`: `main` na `a78ac06` (sloučený `feat/admin-ui-foundation`, úkol 3, jen dokumentace). Kromě Aktualit obsahuje schéma kurzů (`c6d174c`), veřejné endpointy kurzů (`045a384`) a záznam odložené zpětné vazby a kontroly PDF (`b3e64c0`).
 - `persefona-webapp`: `main` na `d2bf8a9` (sloučený úkol 2).
-- `persefona-admin`: `main` na `20997b5`.
-- Větev `feat/admin-ui-foundation` (úkol 3, jen lokálně, čeká na push uživatelky) v `persefona-admin` a `persefona-api` (jen dokumentace), viz níže.
-- Rozpracovaná větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, jeden commit `04c6981` nad `b3e64c0`, admin endpointy kurzů). Rozhodnuto: převzít po revizi do nové větve z `main` (varianta 1), až po úpravě modelu kurzu podle Q4 (úkol 4). Do té doby se na ni nesahá. Rozbor je v [SECTIONS.md](SECTIONS.md), kap. 5.3.
+- `persefona-admin`: `main` na `73a2640` (sloučený úkol 3).
+- Větev `docs/phase-1-design` (úkol 4, jen lokálně, čeká na push uživatelky) v `persefona-api`, jen dokumentace, viz níže.
+- Rozpracovaná větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, jeden commit `04c6981` nad `b3e64c0`, admin endpointy kurzů). Rozhodnuto: převzít po revizi do nové větve z `main` (varianta 1). Přesný postup převzetí navrhuje [05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 2.9; do schválení návrhu se na větev nesahá. Rozbor je v [SECTIONS.md](SECTIONS.md), kap. 5.3.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
-## Úkol 3: základ vzhledu adminu (`feat/admin-ui-foundation`)
+## Úkol 4: návrh datového modelu a API pro fázi 1 (`docs/phase-1-design`)
+
+Návrh ke schválení v [05-navrh-faze-1.md](05-navrh-faze-1.md), nic není implementované. Obsah: kurzy (úprava modelu podle Q4 b) bez změny schématu, endpoint pro pořadí, převzetí `wip/admin-courses`), Kdo jsme (singleton `about_page`, migrace `000007`), výroční zprávy (PDF přes `/files/*`, migrace `000008`), projekty a roky podpory (poskytovatelé, projekty, roky s ručním přiřazením, migrace `000009`), chování webu při chybě API bez ukázkových dat, přenos obsahu, testy a rozdělení na úkoly 5–9. Otevřené otázky jsou v kap. 9 návrhu: U1–U12 rozhoduje uživatelka, K1–K7 klientka. Implementace začne po rozhodnutí.
+
+## Úkol 3: základ vzhledu adminu (`feat/admin-ui-foundation`, sloučeno do `main`)
 
 Hotovo v `persefona-admin`, každý bod samostatným commitem; podrobnosti a vědomé odchylky od vzorů jsou v [00-pracovni-postup.md](00-pracovni-postup.md), sekce „Plán sjednocení s vzory“.
 
