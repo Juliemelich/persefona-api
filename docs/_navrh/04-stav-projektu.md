@@ -24,7 +24,7 @@ Hotovo v `persefona-admin`, každý bod samostatným commitem; podrobnosti a vě
 - Stažení a smazání článku (v seznamu i ve formuláři) a odstranění úvodního obrázku se potvrzují v `Dialog` místo `window.confirm`.
 - Potvrzení úspěchu (uloženo, vytvořeno, publikováno, staženo, smazáno, obrázek nahrán a odstraněn, e-mail a heslo změněny) jsou toasty. Nově se po smazání článku ve formuláři ukáže na seznamu „Článek byl smazán.“ Potvrzení po založení článku se už nepředává přes `page.state`, ale toastem.
 - Mobilní menu: zavřené už není v pořadí fokusu (dřív šly jeho odkazy mimo obrazovku vybrat tabulátorem), má tlačítko „Zavřít navigaci“ a vrací fokus na tlačítko menu.
-- Písmo Persefony self-hosted (`@fontsource-variable/inter` a `@fontsource-variable/source-serif-4` `^5.3.0`, v lockfile 5.3.2).
+- Písmo Persefony self-hosted (`@fontsource-variable/inter` a `@fontsource-variable/source-serif-4` `^5.3.0`, v lockfile 5.3.2). Licence ověřená v `node_modules` (`package.json`, `LICENSE`, `metadata.json`): obě písma SIL Open Font License 1.1 (`OFL-1.1`); Inter © 2016 The Inter Project Authors, u Source Serif 4 balíček uvádí atribuci „Google Inc.“.
 - Admin nezobrazuje anglické hlášky API: přihlášení ukazuje české texty u polí, nahrání obrázku jen známé důvody česky, formulář článku převádí všechny známé hlášky polí a neznámou nahradí obecným textem k poli.
 - Stránky přihlášení, úvod, seznam článků, nový a upravovaný článek a profil používají `PageHeader`, `Card` a `Skeleton`; chování se kromě bodů výše nezměnilo.
 - Kontroly: `npm run lint`, `npm run check` a 234 testů Vitest prošly. Snímky před a po (Playwright) jsou lokálně v `persefona-admin/.playwright-mcp/ukol3-pred/` a `ukol3-po/` (ignorováno gitem).

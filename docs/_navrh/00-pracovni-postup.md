@@ -124,6 +124,7 @@ Ponechává se, jak je: `app.css` v adminu místo `routes/layout.css`, chi v5, c
 - Měň jen to, co úkol vyžaduje. Žádné refaktory navíc ani přeformátování nesouvisejících souborů.
 - Čeho si všimneš mimo zadání, neopravuj a uveď v reportu v sekci Mimo zadání.
 - Nové závislosti (npm, Go) jen se schválením v rámci úkolu.
+- Písma, ikony a další grafické zdroje jen s bezplatnou licencí, která umožňuje komerční použití a vlastní hostování (např. SIL OFL, MIT, Apache 2.0). Licenci ověř při přidání (`package.json` a `LICENSE` balíčku) a uveď ji v reportu.
 - Chybějící obsah (texty, kontakty, čísla) nevymýšlej. Použij existující placeholder nebo `TODO` podle `CLAUDE.md` repa.
 
 ## Úkoly s nejasnostmi
