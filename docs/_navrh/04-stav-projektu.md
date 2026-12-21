@@ -8,12 +8,25 @@ Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](
 
 Stav k 2026-12-18 po `git fetch origin`: ve všech třech repech je lokální `main` shodný s `origin/main` (`0 0`) a pracovní strom je čistý.
 
-- `persefona-api`: `main` na `f9bf2b6` (sloučený `chore/claude-workflow`). Kromě Aktualit obsahuje schéma kurzů (`c6d174c`), veřejné endpointy kurzů (`045a384`) a záznam odložené zpětné vazby a kontroly PDF (`b3e64c0`).
+- `persefona-api`: `main` na `77291a7` (sloučený `docs/sections-analysis`). Kromě Aktualit obsahuje schéma kurzů (`c6d174c`), veřejné endpointy kurzů (`045a384`) a záznam odložené zpětné vazby a kontroly PDF (`b3e64c0`).
 - `persefona-webapp`: `main` na `a21daa6`.
 - `persefona-admin`: `main` na `20997b5`.
 - Rozpracovaná větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, jeden commit `04c6981` nad `b3e64c0`, admin endpointy kurzů). Rozhodnuto: převzít po revizi do nové větve z `main` (varianta 1), až po úpravě modelu kurzu podle Q4 (úkol 4). Do té doby se na ni nesahá. Rozbor je v [SECTIONS.md](SECTIONS.md), kap. 5.3.
-- Větev `docs/sections-analysis` v `persefona-api` (jen lokálně, čeká na push uživatelky): inventura sekcí webu [SECTIONS.md](SECTIONS.md), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
+- Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
+- Větev `fix/webapp-cleanup` (úkol 2, jen lokálně, čeká na push uživatelky) v `persefona-webapp` a `persefona-api` (jen dokumentace), viz níže.
 - Stav Railway nebyl ověřován.
+
+## Úkol 2: drobné opravy webu (`fix/webapp-cleanup`)
+
+Hotovo v `persefona-webapp`, každý bod samostatným commitem:
+
+- `/kdo-jsme`: neověřená věta o registrujícím úřadu a akreditaci se nezobrazuje, zůstala jako komentář `TODO` v kódu. Na stránce je „Jsme zapsaný spolek. Co jsme za jednotlivé roky udělali, najdete ve výročních zprávách.“ Údaje čekají na klientku ([otázka 7](03-otevrene-otazky.md)).
+- `+error.svelte`: telefon se bere z `HELPLINE.phones[0]` jako odkaz `tel:`.
+- `/vzdelavani`: doba pro objednávky kurzů je v `EDUCATION_CONTACT.hours`, oddělená od linky pomoci; neověřená ([otázka 8](03-otevrene-otazky.md)). Na detailu kurzu se nezobrazuje.
+- `sitemap.xml`: jen stránky s obsahem (`/`, `/kdo-jsme`, `/jak-pomahame`, `/vzdelavani`, `/aktuality`, seznam typovaný jako `Routes[]`) a detaily článků a kurzů z API (`limit=100`, každý seznam ve vlastním `try`). Při chybě API se detaily vynechají, ukázková data se do sitemap nedostanou nikdy. Stránky s „Obsah teprve vznikne“ se do sitemap přidají až s obsahem.
+- `aktuality/+page.server.ts`: odstraněn zastaralý komentář.
+
+**Upozornění pro větev `preview`:** `preview` má vlastní verzi `src/routes/sitemap.xml/+server.ts` (`PREVIEW ONLY`, `export const prerender = true`). Při sloučení `main` do `preview` v tom souboru vznikne konflikt: vzít verzi z `main` a doplnit do ní blok `PREVIEW ONLY` s `prerender = true`. Při statickém buildu API neběží, takže sitemap náhledu obsahuje jen statické stránky; build tím nespadne. Náhled indexaci stejně zakazuje (`robots.txt` s `Disallow: /`).
 
 ## Kurzy
 
