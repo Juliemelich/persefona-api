@@ -31,7 +31,7 @@ npm run dev                 # admin na 5174
 
 Web i admin mají v `.env` `PUBLIC_API_BASE_URL=http://localhost:3001`; API má v `.env` `CORS_ALLOWED_ORIGINS=http://localhost:5174`.
 
-**Kolize s Devcare:** MinIO projektu Devcare používá porty 9000–9001 a koliduje s Garage Persefony (9001). Před spuštěním zkontroluj `docker ps`. Když Devcare MinIO běží, zastav se a požádej uživatelku, ať ho zastaví; cizí kontejnery nezastavuj sám.
+**Port Garage 9001:** před spuštěním zkontroluj `docker ps`, že port 9001 na hostu nedrží jiný kontejner. MinIO projektu Devcare dnes (prosinec 2026) běží na portech 9000 a 9101 a s Garage nekoliduje. Když 9001 drží cizí kontejner, zastav se a požádej uživatelku, ať ho zastaví; cizí kontejnery nezastavuj sám.
 
 ### Go toolchain
 
@@ -73,16 +73,19 @@ Podle `m2safe-api/internal/aboutpage` a `m2safe-admin/src/routes/about`:
 
 ## Plán sjednocení s vzory
 
-Rozdíly zjištěné při srovnání se vzory (prosinec 2026). Teď se nic z toho neimplementuje.
+Rozdíly zjištěné při srovnání se vzory (prosinec 2026).
 
-**Úkol „základ vzhledu adminu“** (po analýze sekcí, před první editovanou sekcí):
+**Úkol „základ vzhledu adminu“: hotovo** (úkol 3, větev `feat/admin-ui-foundation`, prosinec 2026). V adminu jsou `Card`, `CardTitle`, `Skeleton`, `PageHeader`, `Dialog` s `ConfirmDialog`, `Sidebar` se `SidebarNavItem`, vlastní `Toaster` a písmo Persefony (`@fontsource-variable/inter` a `@fontsource-variable/source-serif-4`, `^5.3.0` jako web; Inter jako `--font-sans`, Source Serif 4 jen pro logo). Barvy jsou jen přes `--color-admin-*`. Všechna potvrzení (stažení a smazání článku, odstranění úvodního obrázku) jdou přes `Dialog`, žádné `window.confirm`.
 
-- `Card`, `CardTitle` a `Skeleton` z M2safe adminu, barvy jen přes `--color-admin-*`;
-- toasty: preferovaně `svelte-french-toast` kvůli shodě se vzory; při zavedení ověřit `aria-live`/`role="status"` a čtení čtečkou; když nevyhoví, malý vlastní Toaster. Chyby formulářů jsou vždy u polí;
-- `Dialog` na nativním `<dialog>` a převedení potvrzovacích dialogů na něj;
-- komponenty `Sidebar` a `SidebarNavItem` místo navigace přímo v `+layout.svelte`;
-- písmo Persefony v adminu (self-hosted fonty jako ve `persefona-webapp`);
-- otevřená otázka: v jakém jazyce jsou hlášky API (dnes anglicky, M2safe česky) a zda je admin zobrazuje přímo, nebo je mapuje na české texty.
+Vědomé odchylky od vzorů:
+
+- **Toasty: vlastní `Toaster` místo `svelte-french-toast`.** Vzory používají `svelte-french-toast@2.0.0-alpha.0` (alfa z února 2025 bez další verze; stabilní 1.2.0 je pro Svelte 4). Rozbor zdrojáků: kontejner má napevno `role="alert"` (každý toast se čte důrazně a přeruší čtečku) a uvnitř každé zprávy je další živá oblast `role="status"`, která vzniká až s textem, takže ji čtečky často nepřečtou; toast nemá tlačítko pro zavření a nejde ovládat klávesnicí, pauza je jen při najetí myší; úspěch zmizí po 2 s; barvy jsou napevno (`#fff`, `#363636`). Vlastní `Toaster` (`src/lib/toast.svelte.ts`, `Toaster.svelte`) má stejné volání `toast.success(text)` jako vzor, trvalou oblast `role="status"` přítomnou od načtení, tlačítko „Zavřít oznámení“, pauzu při najetí myší i při fokusu, zobrazení 6 s a tokeny `--color-admin-*`. Toasty jsou jen pro potvrzení úspěchu; průběh zůstává u tlačítek a chyby u polí.
+- **`Dialog`:** přístupný název (`aria-labelledby`) a popis, u potvrzení první fokus na „Zrušit“, Escape se během běžící akce blokuje přes událost `cancel` (ve vzoru se dialog zavře a stav zůstane „otevřený“), animace jen bez `prefers-reduced-motion`.
+- **`Sidebar`:** odhlášení přes `post_logout` s cookies, ne mazání `localStorage`; bez odkazu „Pomoc“ (kontakt na podporu nemáme); menu vysouvané zleva; zavřené mobilní menu je `inert`, otevřené dělá `inert` zbytek stránky, má tlačítko „Zavřít navigaci“ a po zavření vrací fokus na tlačítko menu. `SidebarNavItem` nastavuje `aria-current="page"`.
+- **`Skeleton`:** jen typy `text`, `input` a `card`, animace jen `motion-safe`, skrytý před čtečkami; načítání ohlašuje skrytý text s `role="status"`. **`CardTitle`** má prop `id` pro `aria-labelledby`.
+- Nepřebírá se `bits-ui` (`Tooltip.Provider`).
+
+**Jazyk hlášek API (uzavřeno, prosinec 2026):** API vrací hlášky anglicky a nemění se. Admin anglický text z API nikdy nezobrazí: známé hlášky převádí na češtinu (`API_MESSAGES` ve formuláři článku, převod u přihlášení a u nahrání obrázku), neznámá hláška dostane obecný český text k poli. Novou hlášku API je proto vhodné doplnit i do převodu v adminu.
 
 **S prvním úkolem s obrázkem stránky:** `UploadArea` podle vzoru (drop zóna, průběh), ale nad vlastním `api_upload` s cookies, bez `localStorage` a bez `p-queue`.
 
@@ -92,6 +95,7 @@ Rozdíly zjištěné při srovnání se vzory (prosinec 2026). Teď se nic z toh
 - API: sdílený helper pro chybové odpovědi místo kopií v každém balíčku (`renderInternalError` v `articles` i `courses`);
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
 - API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit;
+- admin: úvodní stránka `/` (sem vede přihlášení) má jen nadpis „Administrace“. Možnosti: přesměrovat na články, nebo jednoduchý přehled.
 
 Ponechává se, jak je: `app.css` v adminu místo `routes/layout.css`, chi v5, commitované OpenAPI v `docs/` bez swag runtime, cookies místo Bearer.
 
