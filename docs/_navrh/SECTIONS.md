@@ -191,7 +191,7 @@ Mimo konstanty je telefon natvrdo v `routes/+error.svelte` („737 834 345“) a
 
 - `routes/+error.svelte`: texty chyb 404/500, telefon natvrdo. Needitovat (stránka musí fungovat i bez API). **Editovatelné:** Ne (kód); telefon se bere z konstant (hotovo v úkolu 2, viz `04-stav-projektu.md`).
 - `lib/components/ContactBanner.svelte` a `lib/components/ProfessionalsBanner.svelte`: hotové, ale nikde nepoužité.
-- `routes/sitemap.xml/+server.ts`: seznam stránek neodpovídá dnešním cestám (`/o-nas`, `/komu-pomahame` …).
+- `routes/sitemap.xml/+server.ts`: seznam stránek odpovídá skutečným cestám (hotovo v úkolu 2, viz `04-stav-projektu.md`).
 
 ---
 
