@@ -483,7 +483,7 @@ Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle
    - telefon v `routes/+error.svelte` a „9–17 h“ na `/vzdelavani` brát z konstant v `lib/const/site.ts`;
    - `routes/sitemap.xml/+server.ts` podle skutečných cest;
    - zastaralý komentář v `routes/aktuality/+page.server.ts`.
-2. **Úkol 3: základ vzhledu adminu** podle plánu v `00-pracovni-postup.md`.
+2. **Úkol 3: základ vzhledu adminu** podle plánu v `00-pracovni-postup.md`, **hotovo** (větev `feat/admin-ui-foundation`), viz `04-stav-projektu.md`.
 3. **Úkol 4: návrh datového modelu a API pro fázi 1**: kurzy (úprava modelu podle Q4 b), převzetí `wip/admin-courses` podle kap. 5.3), Kdo jsme (singleton: text, statistiky, fotka), výroční zprávy (PDF), projekty a roky podpory (víceleté projekty podle Q5). Výstup je návrh ke schválení, ne implementace.
 4. **Implementace fáze 1** v pořadí: kurzy → Kdo jsme → výroční zprávy → projekty.
 
