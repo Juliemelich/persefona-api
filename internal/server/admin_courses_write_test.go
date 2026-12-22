@@ -177,7 +177,7 @@ func TestAdminCourseCreateValidatesFields(t *testing.T) {
 	cases := map[string]struct{ body, fields string }{
 		"missing title":       {`{}`, "title"},
 		"blank title":         {`{"title":"   "}`, "title"},
-		"long title":          {`{"title":"` + strings.Repeat("á", 301) + `"}`, "title"},
+		"long title":          {`{"title":"` + strings.Repeat("á", 121) + `"}`, "title"},
 		"long field":          {`{"title":"A","field":"` + strings.Repeat("á", 61) + `"}`, "field"},
 		"long hours":          {`{"title":"A","hours":"` + strings.Repeat("á", 61) + `"}`, "hours"},
 		"long lead":           {`{"title":"A","lead":"` + strings.Repeat("á", 301) + `"}`, "lead"},

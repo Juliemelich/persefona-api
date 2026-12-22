@@ -504,6 +504,7 @@
                     },
                     "title": {
                         "example": "Právo v praxi",
+                        "maxLength": 120,
                         "type": "string"
                     }
                 },

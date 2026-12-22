@@ -12,11 +12,13 @@ import (
 )
 
 // Write limits in Unicode characters. They bound every stored value; the
-// request body itself is capped separately. lead, hours, field, meta and
-// program[].no follow the website layout: a one-sentence card text, short
-// tags and a block number that does not wrap.
+// request body itself is capped separately. title, lead, hours, field, meta
+// and program[].no follow the website layout: a title short enough that the
+// helpline under it in the detail header stays visible without scrolling on a
+// 320 px phone, a one-sentence card text, short tags and a block number that
+// does not wrap.
 const (
-	maxTitleLength        = 300
+	maxTitleLength        = 120
 	maxFieldLength        = 60
 	maxHoursLength        = 60
 	maxLeadLength         = 300

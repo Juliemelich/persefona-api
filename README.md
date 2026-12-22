@@ -413,7 +413,7 @@ Request body: `{"field","title","lead","hours","meta","detail_lead","for_whom","
   stored as `[]`. `hours` and `program[].no` stay display strings (`"01"`); a
   numeric `no` is an invalid body.
 - `title` is required. Limits (characters) follow the website layout:
-  `title` 300, `field` and `hours` 60, `lead` 300, `lektor` 2000,
+  `title` 120, `field` and `hours` 60, `lead` 300, `lektor` 2000,
   `detail_lead` 10000; `meta` at most 6 non-blank items of 60; `for_whom` and
   `outcome` at most 50 non-blank items of 1000; `program` at most 50 blocks
   with required `no` (4) and `title` (300) and optional `text` (5000).

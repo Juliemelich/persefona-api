@@ -57,7 +57,7 @@ type AdminCourse struct {
 // PUT /v1/admin/courses/order.
 type CourseRequest struct {
 	Field      string               `json:"field" example:"Právo"`
-	Title      string               `json:"title" example:"Právo v praxi"`
+	Title      string               `json:"title" maxLength:"120" example:"Právo v praxi"`
 	Lead       string               `json:"lead" example:"Jedna věta do karty."`
 	Hours      string               `json:"hours" example:"Jednodenní · 8 vyučovacích hodin"`
 	Meta       []string             `json:"meta" example:"Akreditace MPSV,Optimálně 15 účastníků"`
