@@ -181,6 +181,17 @@ func repeatsEarlier(earlier []string, item string) bool {
 	return false
 }
 
+// CheckSeedContent validates content exactly as a staff create and the
+// publish check would. It is for the local development seed, which stores
+// courses without the HTTP API.
+func CheckSeedContent(in Input) error {
+	c, err := prepareContent(in)
+	if err != nil {
+		return err
+	}
+	return validateForPublish(c.asCourse())
+}
+
 // validateForPublish requires the texts every public card and detail shows
 // and at least one program block, so the detail never has an empty "Obsah
 // kurzu" section. meta, for_whom and outcome may stay empty. It applies when
