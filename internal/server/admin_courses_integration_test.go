@@ -69,7 +69,7 @@ func TestAdminCoursesLifecycleAgainstPostgres(t *testing.T) {
 	title := func(name string) string { return "IT " + name + " " + run }
 	slugOf := func(name string) string { return "it-" + strings.ToLower(name) + "-" + run }
 	courseBody := func(name string, position int) string {
-		return fmt.Sprintf(`{"field":"PRÁVO","title":%q,"lead":"Lead","hours":"8 vyučovacích hodin","meta":["b","a"],`+
+		return fmt.Sprintf(`{"field":"Právo","title":%q,"lead":"Lead","hours":"8 vyučovacích hodin","meta":["b","a"],`+
 			`"detail_lead":"Anotace","for_whom":["z","y"],"outcome":[],`+
 			`"program":[{"no":"01","title":"Úvod","text":"A"},{"no":"02","title":"Závěr","text":"B"}],"lektor":"Lektorka","position":%d}`,
 			title(name), position)
@@ -291,7 +291,7 @@ func TestAdminCoursesLifecycleAgainstPostgres(t *testing.T) {
 		if actorType != "staff" || actorID != staffID || subjectType != "course" || strconv.Itoa(subjectID) != a.ID || strconv.Itoa(entityID) != a.ID {
 			t.Errorf("unexpected audit row %s %s %d %s %d", action, actorType, actorID, subjectType, subjectID)
 		}
-		for _, forbidden := range []string{run, "Lead", "Anotace", "Lektorka", "Úvod", "PRÁVO"} {
+		for _, forbidden := range []string{run, "Lead", "Anotace", "Lektorka", "Úvod", "Právo"} {
 			if strings.Contains(metadata, forbidden) {
 				t.Errorf("audit metadata of %s contains course content %q: %s", action, forbidden, metadata)
 			}

@@ -24,7 +24,7 @@ var (
 )
 
 const fullCourseBody = `{
-	"field": " PRÁVO ",
+	"field": " Právo ",
 	"title": "Právo v praxi",
 	"lead": "Lead",
 	"hours": "8 vyučovacích hodin",
@@ -89,7 +89,7 @@ func TestAdminCourseCreateDraft(t *testing.T) {
 	h.db.ExpectQuery(takenCourseSlugsSQL).WithArgs("pravo-v-praxi", "pravo-v-praxi-%", 0).
 		WillReturnRows(sqlmock.NewRows([]string{"slug"}).AddRow("pravo-v-praxi"))
 	h.db.ExpectQuery(insertCourseSQL).
-		WithArgs(1, "pravo-v-praxi-2", "PRÁVO", "Právo v praxi", "Lead", "8 vyučovacích hodin", metaArg, "Anotace",
+		WithArgs(1, "pravo-v-praxi-2", "Právo", "Právo v praxi", "Lead", "8 vyučovacích hodin", metaArg, "Anotace",
 			forWhomArg, outcomeArg, programArg, "Lektorka", 0).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(7))
 	md := expectCourseAudit(h, "course_created", 7)
@@ -193,6 +193,7 @@ func TestAdminCourseCreateValidatesFields(t *testing.T) {
 		"position over INT":   {`{"title":"A","position":2147483648}`, "position"},
 		"several fields":      {`{"title":"","meta":[""],"position":-5}`, "title,meta[0],position"},
 		"null items rejected": {`{"title":"A","for_whom":[null]}`, "for_whom[0]"},
+		"all caps field":      {`{"title":"A","field":"PSYCHOLOGIE · PRÁCE S AGRESÍ"}`, "field"},
 		"duplicate meta":      {`{"title":"A","meta":["Akreditace MPSV","x"," akreditace  mpsv "]}`, "meta[2]"},
 		"duplicate for_whom":  {`{"title":"A","for_whom":["Policisté","POLICISTÉ","Policisté"]}`, "for_whom[1],for_whom[2]"},
 		"duplicate outcome":   {`{"title":"A","outcome":["Víte, kam předat","víte,  kam předat"]}`, "outcome[1]"},
@@ -292,7 +293,7 @@ func TestAdminCourseUpdateDraftRegeneratesSlug(t *testing.T) {
 	h.db.ExpectQuery(takenCourseSlugsSQL).WithArgs("novy-nazev", "novy-nazev-%", 7).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
 	// Omitted position keeps the current value (3).
 	h.db.ExpectExec(updateCourseSQL).
-		WithArgs(7, "novy-nazev", "PRÁVO", "Nový název", "Jiný lead", "8 vyučovacích hodin", sqlmock.AnyArg(), "Anotace",
+		WithArgs(7, "novy-nazev", "Právo", "Nový název", "Jiný lead", "8 vyučovacích hodin", sqlmock.AnyArg(), "Anotace",
 			sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "Lektorka", 3).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	md := expectCourseAudit(h, "course_updated", 7)
@@ -322,7 +323,7 @@ func TestAdminCourseUpdateKeepsSlugAfterFirstPublication(t *testing.T) {
 	h.db.ExpectBegin()
 	h.db.ExpectQuery(lockCourseSQL).WithArgs(7).WillReturnRows(courseRows(current))
 	h.db.ExpectExec(updateCourseSQL).
-		WithArgs(7, "pravo-v-praxi", "PRÁVO", "Nový název", "Lead", "8 vyučovacích hodin", sqlmock.AnyArg(), "Anotace",
+		WithArgs(7, "pravo-v-praxi", "Právo", "Nový název", "Lead", "8 vyučovacích hodin", sqlmock.AnyArg(), "Anotace",
 			sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "Lektorka", positionArg).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	md := expectCourseAudit(h, "course_updated", 7)
@@ -349,7 +350,7 @@ func TestAdminCourseUpdateUnchangedTitleKeepsSlug(t *testing.T) {
 	session := adminSession(t, h)
 	h.db.ExpectBegin()
 	h.db.ExpectQuery(lockCourseSQL).WithArgs(7).WillReturnRows(courseRows(sampleCourse()))
-	h.db.ExpectExec(updateCourseSQL).WithArgs(7, "pravo-v-praxi", "PRÁVO", "Právo v praxi", "Lead", "8 vyučovacích hodin",
+	h.db.ExpectExec(updateCourseSQL).WithArgs(7, "pravo-v-praxi", "Právo", "Právo v praxi", "Lead", "8 vyučovacích hodin",
 		sqlmock.AnyArg(), "Anotace", sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "Lektorka", 3).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	md := expectCourseAudit(h, "course_updated", 7)

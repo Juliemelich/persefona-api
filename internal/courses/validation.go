@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/Juliemelich/persefona-api/internal/domain"
@@ -89,6 +90,9 @@ func prepareContent(in Input) (courseContent, error) {
 	}
 
 	tooLong("field", c.Field, maxFieldLength)
+	if isAllCaps(c.Field) {
+		add("field", "Write the field in normal case; the website capitalises it.")
+	}
 	if c.Title == "" {
 		add("title", "Title is required.")
 	}
@@ -133,6 +137,23 @@ func prepareContent(in Input) (courseContent, error) {
 		return courseContent{}, &ValidationError{Errors: errs}
 	}
 	return c, nil
+}
+
+// minAllCapsLetters is the letter count from which an all-uppercase field is
+// rejected; shorter abbreviations ("PR") pass.
+const minAllCapsLetters = 4
+
+// isAllCaps reports whether v has at least minAllCapsLetters letters and all
+// of them are uppercase. The website capitalises the field itself, so stored
+// values stay in normal case.
+func isAllCaps(v string) bool {
+	letters := 0
+	for _, r := range v {
+		if unicode.IsLetter(r) {
+			letters++
+		}
+	}
+	return letters >= minAllCapsLetters && strings.ToUpper(v) == v && strings.ToLower(v) != v
 }
 
 // duplicateItemMessage marks the second and later occurrence of an item the

@@ -62,3 +62,31 @@ func TestPrepareContentBlankItemsAreNotDuplicates(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestIsAllCaps(t *testing.T) {
+	cases := map[string]bool{
+		"":                             false,
+		"PR":                           false,
+		"PRA":                          false,
+		"PR · HR":                      true, // four letters: no longer an abbreviation
+		"PRÁVO":                        true,
+		"PSYCHOLOGIE · PRÁCE S AGRESÍ": true,
+		"Psychologie · práce s agresí": false,
+		"Právo":                        false,
+		"Práce s PR":                   false,
+		"1234 · 56":                    false,
+	}
+	for v, want := range cases {
+		if got := isAllCaps(v); got != want {
+			t.Errorf("isAllCaps(%q) = %v, want %v", v, got, want)
+		}
+	}
+}
+
+func TestPrepareContentRejectsAllCapsField(t *testing.T) {
+	_, err := prepareContent(Input{Title: "Kurz", Field: " ŽIVOT "})
+	want := "field=Write the field in normal case; the website capitalises it."
+	if got := fieldsOf(t, err); got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}

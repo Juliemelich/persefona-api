@@ -5,7 +5,7 @@ package domain
 // is a display string, not a number.
 type CourseMinimal struct {
 	Slug  string `json:"slug" example:"pravo-v-praxi"`
-	Field string `json:"field" example:"PRÁVO"`
+	Field string `json:"field" example:"Právo"`
 	Title string `json:"title" example:"Právo v praxi"`
 	Lead  string `json:"lead" example:"Jedna věta do karty."`
 	Hours string `json:"hours" example:"8 vyučovacích hodin"`
@@ -33,7 +33,7 @@ type AdminCourse struct {
 	Status           string               `json:"status" enums:"draft,published" example:"draft"`
 	Position         int                  `json:"position" example:"0"`
 	Slug             string               `json:"slug" example:"pravo-v-praxi"`
-	Field            string               `json:"field" example:"PRÁVO"`
+	Field            string               `json:"field" example:"Právo"`
 	Title            string               `json:"title" example:"Právo v praxi"`
 	Lead             string               `json:"lead" example:"Jedna věta do karty."`
 	Hours            string               `json:"hours" example:"8 vyučovacích hodin"`
@@ -56,7 +56,7 @@ type AdminCourse struct {
 // omitted on update the current position is kept. The slug, author and
 // publication state cannot be set through this request.
 type CourseRequest struct {
-	Field      string               `json:"field" example:"PRÁVO"`
+	Field      string               `json:"field" example:"Právo"`
 	Title      string               `json:"title" example:"Právo v praxi"`
 	Lead       string               `json:"lead" example:"Jedna věta do karty."`
 	Hours      string               `json:"hours" example:"8 vyučovacích hodin"`
