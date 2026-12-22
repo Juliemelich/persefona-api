@@ -107,3 +107,32 @@ func TestPrepareContentKeepsHoursOutOfMeta(t *testing.T) {
 		t.Fatalf("unexpected error %v", err)
 	}
 }
+
+func TestPrepareContentLimitsFollowTheWebsite(t *testing.T) {
+	at := func(n int) string { return strings.Repeat("á", n) }
+	// Exactly at every limit passes.
+	ok := Input{
+		Title: at(300), Field: at(60), Hours: at(60), Lead: at(300),
+		Meta:    []string{strings.Repeat("b", 60), "2", "3", "4", "5", "6"},
+		Program: []ProgramBlock{{No: "0001", Title: "T"}},
+	}
+	if _, err := prepareContent(ok); err != nil {
+		t.Fatalf("values at the limits must pass: %v", err)
+	}
+
+	_, err := prepareContent(Input{
+		Title: "Kurz", Field: at(61), Hours: at(61), Lead: at(301),
+		Meta:    []string{strings.Repeat("b", 61)},
+		Program: []ProgramBlock{{No: "00001", Title: "T"}},
+	})
+	want := "field=Must not exceed 60 characters.,lead=Must not exceed 300 characters.,hours=Must not exceed 60 characters.," +
+		"meta[0]=Must not exceed 60 characters.,program[0].no=Must not exceed 4 characters."
+	if got := fieldsOf(t, err); got != want {
+		t.Fatalf("got %q\nwant %q", got, want)
+	}
+
+	_, err = prepareContent(Input{Title: "Kurz", Meta: []string{"1", "2", "3", "4", "5", "6", "7"}})
+	if got := fieldsOf(t, err); got != "meta=Must not contain more than 6 items." {
+		t.Fatalf("got %q", got)
+	}
+}

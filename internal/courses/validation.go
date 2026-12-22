@@ -12,18 +12,22 @@ import (
 )
 
 // Write limits in Unicode characters. They bound every stored value; the
-// request body itself is capped separately.
+// request body itself is capped separately. lead, hours, field, meta and
+// program[].no follow the website layout: a one-sentence card text, short
+// tags and a block number that does not wrap.
 const (
 	maxTitleLength        = 300
-	maxFieldLength        = 100
-	maxHoursLength        = 100
-	maxLeadLength         = 2000
+	maxFieldLength        = 60
+	maxHoursLength        = 60
+	maxLeadLength         = 300
 	maxDetailLeadLength   = 10000
 	maxLektorLength       = 2000
+	maxMetaItems          = 6
+	maxMetaItemLength     = 60
 	maxListItems          = 50
 	maxListItemLength     = 1000
 	maxProgramBlocks      = 50
-	maxProgramNoLength    = 20
+	maxProgramNoLength    = 4
 	maxProgramTitleLength = 300
 	maxProgramTextLength  = 5000
 )
@@ -65,9 +69,9 @@ func prepareContent(in Input) (courseContent, error) {
 			add(field, fmt.Sprintf("Must not exceed %d characters.", limit))
 		}
 	}
-	list := func(field string, items []string) []string {
-		if len(items) > maxListItems {
-			add(field, fmt.Sprintf("Must not contain more than %d items.", maxListItems))
+	list := func(field string, items []string, maxItems, maxItemLength int) []string {
+		if len(items) > maxItems {
+			add(field, fmt.Sprintf("Must not contain more than %d items.", maxItems))
 			return []string{}
 		}
 		out := make([]string, 0, len(items))
@@ -79,7 +83,7 @@ func prepareContent(in Input) (courseContent, error) {
 			} else if repeatsEarlier(out, item) {
 				add(name, duplicateItemMessage)
 			}
-			tooLong(name, item, maxListItemLength)
+			tooLong(name, item, maxItemLength)
 			out = append(out, item)
 		}
 		return out
@@ -95,7 +99,7 @@ func prepareContent(in Input) (courseContent, error) {
 	tooLong("title", c.Title, maxTitleLength)
 	tooLong("lead", c.Lead, maxLeadLength)
 	tooLong("hours", c.Hours, maxHoursLength)
-	c.Meta = list("meta", in.Meta)
+	c.Meta = list("meta", in.Meta, maxMetaItems, maxMetaItemLength)
 	if c.Hours != "" {
 		// hours is shown as the first tag already; meta holds only the others.
 		for i, item := range c.Meta {
@@ -105,8 +109,8 @@ func prepareContent(in Input) (courseContent, error) {
 		}
 	}
 	tooLong("detail_lead", c.DetailLead, maxDetailLeadLength)
-	c.ForWhom = list("for_whom", in.ForWhom)
-	c.Outcome = list("outcome", in.Outcome)
+	c.ForWhom = list("for_whom", in.ForWhom, maxListItems, maxListItemLength)
+	c.Outcome = list("outcome", in.Outcome, maxListItems, maxListItemLength)
 
 	c.Program = []ProgramBlock{}
 	if len(in.Program) > maxProgramBlocks {
