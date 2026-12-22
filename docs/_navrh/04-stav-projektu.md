@@ -1,6 +1,6 @@
 # Persefona — stav projektu
 
-Aktualizováno: 2026-12-21
+Aktualizováno: 2026-12-22
 
 Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](00-pracovni-postup.md).
 
@@ -12,7 +12,8 @@ Stav k 2026-12-21 po `git fetch origin` (na začátku úkolu 4): ve všech třec
 - `persefona-webapp`: `main` na `d2bf8a9` (sloučený úkol 2).
 - `persefona-admin`: `main` na `73a2640` (sloučený úkol 3).
 - Větev `docs/phase-1-design` (úkol 4, jen lokálně, čeká na push uživatelky) v `persefona-api`, jen dokumentace, viz níže.
-- Rozpracovaná větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, jeden commit `04c6981` nad `b3e64c0`, admin endpointy kurzů). Rozhodnuto: převzít po revizi do nové větve z `main` (varianta 1). Přesný postup převzetí navrhuje [05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 2.9; do schválení návrhu se na větev nesahá. Rozbor je v [SECTIONS.md](SECTIONS.md), kap. 5.3.
+- Větev `feat/courses-admin` (úkol 5) ve všech třech repech, jen lokálně, čeká na push a sloučení uživatelky v pořadí API → web → admin; viz níže.
+- Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do `feat/courses-admin` (cherry-pick a úpravy podle [05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 2.9). Po sloučení úkolu 5 ji uživatelka smaže.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
@@ -40,9 +41,18 @@ Varianty k posouzení (rozhodnutí před implementací):
 
 Do úkolu patří i detail článku: název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit názvu zkrátil na 120 znaků (úkol 5), na 320 × 568 px to samo nestačí. Ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a vyřešit ji stejnou variantou jako ostatní stránky (případně zkrátit limit názvu článku v API).
 
+## Úkol 5: kurzy (`feat/courses-admin`)
+
+Hotovo ve všech třech repech podle [05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 2; čeká na push a sloučení (API → web → admin).
+
+- **API:** admin endpointy kurzů z `wip/admin-courses` (seznam, detail, založení, úprava, publikace, stažení, soft delete) a nově `PUT /v1/admin/courses/order` (přesně všechna ID nesmazaných kurzů; chybný seznam `400`, změna seznamu mezitím `409`). `position` už nejde poslat v `CourseRequest`, nový kurz jde na konec. Validace podle Q4 b): duplicitní položky, `meta` nesmí opakovat `hours`, `field` ne verzálkami, publikace vyžaduje aspoň jeden blok programu, publikovaný kurz jde uložit jen kompletní. Limity podle rozložení webu: `title` 120 (kvůli lince pomoci v hlavičce detailu), `lead` 300, `hours` a `field` 60, `meta` 6 × 60, `program[].no` 4. Slug `feedbacks` je rezervovaný. Audit `courses_reordered`. Lokální seed `make seed-courses` (šest ukázkových kurzů jako koncepty, jen lokálně). OpenAPI přegenerované.
+- **Web:** kurzy jen z API, bez ukázkových dat (`placeholder-courses.ts` smazaný); při chybě API text „Seznam se teď nepodařilo načíst…“, bez kurzů výzva s e-mailem pro objednávky; detail `404` z API vrátí 404, jiná chyba 503. `hours` je první štítek detailu, prázdné „Pro koho“ a „Co si odnesete“ se nevykreslí, nadpis sekce „Kurzy“ (popis čeká na [K6]). Dlouhé texty se zalamují (`wrap-anywhere`, sdílený `Tag` s `leading-tight`). Chybové stránky mají `CrisisBar`. Lokální port webu je pevně 5175 (`--strictPort`).
+- **Admin:** položka Kurzy v menu, seznam v pořadí webu s akcemi (publikovat, stáhnout, smazat s potvrzením), režim „Upravit pořadí“ (`OrderList` s tlačítky nahoru/dolů, ohlášení pozice, „Uložit pořadí“ jedním `PUT`). Formulář s kartami Karta kurzu, Detail kurzu, Obsah kurzu; `RepeatableList` (štítky, pro koho, co si odnesete) a `RepeatableGroup` (bloky programu); počítadlo znaků u názvu (120) a věty do karty (300); všechny hlášky API převedené do češtiny. `Input` a `Textarea` umí počítadlo a skrytý popisek, `Button` má velikost `icon-touch` (44 px).
+- Ověřeno: API `make lint`, `make test`, `make test-integration`; web `format`, `lint`, `check`, `build`, Vitest; admin `lint`, `check`, `build`, 300 testů Vitest; Playwright na 320, 375, 768 a 1280 px včetně ovládání klávesnicí a kontroly napojení admin → API → web.
+
 ## Úkol 4: návrh datového modelu a API pro fázi 1 (`docs/phase-1-design`)
 
-Návrh v [05-navrh-faze-1.md](05-navrh-faze-1.md), **schválený 2026-12-21**; nic není implementované. Obsah: kurzy (úprava modelu podle Q4 b) bez změny schématu, endpoint pro pořadí, převzetí `wip/admin-courses`), Kdo jsme (singleton `about_page`, migrace `000007`), výroční zprávy (PDF přes `/files/*`, migrace `000008`), projekty a roky podpory (poskytovatelé, projekty, roky s ručním přiřazením, migrace `000009`), chování webu při chybě API bez ukázkových dat, přenos obsahu, testy a rozdělení na úkoly 5–9. Rozhodnutí U1–U12 jsou zapsaná v kap. 9.1 návrhu a promítnutá do textu (mj. audit pořadí s ID v novém pořadí, PDF `inline` s popiskem „Otevřít“ a streamovaným nahráním bez načtení do paměti, bez SVG log, poskytovatelé jako samostatná tabulka, prázdné výroční zprávy a roky podpory se nevykreslí). Otázky pro klientku K1–K7 jsou sloučené do [03-otevrene-otazky.md](03-otevrene-otazky.md) (otázky 2, 4–7, 9–11); tam je i nový požadavek na stránku `/jak-skryt-navstevu` (mazání stažených souborů kvůli Chrome na Androidu). Další krok: úkol 5 (kurzy, `feat/courses-admin`). Po jeho sloučení uživatelka smaže vzdálenou větev `wip/admin-courses`.
+Návrh v [05-navrh-faze-1.md](05-navrh-faze-1.md), **schválený 2026-12-21**; nic není implementované. Obsah: kurzy (úprava modelu podle Q4 b) bez změny schématu, endpoint pro pořadí, převzetí `wip/admin-courses`), Kdo jsme (singleton `about_page`, migrace `000007`), výroční zprávy (PDF přes `/files/*`, migrace `000008`), projekty a roky podpory (poskytovatelé, projekty, roky s ručním přiřazením, migrace `000009`), chování webu při chybě API bez ukázkových dat, přenos obsahu, testy a rozdělení na úkoly 5–9. Rozhodnutí U1–U12 jsou zapsaná v kap. 9.1 návrhu a promítnutá do textu (mj. audit pořadí s ID v novém pořadí, PDF `inline` s popiskem „Otevřít“ a streamovaným nahráním bez načtení do paměti, bez SVG log, poskytovatelé jako samostatná tabulka, prázdné výroční zprávy a roky podpory se nevykreslí). Otázky pro klientku K1–K7 jsou sloučené do [03-otevrene-otazky.md](03-otevrene-otazky.md) (otázky 2, 4–7, 9–11); tam je i nový požadavek na stránku `/jak-skryt-navstevu` (mazání stažených souborů kvůli Chrome na Androidu). Úkol 5 (kurzy) je hotový, viz výše.
 
 ## Úkol 3: základ vzhledu adminu (`feat/admin-ui-foundation`, sloučeno do `main`)
 
@@ -71,10 +81,9 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 
 ## Kurzy
 
-- API na `main`: tabulka kurzů (migrace `000006`) a veřejné endpointy `GET /v1/courses` a `GET /v1/courses/{slug}`; vracejí jen publikované, nesmazané kurzy v pořadí určeném v administraci.
-- Admin endpointy kurzů ani správa kurzů v adminu na `main` nejsou (rozpracováno ve `wip/admin-courses`, viz výše).
-- Zpětné vazby ke kurzům jsou odložené, viz [otevřené otázky](03-otevrene-otazky.md). Web je čte z `GET /v1/courses/feedbacks`; na `main` ten požadavek padne do `GET /v1/courses/{slug}` a vrátí 404, web proto ukazuje ukázková data.
-- Veřejný tvar kurzů v API odpovídá typům webu pole po poli (srovnání v [SECTIONS.md](SECTIONS.md), kap. 5.2).
+- API na `main`: tabulka kurzů (migrace `000006`) a veřejné endpointy `GET /v1/courses` a `GET /v1/courses/{slug}`; vracejí jen publikované, nesmazané kurzy v pořadí určeném v administraci. Admin endpointy a pořadí přináší `feat/courses-admin` (úkol 5, výše).
+- Web po sloučení úkolu 5 čte kurzy jen z API. Zpětné vazby ke kurzům jsou odložené, viz [otevřené otázky](03-otevrene-otazky.md): web je čte z `GET /v1/courses/feedbacks` (slug `feedbacks` je v API rezervovaný, požadavek vrátí 404) a lokálně ukazuje ukázková data; před produkcí je skryje úkol „Podmínka spuštění“.
+- Obsah kurzů pro produkci se zadá ručně v adminu. Texty z `make seed-courses` jsou zčásti ukázkové (anotace, program, pro koho, co si odnesete, lektorky) a do produkce nepatří; obory čekají na potvrzení klientky.
 
 ## Aktuality — funkční lokálně
 
@@ -86,8 +95,8 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 
 ## Lokální spuštění a přihlášení
 
-- API `localhost:3001`, admin `localhost:5174`, web obvykle `localhost:5173`, PostgreSQL `localhost:5434`, Valkey `localhost:6380`, Garage `localhost:9001`. Admin a web lokálně používají `PUBLIC_API_BASE_URL=http://localhost:3001`; lokální CORS pro admin je `http://localhost:5174`.
-- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin` a `make seed-articles`, potom `make dev`. Migrace `000001`–`000006` zahrnují staff, audit, články/překlady, interní klíč obrázku, verzi relace účtu a kurzy. Go příkazy běží přes `make` na toolchainu z `go.mod`. Port 9001 nesmí držet jiný kontejner (Devcare MinIO dnes běží na 9000 a 9101 a nekoliduje). Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
+- API `localhost:3001`, admin `localhost:5174`, web `localhost:5175` (pevný port, `--strictPort`), PostgreSQL `localhost:5434`, Valkey `localhost:6380`, Garage `localhost:9001`. Admin a web lokálně používají `PUBLIC_API_BASE_URL=http://localhost:3001`; lokální CORS pro admin je `http://localhost:5174`.
+- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin`, `make seed-articles` a `make seed-courses`, potom `make dev`. Migrace `000001`–`000006` zahrnují staff, audit, články/překlady, interní klíč obrázku, verzi relace účtu a kurzy. Go příkazy běží přes `make` na toolchainu z `go.mod`. Port 9001 nesmí držet jiný kontejner (Devcare MinIO dnes běží na 9000 a 9101 a nekoliduje). Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
 - Access (`__Host-persefona_access`, `Path=/`) i refresh cookie (`__Secure-persefona_refresh`, `Path=/v1/auth`) jsou vydané API bez `Domain`, s `Secure`, `HttpOnly`, `SameSite=Lax`. Admin volá API s `credentials: 'include'`, mutace přidávají `X-Requested-With`. Špatné heslo a neexistující účet vracejí stejné `401`; Valkey blokuje dvojici normalizovaný e-mail + IP po pěti chybách v 15 minutách na 15 minut.
 - Při `401` klient sdílí jeden probíhající refresh, zopakuje původní požadavek nejvýš jednou a při neúspěchu přesměruje na `/login`. Testy pokrývají i opakovaný multipart upload. Bez ukládání tokenů nebo rozepsaného článku do webového úložiště.
 
