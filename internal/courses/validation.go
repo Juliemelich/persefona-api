@@ -177,8 +177,9 @@ func repeatsEarlier(earlier []string, item string) bool {
 	return false
 }
 
-// validateForPublish requires the texts every public card and detail shows.
-// Array fields may stay empty.
+// validateForPublish requires the texts every public card and detail shows
+// and at least one program block, so the detail never has an empty "Obsah
+// kurzu" section. meta, for_whom and outcome may stay empty.
 func validateForPublish(c *AdminCourse) error {
 	errs := []domain.ValidationError{}
 	for _, f := range []struct{ field, value, label string }{
@@ -192,6 +193,9 @@ func validateForPublish(c *AdminCourse) error {
 		if strings.TrimSpace(f.value) == "" {
 			errs = append(errs, domain.ValidationError{Field: f.field, Message: f.label + " is required for publishing."})
 		}
+	}
+	if len(c.Program) == 0 {
+		errs = append(errs, domain.ValidationError{Field: "program", Message: "At least one program block is required for publishing."})
 	}
 	if len(errs) > 0 {
 		return &ValidationError{Errors: errs}

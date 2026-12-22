@@ -80,8 +80,24 @@ func TestAdminCoursePublishRequiresDisplayedTexts(t *testing.T) {
 	if res.StatusCode != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d %s", res.StatusCode, res.Body)
 	}
-	if got := validationFields(t, res.Body); got != "field,lead,hours,detail_lead,lektor" {
+	if got := validationFields(t, res.Body); got != "field,lead,hours,detail_lead,lektor,program" {
 		t.Fatalf("unexpected fields %q", got)
+	}
+}
+
+func TestAdminCoursePublishRequiresAProgramBlock(t *testing.T) {
+	h := newHarness(t)
+	session := adminSession(t, h)
+	noProgram := sampleCourse()
+	noProgram.program = `[]`
+	h.db.ExpectBegin()
+	h.db.ExpectQuery(lockCourseSQL).WithArgs(7).WillReturnRows(courseRows(noProgram))
+	h.db.ExpectRollback()
+
+	res := h.do(http.MethodPost, "/v1/admin/courses/7/publish", "", withXRW, session)
+	if res.StatusCode != http.StatusBadRequest || strings.TrimSpace(res.Body) !=
+		`{"message":"Validation failed.","errors":[{"field":"program","message":"At least one program block is required for publishing."}]}` {
+		t.Fatalf("expected 400 on program, got %d %s", res.StatusCode, res.Body)
 	}
 }
 

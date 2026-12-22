@@ -180,7 +180,7 @@ func (h *Handlers) Update(w http.ResponseWriter, r *http.Request) {
 // Publish publishes a draft course immediately.
 //
 //	@Summary		Publish course (admin)
-//	@Description	Requires non-blank title, field, lead, hours, detail_lead and lektor. Sets published_at to now and, on the first publication only, first_published_at, which fixes the slug. The course then appears in the public list and detail.
+//	@Description	Requires non-blank title, field, lead, hours, detail_lead and lektor and at least one program block. Sets published_at to now and, on the first publication only, first_published_at, which fixes the slug. The course then appears in the public list and detail.
 //	@Tags			admin-courses
 //	@Produce		json
 //	@Param			X-Requested-With	header		string								true	"Any non-empty value (CSRF protection)"
