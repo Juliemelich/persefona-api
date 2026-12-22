@@ -49,7 +49,7 @@ func sampleCourse() courseFixture {
 	return courseFixture{
 		id: 7, position: 3, slug: "pravo-v-praxi", title: "Právo v praxi",
 		field: "Právo", lead: "Lead", hours: "8 vyučovacích hodin",
-		meta: `{"8 vyučovacích hodin","Akreditace MPSV"}`, forWhom: `{"Sociální pracovníci"}`, outcome: `{}`,
+		meta: `{"Akreditace MPSV","Optimálně 15 účastníků"}`, forWhom: `{"Sociální pracovníci"}`, outcome: `{}`,
 		detailLead: "Anotace", program: `[{"no":"01","title":"Úvod","text":"A"},{"no":"02","title":"Závěr","text":"B"}]`,
 		lektor: "Lektorka",
 	}
@@ -227,7 +227,7 @@ func TestAdminCoursesListShapeAndOrder(t *testing.T) {
 		t.Fatalf("unexpected published fields %v", last)
 	}
 	if !strings.Contains(res.Body, `"program":[{"no":"01","title":"Úvod","text":"A"},{"no":"02","title":"Závěr","text":"B"}]`) ||
-		!strings.Contains(res.Body, `"meta":["8 vyučovacích hodin","Akreditace MPSV"]`) || !strings.Contains(res.Body, `"outcome":[]`) {
+		!strings.Contains(res.Body, `"meta":["Akreditace MPSV","Optimálně 15 účastníků"]`) || !strings.Contains(res.Body, `"outcome":[]`) {
 		t.Fatalf("lists must keep order and render empty arrays: %s", res.Body)
 	}
 }
@@ -294,7 +294,7 @@ func TestAdminCourseDetail(t *testing.T) {
 
 	res := h.do(http.MethodGet, "/v1/admin/courses/7", "", session)
 	want := `{"data":{"id":"7","author_id":1,"status":"draft","position":3,"slug":"pravo-v-praxi","field":"Právo",` +
-		`"title":"Právo v praxi","lead":"Lead","hours":"8 vyučovacích hodin","meta":["8 vyučovacích hodin","Akreditace MPSV"],` +
+		`"title":"Právo v praxi","lead":"Lead","hours":"8 vyučovacích hodin","meta":["Akreditace MPSV","Optimálně 15 účastníků"],` +
 		`"detail_lead":"Anotace","for_whom":["Sociální pracovníci"],"outcome":[],` +
 		`"program":[{"no":"01","title":"Úvod","text":"A"},{"no":"02","title":"Závěr","text":"B"}],"lektor":"Lektorka",` +
 		`"published_at":null,"first_published_at":null,"created_at":"2026-03-04T05:06:07Z","updated_at":"2026-03-04T05:06:07Z"}}`

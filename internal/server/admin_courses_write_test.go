@@ -28,7 +28,7 @@ const fullCourseBody = `{
 	"title": "Právo v praxi",
 	"lead": "Lead",
 	"hours": "8 vyučovacích hodin",
-	"meta": ["8 vyučovacích hodin", "Akreditace MPSV"],
+	"meta": ["Akreditace MPSV", "Optimálně 15 účastníků"],
 	"detail_lead": "Anotace",
 	"for_whom": ["Sociální pracovníci"],
 	"program": [{"no":"01","title":"Úvod","text":"A"},{"no":"02","title":"Závěr","text":"B"}],
@@ -111,7 +111,7 @@ func TestAdminCourseCreateDraft(t *testing.T) {
 	}
 
 	// Arrays keep their order; program numbers stay the exact strings.
-	if *meta != `{"8 vyučovacích hodin","Akreditace MPSV"}` || *forWhom != `{"Sociální pracovníci"}` || *outcome != `{}` {
+	if *meta != `{"Akreditace MPSV","Optimálně 15 účastníků"}` || *forWhom != `{"Sociální pracovníci"}` || *outcome != `{}` {
 		t.Errorf("unexpected array args meta=%s for_whom=%s outcome=%s", *meta, *forWhom, *outcome)
 	}
 	if *program != `[{"no":"01","title":"Úvod","text":"A"},{"no":"02","title":"Závěr","text":"B"}]` {
@@ -194,6 +194,7 @@ func TestAdminCourseCreateValidatesFields(t *testing.T) {
 		"several fields":      {`{"title":"","meta":[""],"position":-5}`, "title,meta[0],position"},
 		"null items rejected": {`{"title":"A","for_whom":[null]}`, "for_whom[0]"},
 		"all caps field":      {`{"title":"A","field":"PSYCHOLOGIE · PRÁCE S AGRESÍ"}`, "field"},
+		"hours in meta":       {`{"title":"A","hours":"8 hodin","meta":["Akreditace","8 HODIN"]}`, "meta[1]"},
 		"duplicate meta":      {`{"title":"A","meta":["Akreditace MPSV","x"," akreditace  mpsv "]}`, "meta[2]"},
 		"duplicate for_whom":  {`{"title":"A","for_whom":["Policisté","POLICISTÉ","Policisté"]}`, "for_whom[1],for_whom[2]"},
 		"duplicate outcome":   {`{"title":"A","outcome":["Víte, kam předat","víte,  kam předat"]}`, "outcome[1]"},

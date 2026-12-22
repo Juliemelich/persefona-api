@@ -90,3 +90,20 @@ func TestPrepareContentRejectsAllCapsField(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestPrepareContentKeepsHoursOutOfMeta(t *testing.T) {
+	_, err := prepareContent(Input{
+		Title: "Kurz",
+		Hours: "Jednodenní · 8 vyučovacích hodin",
+		Meta:  []string{"Akreditace MPSV", "jednodenní ·  8 vyučovacích hodin"},
+	})
+	want := "meta[1]=Must not repeat hours."
+	if got := fieldsOf(t, err); got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+
+	// Without hours, meta is not compared.
+	if _, err := prepareContent(Input{Title: "Kurz", Meta: []string{"Jednodenní"}}); err != nil {
+		t.Fatalf("unexpected error %v", err)
+	}
+}

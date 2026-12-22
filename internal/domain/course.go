@@ -8,14 +8,14 @@ type CourseMinimal struct {
 	Field string `json:"field" example:"Právo"`
 	Title string `json:"title" example:"Právo v praxi"`
 	Lead  string `json:"lead" example:"Jedna věta do karty."`
-	Hours string `json:"hours" example:"8 vyučovacích hodin"`
+	Hours string `json:"hours" example:"Jednodenní · 8 vyučovacích hodin"`
 } // @name CourseMinimal
 
 // Course is a published course detail. Every array is present and empty
 // rather than null, and keeps its stored order.
 type Course struct {
 	CourseMinimal
-	Meta       []string             `json:"meta" example:"8 vyučovacích hodin,Akreditace MPSV"`
+	Meta       []string             `json:"meta" example:"Akreditace MPSV,Optimálně 15 účastníků"`
 	DetailLead string               `json:"detail_lead" example:"Anotace kurzu."`
 	ForWhom    []string             `json:"for_whom" example:"Sociální pracovníci"`
 	Outcome    []string             `json:"outcome" example:"Orientace v právní úpravě"`
@@ -36,8 +36,8 @@ type AdminCourse struct {
 	Field            string               `json:"field" example:"Právo"`
 	Title            string               `json:"title" example:"Právo v praxi"`
 	Lead             string               `json:"lead" example:"Jedna věta do karty."`
-	Hours            string               `json:"hours" example:"8 vyučovacích hodin"`
-	Meta             []string             `json:"meta" example:"8 vyučovacích hodin,Akreditace MPSV"`
+	Hours            string               `json:"hours" example:"Jednodenní · 8 vyučovacích hodin"`
+	Meta             []string             `json:"meta" example:"Akreditace MPSV,Optimálně 15 účastníků"`
 	DetailLead       string               `json:"detail_lead" example:"Anotace kurzu."`
 	ForWhom          []string             `json:"for_whom" example:"Sociální pracovníci"`
 	Outcome          []string             `json:"outcome" example:"Orientace v právní úpravě"`
@@ -59,8 +59,8 @@ type CourseRequest struct {
 	Field      string               `json:"field" example:"Právo"`
 	Title      string               `json:"title" example:"Právo v praxi"`
 	Lead       string               `json:"lead" example:"Jedna věta do karty."`
-	Hours      string               `json:"hours" example:"8 vyučovacích hodin"`
-	Meta       []string             `json:"meta" example:"8 vyučovacích hodin,Akreditace MPSV"`
+	Hours      string               `json:"hours" example:"Jednodenní · 8 vyučovacích hodin"`
+	Meta       []string             `json:"meta" example:"Akreditace MPSV,Optimálně 15 účastníků"`
 	DetailLead string               `json:"detail_lead" example:"Anotace kurzu."`
 	ForWhom    []string             `json:"for_whom" example:"Sociální pracovníci"`
 	Outcome    []string             `json:"outcome" example:"Orientace v právní úpravě"`

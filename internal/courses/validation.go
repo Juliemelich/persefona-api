@@ -100,6 +100,14 @@ func prepareContent(in Input) (courseContent, error) {
 	tooLong("lead", c.Lead, maxLeadLength)
 	tooLong("hours", c.Hours, maxHoursLength)
 	c.Meta = list("meta", in.Meta)
+	if c.Hours != "" {
+		// hours is shown as the first tag already; meta holds only the others.
+		for i, item := range c.Meta {
+			if sameText(item, c.Hours) {
+				add(fmt.Sprintf("meta[%d]", i), "Must not repeat hours.")
+			}
+		}
+	}
 	tooLong("detail_lead", c.DetailLead, maxDetailLeadLength)
 	c.ForWhom = list("for_whom", in.ForWhom)
 	c.Outcome = list("outcome", in.Outcome)
