@@ -4,7 +4,7 @@
 
 1. Produkční úložiště je zvolené: Railway Bucket. Klient už podporuje virtual-hosted adresování; před nasazením zbývá ověřit na skutečném bucketu podpis, přístup a čtení, zápis i mazání objektů.
 2. Jakou retenci budou mít zálohy PostgreSQL a objektů a jak ověříme obnovu obou úložišť před spuštěním?
-3. Podmínka spuštění webu: každá sekce s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md).
+3. Podmínka spuštění webu: každá sekce s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách, jak vyžaduje `persefona-webapp/docs/02-obsah-a-jazyk.md`; řeší ji úkol „Linka pomoci na mobilu“ (viz [04-stav-projektu.md](04-stav-projektu.md)).
 
 ## Poznámka pro příští audit adminu (uzavřeno)
 

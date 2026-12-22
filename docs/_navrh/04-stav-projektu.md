@@ -16,6 +16,30 @@ Stav k 2026-12-21 po `git fetch origin` (na začátku úkolu 4): ve všech třec
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Další úkol: Linka pomoci na mobilu (prioritní, hned po úkolu 5, před Kdo jsme)
+
+Na mobilu není linka pomoci vidět bez posouvání na `/`, `/kdo-jsme`, `/vzdelavani` a na detailu kurzu, což porušuje `persefona-webapp/docs/02-obsah-a-jazyk.md`. Týká se všech stránek s tmavým herem; řeší se společně jedním úkolem. V úkolu 5 se hlavička detailu kurzu záměrně neměnila (limit názvu kurzu 120 znaků zůstává). Je to **podmínka spuštění** (viz Před produkcí).
+
+Měření z úkolu 5 (Playwright, stránka nahoře, svislá pozice prvního odkazu `tel:` v px; viditelná výška okna 568, resp. 667 px):
+
+| Stránka | 320 × 568 px | 375 × 667 px |
+|---|---|---|
+| `/` | 948–992, není vidět | 824–868, není vidět |
+| `/kdo-jsme` | 569–613, není vidět | 505–549, vidět |
+| `/vzdelavani` | 685–729, není vidět | 650–694, není vidět |
+| detail kurzu, název 53 znaků („Oznamovací povinnost vyplývající z trestního zákoníku“) | 504–596, není vidět | 457–525, vidět |
+| detail kurzu, název 120 znaků s dlouhými slovy | 781–873, není vidět | 669–737, není vidět |
+| `/jak-pomahame` (pro srovnání) | 490–534, vidět | 417–461, vidět |
+| `/aktuality` (světlá hlavička s CrisisBar) | 419–463, vidět | 413–457, vidět |
+
+Varianty k posouzení (rozhodnutí před implementací):
+
+- kompaktní linka nebo `CrisisBar` i na stránkách s tmavým herem, jen na mobilu;
+- linka pomoci v hlavičce u tlačítka Rychlý odchod;
+- přeskládání hera (linka nad nadpisem nebo hned pod ním).
+
+Do úkolu patří i detail článku: název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit názvu zkrátil na 120 znaků (úkol 5), na 320 × 568 px to samo nestačí. Ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a vyřešit ji stejnou variantou jako ostatní stránky (případně zkrátit limit názvu článku v API).
+
 ## Úkol 4: návrh datového modelu a API pro fázi 1 (`docs/phase-1-design`)
 
 Návrh v [05-navrh-faze-1.md](05-navrh-faze-1.md), **schválený 2026-12-21**; nic není implementované. Obsah: kurzy (úprava modelu podle Q4 b) bez změny schématu, endpoint pro pořadí, převzetí `wip/admin-courses`), Kdo jsme (singleton `about_page`, migrace `000007`), výroční zprávy (PDF přes `/files/*`, migrace `000008`), projekty a roky podpory (poskytovatelé, projekty, roky s ručním přiřazením, migrace `000009`), chování webu při chybě API bez ukázkových dat, přenos obsahu, testy a rozdělení na úkoly 5–9. Rozhodnutí U1–U12 jsou zapsaná v kap. 9.1 návrhu a promítnutá do textu (mj. audit pořadí s ID v novém pořadí, PDF `inline` s popiskem „Otevřít“ a streamovaným nahráním bez načtení do paměti, bez SVG log, poskytovatelé jako samostatná tabulka, prázdné výroční zprávy a roky podpory se nevykreslí). Otázky pro klientku K1–K7 jsou sloučené do [03-otevrene-otazky.md](03-otevrene-otazky.md) (otázky 2, 4–7, 9–11); tam je i nový požadavek na stránku `/jak-skryt-navstevu` (mazání stažených souborů kvůli Chrome na Androidu). Další krok: úkol 5 (kurzy, `feat/courses-admin`). Po jeho sloučení uživatelka smaže vzdálenou větev `wip/admin-courses`.
@@ -72,7 +96,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Produkční topologie: `admin.persefona.cz` a `api.persefona.cz` přes HTTPS, soukromé PostgreSQL, Valkey a S3-kompatibilní úložiště. Cookie není sdílená na `persefona.cz`: prohlížeč ji přidává výhradně k požadavkům na API. Přesný produkční CORS allowlist je nutný pro požadavky z adminu.
 - Produkční migrace a kontrolu verze zajišťují `/bin/api migrate` a `/bin/api migrate status`; první účet založí `/bin/api bootstrap-admin`. Statický admin má produkční Dockerfile a nginx se SPA fallbackem (commit `c3de891`, ověřeno v lokálním Dockeru).
 - `/health` ověřuje, že HTTP server odpovídá. Pro Railway nastav `/ready`: kontroluje dostupnost PostgreSQL, Valkey a S3 bucketu souběžně s celkovým limitem 2 s. Odpověď nemá tělo (`200` nebo `503`); podrobnost je jen v logu. Ověřeno na izolovaných lokálních službách. Před nasazením otestovat zálohu a obnovu databáze i objektů.
-- **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md).
+- **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše).
 - Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Aktuální fallback může po chybě API ukázat ukázkový článek, a u detailu to platí i po skutečné `404`, pokud slug odpovídá ukázce. Samotné zobrazení stránky tedy nedokazuje, že funguje produkční API.
 
 ## Odložené
