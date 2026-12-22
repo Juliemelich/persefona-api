@@ -97,6 +97,7 @@ var adminCourseRoutes = []struct{ method, path string }{
 	{http.MethodDelete, "/v1/admin/courses/x"},
 	{http.MethodPost, "/v1/admin/courses/x/publish"},
 	{http.MethodPost, "/v1/admin/courses/x/unpublish"},
+	{http.MethodPut, "/v1/admin/courses/order"},
 }
 
 var adminCourseKeys = []string{
@@ -174,8 +175,8 @@ func TestAdminCoursesReachHandlersWhenAuthenticated(t *testing.T) {
 	h := newHarness(t)
 	session := adminSession(t, h)
 	for _, route := range adminCourseRoutes {
-		if route.path == "/v1/admin/courses" {
-			continue
+		if route.path == "/v1/admin/courses" || route.path == "/v1/admin/courses/order" {
+			continue // covered by their own tests
 		}
 		// The non-numeric ID is rejected by the handler before any database
 		// access, proving the route exists behind authentication and CSRF.

@@ -16,8 +16,8 @@ import (
 
 var (
 	takenCourseSlugsSQL = `^` + regexp.QuoteMeta(`SELECT slug FROM courses WHERE (slug = $1 OR slug LIKE $2) AND id <> $3`) + `$`
-	insertCourseSQL     = `^` + regexp.QuoteMeta(`INSERT INTO courses (author_id, slug, field, title, lead, hours, meta, detail_lead, for_whom, outcome, program, lektor, position) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`) + `$`
-	updateCourseSQL     = `^` + regexp.QuoteMeta(`UPDATE courses SET slug = $2, field = $3, title = $4, lead = $5, hours = $6, meta = $7, detail_lead = $8, for_whom = $9, outcome = $10, program = $11, lektor = $12, position = $13, updated_at = NOW() WHERE id = $1`) + `$`
+	insertCourseSQL     = `^` + regexp.QuoteMeta(`INSERT INTO courses (author_id, slug, field, title, lead, hours, meta, detail_lead, for_whom, outcome, program, lektor, position) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, (SELECT COALESCE(MAX(position) + 1, 0) FROM courses WHERE deleted_at IS NULL)) RETURNING id`) + `$`
+	updateCourseSQL     = `^` + regexp.QuoteMeta(`UPDATE courses SET slug = $2, field = $3, title = $4, lead = $5, hours = $6, meta = $7, detail_lead = $8, for_whom = $9, outcome = $10, program = $11, lektor = $12, updated_at = NOW() WHERE id = $1`) + `$`
 	lockCourseSQL       = `^` + selectAdminCourseSQL + regexp.QuoteMeta(` WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`) + `$`
 	insertAuditLogSQL   = `^` + regexp.QuoteMeta(`INSERT INTO audit_logs (actor_type, actor_id, subject_type, subject_id, action, entity, entity_id, metadata, created_at)`)
 	auditLogColumns     = []string{"id", "actor_type", "actor_id", "subject_type", "subject_id", "action", "entity", "entity_id", "metadata", "created_at"}
@@ -90,7 +90,7 @@ func TestAdminCourseCreateDraft(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"slug"}).AddRow("pravo-v-praxi"))
 	h.db.ExpectQuery(insertCourseSQL).
 		WithArgs(1, "pravo-v-praxi-2", "Právo", "Právo v praxi", "Lead", "8 vyučovacích hodin", metaArg, "Anotace",
-			forWhomArg, outcomeArg, programArg, "Lektorka", 0).
+			forWhomArg, outcomeArg, programArg, "Lektorka").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(7))
 	md := expectCourseAudit(h, "course_created", 7)
 	created := sampleCourse()
@@ -132,13 +132,15 @@ func TestAdminCourseCreateMinimalDefaults(t *testing.T) {
 	// A title without slug characters falls back to "kurz".
 	h.db.ExpectQuery(takenCourseSlugsSQL).WithArgs("kurz", "kurz-%", 0).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
 	h.db.ExpectQuery(insertCourseSQL).
-		WithArgs(1, "kurz", "", "!!!", "", "", metaArg, "", sqlmock.AnyArg(), sqlmock.AnyArg(), programArg, "", 12).
+		WithArgs(1, "kurz", "", "!!!", "", "", metaArg, "", sqlmock.AnyArg(), sqlmock.AnyArg(), programArg, "").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(8))
 	expectCourseAudit(h, "course_created", 8)
 	h.db.ExpectQuery(adminGetSQL).WithArgs(8).WillReturnRows(courseRows(courseFixture{id: 8, slug: "kurz", title: "!!!", position: 12}))
 	h.db.ExpectCommit()
 
-	res := h.do(http.MethodPost, "/v1/admin/courses", `{"title":"!!!","meta":null,"position":12}`, withXRW, session)
+	// position is no longer part of the request and is ignored like any
+	// unknown field; the new course goes to the end.
+	res := h.do(http.MethodPost, "/v1/admin/courses", `{"title":"!!!","meta":null,"position":-1}`, withXRW, session)
 	if res.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201, got %d %s", res.StatusCode, res.Body)
 	}
@@ -149,13 +151,11 @@ func TestAdminCourseCreateMinimalDefaults(t *testing.T) {
 
 func TestAdminCourseCreateRejectsInvalidBody(t *testing.T) {
 	cases := map[string]string{
-		"malformed":       `{`,
-		"trailing data":   `{"title":"A"} {}`,
-		"array":           `[]`,
-		"numeric no":      `{"title":"A","program":[{"no":1,"title":"Úvod"}]}`,
-		"fraction":        `{"title":"A","position":1.5}`,
-		"string position": `{"title":"A","position":"1"}`,
-		"too large":       `{"title":"A","lead":"` + strings.Repeat("a", 1<<20) + `"}`,
+		"malformed":     `{`,
+		"trailing data": `{"title":"A"} {}`,
+		"array":         `[]`,
+		"numeric no":    `{"title":"A","program":[{"no":1,"title":"Úvod"}]}`,
+		"too large":     `{"title":"A","lead":"` + strings.Repeat("a", 1<<20) + `"}`,
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -189,9 +189,7 @@ func TestAdminCourseCreateValidatesFields(t *testing.T) {
 		"blank outcome item":  {`{"title":"A","outcome":[""]}`, "outcome[0]"},
 		"program block":       {`{"title":"A","program":[{"no":" ","title":"","text":"t"}]}`, "program[0].no,program[0].title"},
 		"long program text":   {`{"title":"A","program":[{"no":"01","title":"T","text":"` + strings.Repeat("a", 5001) + `"}]}`, "program[0].text"},
-		"negative position":   {`{"title":"A","position":-1}`, "position"},
-		"position over INT":   {`{"title":"A","position":2147483648}`, "position"},
-		"several fields":      {`{"title":"","meta":[""],"position":-5}`, "title,meta[0],position"},
+		"several fields":      {`{"title":"","meta":[""],"field":"PRÁVO A PSYCHOLOGIE"}`, "field,title,meta[0]"},
 		"null items rejected": {`{"title":"A","for_whom":[null]}`, "for_whom[0]"},
 		"all caps field":      {`{"title":"A","field":"PSYCHOLOGIE · PRÁCE S AGRESÍ"}`, "field"},
 		"hours in meta":       {`{"title":"A","hours":"8 hodin","meta":["Akreditace","8 HODIN"]}`, "meta[1]"},
@@ -241,7 +239,7 @@ func TestAdminCourseCreateRetrySucceedsWithNextSlug(t *testing.T) {
 	// The concurrent winner is now visible, so the retry picks "a-2".
 	h.db.ExpectBegin()
 	h.db.ExpectQuery(takenCourseSlugsSQL).WithArgs("a", "a-%", 0).WillReturnRows(sqlmock.NewRows([]string{"slug"}).AddRow("a"))
-	h.db.ExpectQuery(insertCourseSQL).WithArgs(1, "a-2", "", "A", "", "", sqlmock.AnyArg(), "", sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "", 0).
+	h.db.ExpectQuery(insertCourseSQL).WithArgs(1, "a-2", "", "A", "", "", sqlmock.AnyArg(), "", sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(9))
 	expectCourseAudit(h, "course_created", 9)
 	h.db.ExpectQuery(adminGetSQL).WithArgs(9).WillReturnRows(courseRows(courseFixture{id: 9, slug: "a-2", title: "A"}))
@@ -285,17 +283,16 @@ func TestAdminCourseCreateAuditFailureRollsBack(t *testing.T) {
 func TestAdminCourseUpdateDraftRegeneratesSlug(t *testing.T) {
 	h := newHarness(t)
 	session := adminSession(t, h)
-	current := sampleCourse() // draft, never published, position 3
+	current := sampleCourse() // draft, never published
 	updated := current
 	updated.title, updated.slug, updated.lead = "Nový název", "novy-nazev", "Jiný lead"
 
 	h.db.ExpectBegin()
 	h.db.ExpectQuery(lockCourseSQL).WithArgs(7).WillReturnRows(courseRows(current))
 	h.db.ExpectQuery(takenCourseSlugsSQL).WithArgs("novy-nazev", "novy-nazev-%", 7).WillReturnRows(sqlmock.NewRows([]string{"slug"}))
-	// Omitted position keeps the current value (3).
 	h.db.ExpectExec(updateCourseSQL).
 		WithArgs(7, "novy-nazev", "Právo", "Nový název", "Jiný lead", "8 vyučovacích hodin", sqlmock.AnyArg(), "Anotace",
-			sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "Lektorka", 3).
+			sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "Lektorka").
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	md := expectCourseAudit(h, "course_updated", 7)
 	h.db.ExpectQuery(adminGetSQL).WithArgs(7).WillReturnRows(courseRows(updated))
@@ -319,29 +316,24 @@ func TestAdminCourseUpdateKeepsSlugAfterFirstPublication(t *testing.T) {
 	// Unpublished again, but it was published once: the slug is fixed.
 	current := sampleCourse()
 	current.firstPublished = &coursePublishedAt
-	positionArg, position := capture()
 
 	h.db.ExpectBegin()
 	h.db.ExpectQuery(lockCourseSQL).WithArgs(7).WillReturnRows(courseRows(current))
 	h.db.ExpectExec(updateCourseSQL).
 		WithArgs(7, "pravo-v-praxi", "Právo", "Nový název", "Lead", "8 vyučovacích hodin", sqlmock.AnyArg(), "Anotace",
-			sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "Lektorka", positionArg).
+			sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "Lektorka").
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	md := expectCourseAudit(h, "course_updated", 7)
 	h.db.ExpectQuery(adminGetSQL).WithArgs(7).WillReturnRows(courseRows(current))
 	h.db.ExpectCommit()
 
 	body := strings.Replace(fullCourseBody, `"Právo v praxi"`, `"Nový název"`, 1)
-	body = strings.Replace(body, `"lektor": "Lektorka"`, `"lektor": "Lektorka", "position": 0`, 1)
 	res := h.do(http.MethodPut, "/v1/admin/courses/7", body, withXRW, session)
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200, got %d %s", res.StatusCode, res.Body)
 	}
-	if *position != "0" {
-		t.Errorf("explicit position 0 must be stored, got %s", *position)
-	}
 	got := decodeJSON[map[string]any](t, *md)
-	if fmt.Sprint(got["changed_fields"]) != "[title position]" || got["slug_changed"] != false {
+	if fmt.Sprint(got["changed_fields"]) != "[title]" || got["slug_changed"] != false {
 		t.Errorf("unexpected audit metadata %s", *md)
 	}
 }
@@ -352,7 +344,7 @@ func TestAdminCourseUpdateUnchangedTitleKeepsSlug(t *testing.T) {
 	h.db.ExpectBegin()
 	h.db.ExpectQuery(lockCourseSQL).WithArgs(7).WillReturnRows(courseRows(sampleCourse()))
 	h.db.ExpectExec(updateCourseSQL).WithArgs(7, "pravo-v-praxi", "Právo", "Právo v praxi", "Lead", "8 vyučovacích hodin",
-		sqlmock.AnyArg(), "Anotace", sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "Lektorka", 3).
+		sqlmock.AnyArg(), "Anotace", sqlmock.AnyArg(), sqlmock.AnyArg(), sqlmock.AnyArg(), "Lektorka").
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	md := expectCourseAudit(h, "course_updated", 7)
 	h.db.ExpectQuery(adminGetSQL).WithArgs(7).WillReturnRows(courseRows(sampleCourse()))
@@ -382,8 +374,8 @@ func TestAdminCourseUpdateMissingOrDeletedIsNotFound(t *testing.T) {
 func TestAdminCourseUpdateValidatesBeforeTransaction(t *testing.T) {
 	h := newHarness(t) // no query may run
 	session := adminSession(t, h)
-	res := h.do(http.MethodPut, "/v1/admin/courses/7", `{"title":"","position":-1}`, withXRW, session)
-	if res.StatusCode != http.StatusBadRequest || validationFields(t, res.Body) != "title,position" {
+	res := h.do(http.MethodPut, "/v1/admin/courses/7", `{"title":"","meta":["a","A"]}`, withXRW, session)
+	if res.StatusCode != http.StatusBadRequest || validationFields(t, res.Body) != "title,meta[1]" {
 		t.Fatalf("expected field validation, got %d %s", res.StatusCode, res.Body)
 	}
 }

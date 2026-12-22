@@ -13,6 +13,9 @@ var (
 	ErrAlreadyPublished = errors.New("course is already published")
 	ErrNotPublished     = errors.New("course is not published")
 	ErrSlugConflict     = errors.New("could not allocate a unique slug")
+	// ErrOrderChanged means the submitted order no longer matches the
+	// non-deleted courses: one was added or deleted in the meantime.
+	ErrOrderChanged = errors.New("course list changed")
 )
 
 // CourseMinimal holds the fields of a published course shown in the public
@@ -78,8 +81,9 @@ type ListFilters struct {
 	Offset int
 }
 
-// Input is the editable content of a course as received from staff. Position
-// is nil when omitted: 0 on create, unchanged on update.
+// Input is the editable content of a course as received from staff. The
+// position is not part of it: new courses go to the end and the order changes
+// only through Reorder.
 type Input struct {
 	Field      string
 	Title      string
@@ -91,7 +95,6 @@ type Input struct {
 	Outcome    []string
 	Program    []ProgramBlock
 	Lektor     string
-	Position   *int
 }
 
 // ValidationError carries field errors rendered as a 400 validation response.

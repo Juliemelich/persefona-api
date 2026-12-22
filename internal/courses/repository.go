@@ -162,27 +162,82 @@ func (r *Repository) TakenSlugs(ctx context.Context, q database.Querier, base st
 	return slugs, rows.Err()
 }
 
-// Create inserts a draft and returns its ID.
-func (r *Repository) Create(ctx context.Context, q database.Querier, authorID int, slug string, c courseContent, position int) (int, error) {
+// Create inserts a draft at the end of the order (max position among
+// non-deleted courses + 1, or 0) and returns its ID. Two concurrent creates
+// may share a position; id then breaks the tie.
+func (r *Repository) Create(ctx context.Context, q database.Querier, authorID int, slug string, c courseContent) (int, error) {
 	program, err := encodeProgram(c.Program)
 	if err != nil {
 		return 0, err
 	}
 	query := `
 		INSERT INTO courses (author_id, slug, field, title, lead, hours, meta, detail_lead, for_whom, outcome, program, lektor, position)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+			(SELECT COALESCE(MAX(position) + 1, 0) FROM courses WHERE deleted_at IS NULL))
 		RETURNING id
 	`
 	var id int
 	err = q.QueryRowContext(ctx, query,
 		authorID, slug, c.Field, c.Title, c.Lead, c.Hours, pq.StringArray(c.Meta), c.DetailLead,
-		pq.StringArray(c.ForWhom), pq.StringArray(c.Outcome), program, c.Lektor, position,
+		pq.StringArray(c.ForWhom), pq.StringArray(c.Outcome), program, c.Lektor,
 	).Scan(&id)
 	return id, err
 }
 
-// Update replaces the editable content, slug and position of a course.
-func (r *Repository) Update(ctx context.Context, q database.Querier, id int, slug string, c courseContent, position int) error {
+// orderState is the course order as seen under lock: the non-deleted course
+// IDs and which of the requested IDs belong to soft-deleted courses.
+type orderState struct {
+	current map[int]struct{}
+	deleted map[int]struct{}
+}
+
+// LockOrder locks every non-deleted course and every requested course row
+// until the transaction ends, and reports which of them are deleted.
+// Requested IDs that never existed appear in neither set.
+func (r *Repository) LockOrder(ctx context.Context, tx *sql.Tx, ids []int) (orderState, error) {
+	rows, err := tx.QueryContext(ctx, `
+		SELECT id, deleted_at IS NOT NULL
+		FROM courses
+		WHERE deleted_at IS NULL OR id = ANY($1)
+		ORDER BY id
+		FOR UPDATE
+	`, pq.Array(ids))
+	if err != nil {
+		return orderState{}, err
+	}
+	defer rows.Close()
+
+	state := orderState{current: map[int]struct{}{}, deleted: map[int]struct{}{}}
+	for rows.Next() {
+		var id int
+		var deleted bool
+		if err := rows.Scan(&id, &deleted); err != nil {
+			return orderState{}, err
+		}
+		if deleted {
+			state.deleted[id] = struct{}{}
+		} else {
+			state.current[id] = struct{}{}
+		}
+	}
+	return state, rows.Err()
+}
+
+// SetOrder sets position to the index of each course in ids. updated_at is
+// kept: the order is not part of a course's content.
+func (r *Repository) SetOrder(ctx context.Context, q database.Querier, ids []int) error {
+	_, err := q.ExecContext(ctx, `
+		UPDATE courses
+		SET position = o.idx - 1
+		FROM unnest($1::int[]) WITH ORDINALITY AS o(id, idx)
+		WHERE courses.id = o.id
+	`, pq.Array(ids))
+	return err
+}
+
+// Update replaces the editable content and slug of a course; its position is
+// kept.
+func (r *Repository) Update(ctx context.Context, q database.Querier, id int, slug string, c courseContent) error {
 	program, err := encodeProgram(c.Program)
 	if err != nil {
 		return err
@@ -190,12 +245,12 @@ func (r *Repository) Update(ctx context.Context, q database.Querier, id int, slu
 	query := `
 		UPDATE courses
 		SET slug = $2, field = $3, title = $4, lead = $5, hours = $6, meta = $7, detail_lead = $8, for_whom = $9,
-			outcome = $10, program = $11, lektor = $12, position = $13, updated_at = NOW()
+			outcome = $10, program = $11, lektor = $12, updated_at = NOW()
 		WHERE id = $1
 	`
 	res, err := q.ExecContext(ctx, query,
 		id, slug, c.Field, c.Title, c.Lead, c.Hours, pq.StringArray(c.Meta), c.DetailLead,
-		pq.StringArray(c.ForWhom), pq.StringArray(c.Outcome), program, c.Lektor, position,
+		pq.StringArray(c.ForWhom), pq.StringArray(c.Outcome), program, c.Lektor,
 	)
 	return requireOneRow(res, err)
 }

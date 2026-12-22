@@ -116,6 +116,7 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 			r.Route("/courses", func(r chi.Router) {
 				r.Get("/", coursesHandlers.List)
 				r.Post("/", coursesHandlers.Create)
+				r.Put("/order", coursesHandlers.Reorder)
 				r.Get("/{id}", coursesHandlers.Get)
 				r.Put("/{id}", coursesHandlers.Update)
 				r.Delete("/{id}", coursesHandlers.Delete)

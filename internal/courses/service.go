@@ -64,16 +64,12 @@ func (s *Service) GetByID(ctx context.Context, id int) (*AdminCourse, error) {
 	return c, err
 }
 
-// Create stores a new draft and logs course_created in the same
-// transaction. An omitted position is 0.
+// Create stores a new draft at the end of the order and logs course_created
+// in the same transaction.
 func (s *Service) Create(ctx context.Context, actorID int, in Input) (*AdminCourse, error) {
 	c, err := prepareContent(in)
 	if err != nil {
 		return nil, err
-	}
-	position := 0
-	if c.Position != nil {
-		position = *c.Position
 	}
 
 	return s.withSlugRetry(ctx, func(ctx context.Context, tx *sql.Tx) (*AdminCourse, error) {
@@ -81,7 +77,7 @@ func (s *Service) Create(ctx context.Context, actorID int, in Input) (*AdminCour
 		if err != nil {
 			return nil, err
 		}
-		id, err := s.repo.Create(ctx, tx, actorID, slug, c, position)
+		id, err := s.repo.Create(ctx, tx, actorID, slug, c)
 		if err != nil {
 			return nil, err
 		}
@@ -93,8 +89,8 @@ func (s *Service) Create(ctx context.Context, actorID int, in Input) (*AdminCour
 }
 
 // Update replaces the content of a draft or published course under a row
-// lock. The slug follows the title only until the first publication; an
-// omitted position keeps the current one.
+// lock. The slug follows the title only until the first publication; the
+// position is kept.
 func (s *Service) Update(ctx context.Context, actorID, id int, in Input) (*AdminCourse, error) {
 	c, err := prepareContent(in)
 	if err != nil {
@@ -107,10 +103,6 @@ func (s *Service) Update(ctx context.Context, actorID, id int, in Input) (*Admin
 			return nil, err
 		}
 
-		position := current.Position
-		if c.Position != nil {
-			position = *c.Position
-		}
 		slug := current.Slug
 		if c.Title != current.Title && current.FirstPublishedAt == nil {
 			if slug, err = s.allocateSlug(ctx, tx, c.Title, id); err != nil {
@@ -118,11 +110,11 @@ func (s *Service) Update(ctx context.Context, actorID, id int, in Input) (*Admin
 			}
 		}
 
-		if err := s.repo.Update(ctx, tx, id, slug, c, position); err != nil {
+		if err := s.repo.Update(ctx, tx, id, slug, c); err != nil {
 			return nil, err
 		}
 		if err := s.logEvent(ctx, tx, actorID, id, audit.CourseUpdated, audit.Metadata{
-			"changed_fields": changedFields(current, c, position),
+			"changed_fields": changedFields(current, c),
 			"slug_changed":   slug != current.Slug,
 		}); err != nil {
 			return nil, err
@@ -193,6 +185,54 @@ func (s *Service) Delete(ctx context.Context, actorID, id int) error {
 		return s.logEvent(ctx, tx, actorID, id, audit.CourseDeleted, audit.Metadata{
 			"was_published": c.PublishedAt != nil,
 		})
+	})
+}
+
+// Reorder sets the public order to rawIDs, which must list every non-deleted
+// course exactly once. A malformed list or an ID of a course that never
+// existed is a validation error on ids; a list that is well formed but misses
+// a course or names a deleted one is ErrOrderChanged. One courses_reordered
+// event is logged in the same transaction. It returns the non-deleted
+// courses in the new order.
+func (s *Service) Reorder(ctx context.Context, actorID int, rawIDs []string) ([]*AdminCourse, error) {
+	ids, err := parseOrder(rawIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	return database.InTxResult(ctx, s.db, func(ctx context.Context, tx *sql.Tx) ([]*AdminCourse, error) {
+		state, err := s.repo.LockOrder(ctx, tx, ids)
+		if err != nil {
+			return nil, err
+		}
+		changed := len(ids) != len(state.current)
+		for _, id := range ids {
+			if _, ok := state.current[id]; ok {
+				continue
+			}
+			if _, ok := state.deleted[id]; !ok {
+				return nil, &ValidationError{Errors: []domain.ValidationError{{Field: "ids", Message: orderMessage}}}
+			}
+			changed = true
+		}
+		if changed {
+			return nil, ErrOrderChanged
+		}
+
+		if err := s.repo.SetOrder(ctx, tx, ids); err != nil {
+			return nil, err
+		}
+		if _, err := s.auditSvc.LogEvent(ctx, tx, audit.AuditLog{
+			ActorType:   domain.ActorTypeStaff,
+			ActorID:     &actorID,
+			SubjectType: audit.SubjectCourse,
+			Action:      audit.CoursesReordered,
+			Entity:      audit.Course,
+			Metadata:    audit.Metadata{"count": len(ids), "ids": ids},
+		}); err != nil {
+			return nil, err
+		}
+		return s.repo.List(ctx, tx, ListFilters{Limit: len(ids)})
 	})
 }
 

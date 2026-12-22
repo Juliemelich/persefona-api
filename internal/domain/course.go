@@ -51,10 +51,10 @@ type AdminCourse struct {
 
 // CourseRequest creates or replaces a course. All values are plain display
 // text (no HTML); strings and array items are trimmed, and arrays keep their
-// order. Omitted or null arrays are stored empty. position is the
-// admin-controlled public order (0..2147483647): omitted on create it is 0,
-// omitted on update the current position is kept. The slug, author and
-// publication state cannot be set through this request.
+// order. Omitted or null arrays are stored empty. The slug, author,
+// publication state and position cannot be set through this request: a new
+// course goes to the end and the order changes only through
+// PUT /v1/admin/courses/order.
 type CourseRequest struct {
 	Field      string               `json:"field" example:"Právo"`
 	Title      string               `json:"title" example:"Právo v praxi"`
@@ -66,8 +66,14 @@ type CourseRequest struct {
 	Outcome    []string             `json:"outcome" example:"Orientace v právní úpravě"`
 	Program    []CourseProgramBlock `json:"program"`
 	Lektor     string               `json:"lektor" example:"Kurz vede zkušená lektorka."`
-	Position   *int                 `json:"position,omitempty" minimum:"0" maximum:"2147483647" example:"0"`
 } // @name CourseRequest
+
+// CourseOrderRequest sets the public course order. ids lists every
+// non-deleted course (drafts and published) exactly once, as decimal strings
+// in the new order.
+type CourseOrderRequest struct {
+	IDs []string `json:"ids" example:"7,3,12"`
+} // @name CourseOrderRequest
 
 // CourseProgramBlock is one block of the course program. no is the block
 // number as text.

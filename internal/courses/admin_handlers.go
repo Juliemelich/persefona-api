@@ -102,7 +102,7 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 // Create stores a new draft course.
 //
 //	@Summary		Create course draft (admin)
-//	@Description	Creates a draft. The slug is generated from the title (as for articles) and is unique among all courses, including deleted ones. Values are plain text; strings and array items are trimmed and arrays keep their order. hours and program[].no are display strings. An omitted position is 0.
+//	@Description	Creates a draft. The slug is generated from the title (as for articles) and is unique among all courses, including deleted ones. Values are plain text; strings and array items are trimmed and arrays keep their order. hours and program[].no are display strings. The new course goes to the end of the order.
 //	@Tags			admin-courses
 //	@Accept			json
 //	@Produce		json
@@ -138,7 +138,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 // Update replaces the content of a draft or published course.
 //
 //	@Summary		Update course (admin)
-//	@Description	Replaces the content of a non-deleted draft or published course. The slug follows the title only until the course is first published and is preserved afterwards, also after unpublishing. An omitted position keeps the current one.
+//	@Description	Replaces the content of a non-deleted draft or published course. The slug follows the title only until the course is first published and is preserved afterwards, also after unpublishing. The position is kept; it changes only through PUT /v1/admin/courses/order.
 //	@Tags			admin-courses
 //	@Accept			json
 //	@Produce		json
@@ -252,6 +252,46 @@ func (h *Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// Reorder sets the public course order.
+//
+//	@Summary		Reorder courses (admin)
+//	@Description	Sets the public order of all non-deleted courses (drafts and published). ids must list every such course exactly once, as decimal strings in the new order. A malformed list (missing ids, an ID that is not a decimal string, an ID listed twice or an ID of a course that never existed) is 400 on ids. A list that misses a course or names a deleted one means the courses changed in the meantime and is 409. Returns all non-deleted courses in the new order. updated_at is not changed.
+//	@Tags			admin-courses
+//	@Produce		json
+//	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"
+//	@Param			request				body		domain.CourseOrderRequest				true	"Course IDs in the new order"
+//	@Success		200					{object}	domain.Response[[]domain.AdminCourse]	"Order saved"
+//	@Failure		400					{object}	domain.ValidationErrorResponse			"Invalid request body or course list"
+//	@Failure		401					{object}	domain.ErrorResponse					"Unauthorized"
+//	@Failure		403					{object}	domain.ErrorResponse					"Missing X-Requested-With header"
+//	@Failure		409					{object}	domain.ErrorResponse					"Course list changed"
+//	@Failure		500					{object}	domain.ErrorResponse					"Internal server error"
+//	@Router			/v1/admin/courses/order [put]
+//	@Security		CookieAuth
+func (h *Handlers) Reorder(w http.ResponseWriter, r *http.Request) {
+	actorID, ok := requireStaff(w, r)
+	if !ok {
+		return
+	}
+	body := &domain.CourseOrderRequest{}
+	if !decodeJSONBody(w, r, body) {
+		return
+	}
+
+	list, err := h.service.Reorder(r.Context(), actorID, body.IDs)
+	if err != nil {
+		renderServiceError(w, r, err, "failed to reorder courses")
+		return
+	}
+
+	items := make([]domain.AdminCourse, 0, len(list))
+	for _, c := range list {
+		items = append(items, toAdminCourse(c))
+	}
+	render.Status(r, http.StatusOK)
+	render.JSON(w, r, domain.Response[[]domain.AdminCourse]{Data: items})
+}
+
 // transition runs a publish/unpublish state change and renders the result.
 func (h *Handlers) transition(w http.ResponseWriter, r *http.Request, fn func(ctx context.Context, actorID, id int) (*AdminCourse, error), logMessage string) {
 	actorID, ok := requireStaff(w, r)
@@ -283,17 +323,25 @@ func requireStaff(w http.ResponseWriter, r *http.Request) (int, bool) {
 	return s.ID, true
 }
 
-// decodeInput reads exactly one JSON object of at most maxRequestBodyBytes
-// into an Input. Unknown fields are ignored, as for articles.
-func decodeInput(w http.ResponseWriter, r *http.Request) (Input, bool) {
-	body := &domain.CourseRequest{}
+// decodeJSONBody reads exactly one JSON value of at most
+// maxRequestBodyBytes into dst. Unknown fields are ignored, as for articles.
+func decodeJSONBody(w http.ResponseWriter, r *http.Request, dst any) bool {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxRequestBodyBytes))
-	if err := dec.Decode(body); err != nil {
+	if err := dec.Decode(dst); err != nil {
 		renderMessage(w, r, http.StatusBadRequest, "Invalid request body.")
-		return Input{}, false
+		return false
 	}
 	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		renderMessage(w, r, http.StatusBadRequest, "Invalid request body.")
+		return false
+	}
+	return true
+}
+
+// decodeInput reads a CourseRequest into an Input.
+func decodeInput(w http.ResponseWriter, r *http.Request) (Input, bool) {
+	body := &domain.CourseRequest{}
+	if !decodeJSONBody(w, r, body) {
 		return Input{}, false
 	}
 
@@ -312,7 +360,6 @@ func decodeInput(w http.ResponseWriter, r *http.Request) (Input, bool) {
 		Outcome:    body.Outcome,
 		Program:    program,
 		Lektor:     body.Lektor,
-		Position:   body.Position,
 	}, true
 }
 
@@ -334,6 +381,8 @@ func renderServiceError(w http.ResponseWriter, r *http.Request, err error, logMe
 		renderMessage(w, r, http.StatusConflict, "Course is already published.")
 	case errors.Is(err, ErrNotPublished):
 		renderMessage(w, r, http.StatusConflict, "Course is not published.")
+	case errors.Is(err, ErrOrderChanged):
+		renderMessage(w, r, http.StatusConflict, "Course list changed; reload and try again.")
 	case errors.Is(err, ErrSlugConflict):
 		renderMessage(w, r, http.StatusConflict, "Could not allocate a unique slug. Try again.")
 	default:

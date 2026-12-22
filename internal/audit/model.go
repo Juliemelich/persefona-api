@@ -61,6 +61,10 @@ var (
 	CoursePublished   = Action{"course_published"}
 	CourseUnpublished = Action{"course_unpublished"}
 	CourseDeleted     = Action{"course_deleted"}
+	// CoursesReordered records one change of the public course order. It has
+	// no subject or entity ID; metadata holds the course count and the
+	// numeric course IDs in their new order.
+	CoursesReordered = Action{"courses_reordered"}
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}

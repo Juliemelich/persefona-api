@@ -2,8 +2,8 @@ package courses
 
 import (
 	"fmt"
-	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -26,7 +26,6 @@ const (
 	maxProgramNoLength    = 20
 	maxProgramTitleLength = 300
 	maxProgramTextLength  = 5000
-	maxPosition           = math.MaxInt32
 )
 
 // courseContent is validated, normalized course content ready to store.
@@ -42,8 +41,6 @@ type courseContent struct {
 	Outcome    []string
 	Program    []ProgramBlock
 	Lektor     string
-	// Position is nil when the client omitted it.
-	Position *int
 }
 
 // prepareContent trims every value, keeps array order and reports all field
@@ -57,7 +54,6 @@ func prepareContent(in Input) (courseContent, error) {
 		Hours:      strings.TrimSpace(in.Hours),
 		DetailLead: strings.TrimSpace(in.DetailLead),
 		Lektor:     strings.TrimSpace(in.Lektor),
-		Position:   in.Position,
 	}
 
 	errs := []domain.ValidationError{}
@@ -137,9 +133,6 @@ func prepareContent(in Input) (courseContent, error) {
 	}
 
 	tooLong("lektor", c.Lektor, maxLektorLength)
-	if c.Position != nil && (*c.Position < 0 || *c.Position > maxPosition) {
-		add("position", "Position must be an integer between 0 and 2147483647.")
-	}
 
 	if len(errs) > 0 {
 		return courseContent{}, &ValidationError{Errors: errs}
@@ -207,7 +200,7 @@ func validateForPublish(c *AdminCourse) error {
 }
 
 // changedFields lists the names (never the values) of edited fields.
-func changedFields(before *AdminCourse, after courseContent, position int) []string {
+func changedFields(before *AdminCourse, after courseContent) []string {
 	fields := []string{}
 	add := func(name string, changed bool) {
 		if changed {
@@ -224,6 +217,33 @@ func changedFields(before *AdminCourse, after courseContent, position int) []str
 	add("outcome", !slices.Equal(nonNil(before.Outcome), after.Outcome))
 	add("program", !slices.Equal(before.Program, after.Program))
 	add("lektor", before.Lektor != after.Lektor)
-	add("position", before.Position != position)
 	return fields
+}
+
+// orderMessage is the ids error of a malformed reorder request.
+const orderMessage = "Must list every course exactly once."
+
+// parseOrder turns the submitted course IDs into numbers. A missing list, an
+// ID that is not a positive decimal INT or an ID listed twice is a malformed
+// request; whether the list matches the current courses is checked later
+// under lock.
+func parseOrder(raw []string) ([]int, error) {
+	invalid := &ValidationError{Errors: []domain.ValidationError{{Field: "ids", Message: orderMessage}}}
+	if raw == nil {
+		return nil, invalid
+	}
+	ids := make([]int, 0, len(raw))
+	seen := make(map[int]struct{}, len(raw))
+	for _, s := range raw {
+		id, err := strconv.ParseInt(s, 10, 32)
+		if err != nil || id < 1 || strconv.FormatInt(id, 10) != s {
+			return nil, invalid
+		}
+		if _, dup := seen[int(id)]; dup {
+			return nil, invalid
+		}
+		seen[int(id)] = struct{}{}
+		ids = append(ids, int(id))
+	}
+	return ids, nil
 }
