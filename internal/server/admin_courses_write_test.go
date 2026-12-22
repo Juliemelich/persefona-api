@@ -394,3 +394,37 @@ func TestAdminCourseUpdateAuditFailureRollsBack(t *testing.T) {
 		t.Fatalf("expected 500, got %d %s", res.StatusCode, res.Body)
 	}
 }
+
+func TestAdminCourseUpdatePublishedKeepsPublishRequirements(t *testing.T) {
+	h := newHarness(t)
+	session := adminSession(t, h)
+	h.db.ExpectBegin()
+	h.db.ExpectQuery(lockCourseSQL).WithArgs(7).WillReturnRows(courseRows(sampleCourse().published()))
+	h.db.ExpectRollback()
+
+	// Valid for a draft, but it would empty the published card and detail.
+	res := h.do(http.MethodPut, "/v1/admin/courses/7", `{"title":"Právo v praxi","field":"Právo","hours":"8 hodin","lektor":"L"}`, withXRW, session)
+	if res.StatusCode != http.StatusBadRequest || validationFields(t, res.Body) != "lead,detail_lead,program" {
+		t.Fatalf("expected publish requirements, got %d %s", res.StatusCode, res.Body)
+	}
+	if !strings.Contains(res.Body, `"message":"Lead is required for publishing."`) ||
+		!strings.Contains(res.Body, `"message":"At least one program block is required for publishing."`) {
+		t.Fatalf("expected the publishing messages, got %s", res.Body)
+	}
+}
+
+func TestAdminCourseUpdatePublishedWithCompleteContent(t *testing.T) {
+	h := newHarness(t)
+	session := adminSession(t, h)
+	current := sampleCourse().published()
+	h.db.ExpectBegin()
+	h.db.ExpectQuery(lockCourseSQL).WithArgs(7).WillReturnRows(courseRows(current))
+	h.db.ExpectExec(updateCourseSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+	expectCourseAudit(h, "course_updated", 7)
+	h.db.ExpectQuery(adminGetSQL).WithArgs(7).WillReturnRows(courseRows(current))
+	h.db.ExpectCommit()
+
+	if res := h.do(http.MethodPut, "/v1/admin/courses/7", fullCourseBody, withXRW, session); res.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d %s", res.StatusCode, res.Body)
+	}
+}

@@ -89,8 +89,9 @@ func (s *Service) Create(ctx context.Context, actorID int, in Input) (*AdminCour
 }
 
 // Update replaces the content of a draft or published course under a row
-// lock. The slug follows the title only until the first publication; the
-// position is kept.
+// lock. A published course must keep everything publishing requires. The
+// slug follows the title only until the first publication; the position is
+// kept.
 func (s *Service) Update(ctx context.Context, actorID, id int, in Input) (*AdminCourse, error) {
 	c, err := prepareContent(in)
 	if err != nil {
@@ -101,6 +102,11 @@ func (s *Service) Update(ctx context.Context, actorID, id int, in Input) (*Admin
 		current, err := s.lockCourse(ctx, tx, id)
 		if err != nil {
 			return nil, err
+		}
+		if current.PublishedAt != nil {
+			if err := validateForPublish(c.asCourse()); err != nil {
+				return nil, err
+			}
 		}
 
 		slug := current.Slug
@@ -133,7 +139,7 @@ func (s *Service) Publish(ctx context.Context, actorID, id int) (*AdminCourse, e
 		if c.PublishedAt != nil {
 			return nil, ErrAlreadyPublished
 		}
-		if err := validateForPublish(c); err != nil {
+		if err := validateForPublish(&c.Course); err != nil {
 			return nil, err
 		}
 

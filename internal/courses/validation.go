@@ -179,8 +179,9 @@ func repeatsEarlier(earlier []string, item string) bool {
 
 // validateForPublish requires the texts every public card and detail shows
 // and at least one program block, so the detail never has an empty "Obsah
-// kurzu" section. meta, for_whom and outcome may stay empty.
-func validateForPublish(c *AdminCourse) error {
+// kurzu" section. meta, for_whom and outcome may stay empty. It applies when
+// publishing and to every update of a published course.
+func validateForPublish(c *Course) error {
 	errs := []domain.ValidationError{}
 	for _, f := range []struct{ field, value, label string }{
 		{"title", c.Title, "Title"},
@@ -201,6 +202,20 @@ func validateForPublish(c *AdminCourse) error {
 		return &ValidationError{Errors: errs}
 	}
 	return nil
+}
+
+// asCourse is the content as the website would show it, for the publish
+// check of an update.
+func (c courseContent) asCourse() *Course {
+	return &Course{
+		CourseMinimal: CourseMinimal{Field: c.Field, Title: c.Title, Lead: c.Lead, Hours: c.Hours},
+		Meta:          c.Meta,
+		DetailLead:    c.DetailLead,
+		ForWhom:       c.ForWhom,
+		Outcome:       c.Outcome,
+		Program:       c.Program,
+		Lektor:        c.Lektor,
+	}
 }
 
 // changedFields lists the names (never the values) of edited fields.

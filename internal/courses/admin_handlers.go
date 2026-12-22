@@ -138,7 +138,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 // Update replaces the content of a draft or published course.
 //
 //	@Summary		Update course (admin)
-//	@Description	Replaces the content of a non-deleted draft or published course. The slug follows the title only until the course is first published and is preserved afterwards, also after unpublishing. The position is kept; it changes only through PUT /v1/admin/courses/order.
+//	@Description	Replaces the content of a non-deleted draft or published course. A published course must keep everything publishing requires (non-blank title, field, lead, hours, detail_lead and lektor and at least one program block); otherwise the update is rejected with the same field errors as publishing. The slug follows the title only until the course is first published and is preserved afterwards, also after unpublishing. The position is kept; it changes only through PUT /v1/admin/courses/order.
 //	@Tags			admin-courses
 //	@Accept			json
 //	@Produce		json
@@ -146,7 +146,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 //	@Param			id					path		integer								true	"Course ID"
 //	@Param			request				body		domain.CourseRequest				true	"Course content"
 //	@Success		200					{object}	domain.Response[domain.AdminCourse]	"Course updated"
-//	@Failure		400					{object}	domain.ValidationErrorResponse		"Invalid course ID or request body"
+//	@Failure		400					{object}	domain.ValidationErrorResponse		"Invalid course ID or request body, or a published course would lose required content"
 //	@Failure		401					{object}	domain.ErrorResponse				"Unauthorized"
 //	@Failure		403					{object}	domain.ErrorResponse				"Missing X-Requested-With header"
 //	@Failure		404					{object}	domain.ErrorResponse				"Course not found"
