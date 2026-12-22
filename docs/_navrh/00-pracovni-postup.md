@@ -9,10 +9,12 @@ Všechna tři repa leží v `~/Repozitare/Persefona/`. Nadřazená složka není
 | Repo | Role | Lokálně |
 |---|---|---|
 | `persefona-api` | Go REST API, PostgreSQL, Valkey, S3 úložiště (lokálně Garage); plán a stav projektu v `docs/_navrh/` | API `http://localhost:3001` |
-| `persefona-webapp` | veřejný web, SvelteKit SSR (`adapter-node`) | `http://localhost:5173` |
+| `persefona-webapp` | veřejný web, SvelteKit SSR (`adapter-node`) | `http://localhost:5175` |
 | `persefona-admin` | administrace obsahu webu, SvelteKit SPA (`adapter-static`) | `http://localhost:5174` |
 
 Lokální služby z `persefona-api/docker-compose.yml`: PostgreSQL `5434`, Valkey `6380`, Garage (S3 API) `9001`, vše jen na `127.0.0.1`.
+
+**Porty jsou zvolené tak, aby Persefona běžela současně s projekty Devcare a M2safe** (jejich servery drží např. 3000 a 5173). Dev servery webu i adminu mají pevný port s `--strictPort`: když je port obsazený, nenaběhnou, místo aby si potichu vzaly jiný. Cizí servery a kontejnery nikdy nezastavuj; když blokují port Persefony, zastav se a napiš to uživatelce.
 
 ### Spuštění celého řetězce
 
@@ -23,7 +25,7 @@ make migrate                # jen lokální databáze
 make dev                    # API na 3001 (Air)
 
 cd ~/Repozitare/Persefona/persefona-webapp
-npm run dev                 # web na 5173
+npm run dev                 # web na 5175
 
 cd ~/Repozitare/Persefona/persefona-admin
 npm run dev                 # admin na 5174
