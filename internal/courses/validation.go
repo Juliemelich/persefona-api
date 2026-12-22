@@ -79,6 +79,8 @@ func prepareContent(in Input) (courseContent, error) {
 			name := fmt.Sprintf("%s[%d]", field, i)
 			if item == "" {
 				add(name, "Item must not be blank.")
+			} else if repeatsEarlier(out, item) {
+				add(name, duplicateItemMessage)
 			}
 			tooLong(name, item, maxListItemLength)
 			out = append(out, item)
@@ -102,12 +104,16 @@ func prepareContent(in Input) (courseContent, error) {
 	if len(in.Program) > maxProgramBlocks {
 		add("program", fmt.Sprintf("Must not contain more than %d blocks.", maxProgramBlocks))
 	} else {
+		numbers := make([]string, 0, len(in.Program))
 		for i, b := range in.Program {
 			b = ProgramBlock{No: strings.TrimSpace(b.No), Title: strings.TrimSpace(b.Title), Text: strings.TrimSpace(b.Text)}
 			prefix := fmt.Sprintf("program[%d]", i)
 			if b.No == "" {
 				add(prefix+".no", "Block number is required.")
+			} else if repeatsEarlier(numbers, b.No) {
+				add(prefix+".no", duplicateItemMessage)
 			}
+			numbers = append(numbers, b.No)
 			tooLong(prefix+".no", b.No, maxProgramNoLength)
 			if b.Title == "" {
 				add(prefix+".title", "Block title is required.")
@@ -127,6 +133,26 @@ func prepareContent(in Input) (courseContent, error) {
 		return courseContent{}, &ValidationError{Errors: errs}
 	}
 	return c, nil
+}
+
+// duplicateItemMessage marks the second and later occurrence of an item the
+// website uses as an {#each} key.
+const duplicateItemMessage = "Duplicate item."
+
+// sameText reports whether two trimmed values are the same text, ignoring
+// letter case and runs of whitespace, so near-identical items are caught too.
+func sameText(a, b string) bool {
+	return strings.EqualFold(strings.Join(strings.Fields(a), " "), strings.Join(strings.Fields(b), " "))
+}
+
+// repeatsEarlier reports whether item is the same text as any earlier item.
+func repeatsEarlier(earlier []string, item string) bool {
+	for _, e := range earlier {
+		if sameText(e, item) {
+			return true
+		}
+	}
+	return false
 }
 
 // validateForPublish requires the texts every public card and detail shows.

@@ -193,6 +193,10 @@ func TestAdminCourseCreateValidatesFields(t *testing.T) {
 		"position over INT":   {`{"title":"A","position":2147483648}`, "position"},
 		"several fields":      {`{"title":"","meta":[""],"position":-5}`, "title,meta[0],position"},
 		"null items rejected": {`{"title":"A","for_whom":[null]}`, "for_whom[0]"},
+		"duplicate meta":      {`{"title":"A","meta":["Akreditace MPSV","x"," akreditace  mpsv "]}`, "meta[2]"},
+		"duplicate for_whom":  {`{"title":"A","for_whom":["Policisté","POLICISTÉ","Policisté"]}`, "for_whom[1],for_whom[2]"},
+		"duplicate outcome":   {`{"title":"A","outcome":["Víte, kam předat","víte,  kam předat"]}`, "outcome[1]"},
+		"duplicate block no":  {`{"title":"A","program":[{"no":"01","title":"A"},{"no":"02","title":"B"},{"no":" 01","title":"C"}]}`, "program[2].no"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
