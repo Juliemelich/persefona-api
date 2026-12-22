@@ -6,10 +6,12 @@ Go REST API for Persefona. It provides:
   [Health and readiness](#health-and-readiness))
 - staff authentication (login, refresh, logout, userinfo) using cookies
 - the articles API: public list/detail and staff-authenticated admin CRUD
-- the public courses list/detail (see [Courses](#courses))
+- the courses API: public list/detail and staff-authenticated admin CRUD
+  (see [Courses](#courses))
 - article cover image upload/removal and the public `GET /images/*` route
   (see [Cover images](#cover-images))
-- an audit log written in the same transaction as every article mutation
+- an audit log written in the same transaction as every article and course
+  mutation
 - own-profile email and password changes for the signed-in staff member
   (see [Own profile](#own-profile))
 - migrations for `staff`, `audit_logs`, `articles`, `article_translations` and
@@ -370,8 +372,7 @@ Request body: `{"title","perex","content_html","reading_minutes"?,"cover_image_a
 
 ## Courses
 
-Public read-only routes (no authentication). There are no admin course
-routes yet.
+Public read-only routes (no authentication):
 
 | Route | Description |
 |---|---|
@@ -384,6 +385,53 @@ and `lektor`. All values are strings returned unchanged (`hours` and
 `program[].no`, e.g. `"01"`, are display strings); array fields are always
 arrays in stored order, `[]` when empty. Internal IDs, position, author and
 publication state are not exposed.
+
+Admin routes under `/v1/admin/courses` require the staff session cookie;
+mutations also require `X-Requested-With`. Responses are `no-store`.
+
+| Route | Description |
+|---|---|
+| `GET /?status=draft\|published&limit=&offset=` | Non-deleted courses in public order (`position ASC, id ASC`); `limit` 1–100 (default 25) |
+| `POST /` | Create a draft (`201`) |
+| `GET /{id}` | Get a draft or published course |
+| `PUT /{id}` | Replace the content (draft or published) |
+| `POST /{id}/publish` | Requires non-blank `title`, `field`, `lead`, `hours`, `detail_lead`, `lektor`; sets `published_at` to now and, the first time only, `first_published_at` |
+| `POST /{id}/unpublish` | Sets `published_at` to `null`; `first_published_at` is kept |
+| `DELETE /{id}` | Soft delete (`204`) |
+
+Admin items: `id` (decimal string), `author_id`, `status` (`draft` or
+`published`), `position`, `slug`, every public field, `published_at`,
+`first_published_at`, `created_at`, `updated_at` (RFC 3339 UTC or `null`).
+
+Request body: `{"field","title","lead","hours","meta","detail_lead","for_whom","outcome","program","lektor","position"?}`.
+
+- Values are plain text (no HTML, attachments or feedback). Strings and array
+  items are trimmed; arrays keep their order; omitted or `null` arrays are
+  stored as `[]`. `hours` and `program[].no` stay display strings (`"01"`); a
+  numeric `no` is an invalid body.
+- `title` is required. Limits (characters): `title` 300, `field` and `hours`
+  100, `lead` and `lektor` 2000, `detail_lead` 10000; `meta`, `for_whom`,
+  `outcome` at most 50 non-blank items of 1000; `program` at most 50 blocks
+  with required `no` (20) and `title` (300) and optional `text` (5000).
+  Errors name the field, e.g. `meta[1]` or `program[0].no`. Bodies over
+  1 MiB, malformed JSON or trailing data are `400 Invalid request body.`.
+- `position` is an integer 0–2147483647: omitted on create it is `0`, omitted
+  on update the current position is kept.
+- Slugs use the article slug rules (fallback `kurz`), are unique among all
+  courses including soft-deleted ones (`-2`, `-3`, … on collision), follow the
+  title until the first publication and are then preserved, also after
+  unpublishing. Concurrent conflicts on `uq_courses_slug` are retried; after
+  five attempts the API answers `409`. Updates and state changes lock the row.
+- Publishing a published course or unpublishing a draft is `409`; missing or
+  deleted courses are `404`.
+- Every mutation writes an audit event (`course_created`, `course_updated`,
+  `course_published`, `course_unpublished`, `course_deleted`; entity and
+  subject `course`) in the same transaction; an audit failure rolls the change
+  back. Metadata holds only field names and flags, never course text.
+- `go test -tags integration ./internal/server/` with `DB_CONNECTION_STRING`
+  set to a migrated local database runs the end-to-end course lifecycle test.
+  It creates and then deletes its own synthetic staff, courses and course
+  audit rows.
 
 ## Cover images
 

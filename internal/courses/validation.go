@@ -1,0 +1,174 @@
+package courses
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/Juliemelich/persefona-api/internal/domain"
+)
+
+// Write limits in Unicode characters. They bound every stored value; the
+// request body itself is capped separately.
+const (
+	maxTitleLength        = 300
+	maxFieldLength        = 100
+	maxHoursLength        = 100
+	maxLeadLength         = 2000
+	maxDetailLeadLength   = 10000
+	maxLektorLength       = 2000
+	maxListItems          = 50
+	maxListItemLength     = 1000
+	maxProgramBlocks      = 50
+	maxProgramNoLength    = 20
+	maxProgramTitleLength = 300
+	maxProgramTextLength  = 5000
+	maxPosition           = math.MaxInt32
+)
+
+// courseContent is validated, normalized course content ready to store.
+// Arrays are never nil.
+type courseContent struct {
+	Field      string
+	Title      string
+	Lead       string
+	Hours      string
+	Meta       []string
+	DetailLead string
+	ForWhom    []string
+	Outcome    []string
+	Program    []ProgramBlock
+	Lektor     string
+	// Position is nil when the client omitted it.
+	Position *int
+}
+
+// prepareContent trims every value, keeps array order and reports all field
+// errors at once. Values are plain text and are otherwise stored unchanged,
+// so hours and program[].no stay display strings ("01").
+func prepareContent(in Input) (courseContent, error) {
+	c := courseContent{
+		Field:      strings.TrimSpace(in.Field),
+		Title:      strings.TrimSpace(in.Title),
+		Lead:       strings.TrimSpace(in.Lead),
+		Hours:      strings.TrimSpace(in.Hours),
+		DetailLead: strings.TrimSpace(in.DetailLead),
+		Lektor:     strings.TrimSpace(in.Lektor),
+		Position:   in.Position,
+	}
+
+	errs := []domain.ValidationError{}
+	add := func(field, message string) {
+		errs = append(errs, domain.ValidationError{Field: field, Message: message})
+	}
+	tooLong := func(field, value string, limit int) {
+		if utf8.RuneCountInString(value) > limit {
+			add(field, fmt.Sprintf("Must not exceed %d characters.", limit))
+		}
+	}
+	list := func(field string, items []string) []string {
+		if len(items) > maxListItems {
+			add(field, fmt.Sprintf("Must not contain more than %d items.", maxListItems))
+			return []string{}
+		}
+		out := make([]string, 0, len(items))
+		for i, item := range items {
+			item = strings.TrimSpace(item)
+			name := fmt.Sprintf("%s[%d]", field, i)
+			if item == "" {
+				add(name, "Item must not be blank.")
+			}
+			tooLong(name, item, maxListItemLength)
+			out = append(out, item)
+		}
+		return out
+	}
+
+	tooLong("field", c.Field, maxFieldLength)
+	if c.Title == "" {
+		add("title", "Title is required.")
+	}
+	tooLong("title", c.Title, maxTitleLength)
+	tooLong("lead", c.Lead, maxLeadLength)
+	tooLong("hours", c.Hours, maxHoursLength)
+	c.Meta = list("meta", in.Meta)
+	tooLong("detail_lead", c.DetailLead, maxDetailLeadLength)
+	c.ForWhom = list("for_whom", in.ForWhom)
+	c.Outcome = list("outcome", in.Outcome)
+
+	c.Program = []ProgramBlock{}
+	if len(in.Program) > maxProgramBlocks {
+		add("program", fmt.Sprintf("Must not contain more than %d blocks.", maxProgramBlocks))
+	} else {
+		for i, b := range in.Program {
+			b = ProgramBlock{No: strings.TrimSpace(b.No), Title: strings.TrimSpace(b.Title), Text: strings.TrimSpace(b.Text)}
+			prefix := fmt.Sprintf("program[%d]", i)
+			if b.No == "" {
+				add(prefix+".no", "Block number is required.")
+			}
+			tooLong(prefix+".no", b.No, maxProgramNoLength)
+			if b.Title == "" {
+				add(prefix+".title", "Block title is required.")
+			}
+			tooLong(prefix+".title", b.Title, maxProgramTitleLength)
+			tooLong(prefix+".text", b.Text, maxProgramTextLength)
+			c.Program = append(c.Program, b)
+		}
+	}
+
+	tooLong("lektor", c.Lektor, maxLektorLength)
+	if c.Position != nil && (*c.Position < 0 || *c.Position > maxPosition) {
+		add("position", "Position must be an integer between 0 and 2147483647.")
+	}
+
+	if len(errs) > 0 {
+		return courseContent{}, &ValidationError{Errors: errs}
+	}
+	return c, nil
+}
+
+// validateForPublish requires the texts every public card and detail shows.
+// Array fields may stay empty.
+func validateForPublish(c *AdminCourse) error {
+	errs := []domain.ValidationError{}
+	for _, f := range []struct{ field, value, label string }{
+		{"title", c.Title, "Title"},
+		{"field", c.Field, "Field"},
+		{"lead", c.Lead, "Lead"},
+		{"hours", c.Hours, "Hours"},
+		{"detail_lead", c.DetailLead, "Detail lead"},
+		{"lektor", c.Lektor, "Lektor"},
+	} {
+		if strings.TrimSpace(f.value) == "" {
+			errs = append(errs, domain.ValidationError{Field: f.field, Message: f.label + " is required for publishing."})
+		}
+	}
+	if len(errs) > 0 {
+		return &ValidationError{Errors: errs}
+	}
+	return nil
+}
+
+// changedFields lists the names (never the values) of edited fields.
+func changedFields(before *AdminCourse, after courseContent, position int) []string {
+	fields := []string{}
+	add := func(name string, changed bool) {
+		if changed {
+			fields = append(fields, name)
+		}
+	}
+	add("field", before.Field != after.Field)
+	add("title", before.Title != after.Title)
+	add("lead", before.Lead != after.Lead)
+	add("hours", before.Hours != after.Hours)
+	add("meta", !slices.Equal(nonNil(before.Meta), after.Meta))
+	add("detail_lead", before.DetailLead != after.DetailLead)
+	add("for_whom", !slices.Equal(nonNil(before.ForWhom), after.ForWhom))
+	add("outcome", !slices.Equal(nonNil(before.Outcome), after.Outcome))
+	add("program", !slices.Equal(before.Program, after.Program))
+	add("lektor", before.Lektor != after.Lektor)
+	add("position", before.Position != position)
+	return fields
+}

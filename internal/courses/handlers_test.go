@@ -11,6 +11,8 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/go-chi/chi/v5"
+
+	"github.com/Juliemelich/persefona-api/internal/audit"
 )
 
 var (
@@ -58,7 +60,7 @@ func newHarness(t *testing.T) (func(path string) testResponse, sqlmock.Sqlmock) 
 		_ = db.Close()
 	})
 
-	h := NewHandlers(NewService(db))
+	h := NewHandlers(NewService(db, audit.NewService(db)))
 	r := chi.NewRouter()
 	r.Get("/v1/courses", h.ListPublished)
 	r.Get("/v1/courses/{slug}", h.GetPublished)
