@@ -98,6 +98,7 @@ Vědomé odchylky od vzorů:
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
 - API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit;
 - admin: úvodní stránka `/` (sem vede přihlášení) má jen nadpis „Administrace“. Možnosti: přesměrovat na články, nebo jednoduchý přehled.
+- web + API: detail článku má stejné riziko jako detail kurzu. Název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit zkrátil na 120 znaků (úkol 5); na 320 × 568 px to samo nestačí, viz řešení hlavičky detailu kurzu. Samostatný úkol: ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a podle výsledku zkrátit limit, nebo upravit hlavičku (linka nad název na mobilu).
 
 Ponechává se, jak je: `app.css` v adminu místo `routes/layout.css`, chi v5, commitované OpenAPI v `docs/` bez swag runtime, cookies místo Bearer.
 
