@@ -19,10 +19,17 @@ func baseSlug(title string) string {
 	return fallbackSlug
 }
 
-// nextFreeSlug returns base when it is not taken, otherwise the first of
-// base-2, base-3, ... that is not taken.
+// reservedSlugs are paths under /v1/courses/ kept for future endpoints
+// (course feedback), so no course can claim them. They count as taken.
+var reservedSlugs = []string{"feedbacks"}
+
+// nextFreeSlug returns base when it is neither taken nor reserved, otherwise
+// the first of base-2, base-3, ... that is free.
 func nextFreeSlug(base string, taken []string) string {
-	used := make(map[string]struct{}, len(taken))
+	used := make(map[string]struct{}, len(taken)+len(reservedSlugs))
+	for _, s := range reservedSlugs {
+		used[s] = struct{}{}
+	}
 	for _, s := range taken {
 		used[s] = struct{}{}
 	}
