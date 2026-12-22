@@ -24,16 +24,23 @@ Plný `npm audit` našel 23 nálezů, `npm audit --omit=dev` žádný. Samotné 
 
 ## Otázky pro klientku
 
-Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2).
+Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) a z návrhu fáze 1 [05-navrh-faze-1.md](05-navrh-faze-1.md) (kap. 9.2, značky K1–K7).
 
 1. Otevírací doba: jak často se mění (svátky, provoz)? Podle toho zůstane v kódu, nebo bude později editovatelná (Q1).
-2. Víceleté projekty v „Podporují nás“: má se projekt zobrazit ve všech letech, kdy běží (Q5)?
+2. Víceleté projekty v „Podporují nás“: má se projekt zobrazit ve všech letech, kdy běží, nebo jen v roce zahájení (Q5, K1)? Model zvládne obojí.
 3. Mediální výstupy: chce je organizace na webu? Do rozhodnutí je sekce skrytá (Q7).
-4. Fotky poradny (Kdo jsme) a z kurzů (Vzdělávání): dodá je organizace, s jakými souhlasy a jak často se budou měnit (Q8)?
-5. Názvy kurzů se slovem „oběť“: jsou vázané na akreditaci MPSV? Pokud ano, zůstanou (Q9).
-6. Rok založení: docs/02 uvádí 2005, web `FOUNDED_YEAR` 2007. Který platí?
-7. Registrující úřad sociální služby a akreditace pro text na `/kdo-jsme`.
+4. Fotky poradny (Kdo jsme) a z kurzů (Vzdělávání): dodá je organizace, kdy, s jakými souhlasy a jak často se budou měnit (Q8, K3)? Fotka poradny aspoň 1320 × 880 px, na šířku, bez rozpoznatelných klientů a návštěvníků.
+5. Kurzy (K6): anotace, program, „pro koho je“, „co si odnesete“, věta o lektorkách a obory (dnešní texty kromě názvů a rozsahu jsou ukázka). Názvy se slovem „oběť“: jsou vázané na akreditaci MPSV? Pokud ano, zůstanou (Q9). Platí akreditace MPSV pro všechny kurzy (popis sekce „Akreditované moduly MPSV“)?
+6. Rok založení: docs/02 uvádí 2005, web `FOUNDED_YEAR` 2007. Který platí (K7)?
+7. Registrující úřad sociální služby a akreditace pro text na `/kdo-jsme` (K7).
 8. Kontakt pro vzdělávání: e-mail (`EDUCATION_CONTACT.email`) a doba pro objednávky kurzů (`EDUCATION_CONTACT.hours`, dnes „každý pracovní den 9–17 h“ převzaté ze stávajícího textu) jsou neověřené.
+9. Statistiky na Kdo jsme (K2): za který rok a jaká čísla (4, nejvýš 8)? Dnes jsou na webu čísla z výroční zprávy 2020.
+10. Výroční zprávy (K4): od kterého roku je zveřejnit a dodat PDF. Jsou bez osobních údajů klientů a bez interních údajů ve vlastnostech souboru (autor, název)?
+11. Projekty a poskytovatelé po letech (K5): názvy, popisy, období realizace, poskytovatelé a jejich loga v PNG s průhledným pozadím. Vyžaduje některý poskytovatel (zejména EU) povinnou větu nebo určitou podobu loga?
+
+## Požadavky na budoucí obsah webu
+
+1. Stránka `/jak-skryt-navstevu` (dnes „Obsah teprve vznikne“) musí kromě historie prohlížeče zmínit i **mazání stažených souborů**. Chrome na Androidu PDF výročních zpráv vždy stáhne do složky Stažené, i když je API posílá k zobrazení v prohlížeči ([05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 4.6). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`, nejspíš s ověřením u klientky.
 
 ## Budoucí správa redaktorských účtů
 
