@@ -98,6 +98,10 @@ Vědomé odchylky od vzorů:
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
 - API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit;
 - admin: úvodní stránka `/` (sem vede přihlášení) má jen nadpis „Administrace“. Možnosti: přesměrovat na články, nebo jednoduchý přehled.
+- admin: varování při opuštění stránky s neuloženými změnami (`beforeNavigate`) pro články i kurzy;
+- admin: „Pro koho je“ a „Co si odnesete“ ve formuláři kurzu jako víceřádková pole (položka smí mít až 1000 znaků);
+- admin: sjednotit „Uložit“ aktivní jen při změně i ve formuláři článku (kurzy to už mají);
+- admin: přejmenovat `ArticleStatusBadge` na obecný `StatusBadge` (používají ho i kurzy).
 
 Ponechává se, jak je: `app.css` v adminu místo `routes/layout.css`, chi v5, commitované OpenAPI v `docs/` bez swag runtime, cookies místo Bearer.
 
@@ -154,7 +158,7 @@ Na konci každého úkolu aktualizuj `04-stav-projektu.md` (co je hotové, rozpr
 
 - Vizuálně se ověřuje přes Playwright MCP (výstup ve `.playwright-mcp/`, ignorovaný gitem).
 - Dev servery a procesy, které spustíš, na konci ukonči.
-- Web při chybě API potichu zobrazí ukázková data z `src/lib/const/placeholder-*.ts`. Stránka, která vypadá správně, proto nedokazuje napojení na API. Napojení ověřuj změnou, která je vidět jen z API (upravený text v adminu nebo v lokální DB), a v logu API zkontroluj, že požadavek přišel. Po ověření takovou změnu vrať.
+- Web při chybě API potichu zobrazí ukázková data z `src/lib/const/placeholder-*.ts`. Stránka, která vypadá správně, proto nedokazuje napojení na API. Napojení ověřuj změnou, která je vidět jen z API (upravený text v adminu nebo v lokální DB), a ověř, že požadavek do API přišel. API dnes nezapisuje jednotlivé požadavky do logu, příchod požadavku se proto dokládá auditním záznamem v lokální DB (tabulka `audit_logs`, např. `course_updated` s `changed_fields`), až bude logování požadavků, tak i logem API. Po ověření takovou změnu vrať.
 
 ## Responzivita
 
