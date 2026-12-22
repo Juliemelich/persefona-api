@@ -7,7 +7,7 @@ Go REST API for Persefona. It provides:
 - staff authentication (login, refresh, logout, userinfo) using cookies
 - the articles API: public list/detail and staff-authenticated admin CRUD
 - the courses API: public list/detail and staff-authenticated admin CRUD
-  (see [Courses](#courses))
+  with publish/unpublish, soft delete and ordering (see [Courses](#courses))
 - article cover image upload/removal and the public `GET /images/*` route
   (see [Cover images](#cover-images))
 - an audit log written in the same transaction as every article and course
@@ -42,6 +42,7 @@ docker compose up -d          # PostgreSQL, Valkey, Garage (S3-compatible) on 12
 make migrate                  # or: migrate -path migrations -database "$DB_CONNECTION_STRING" up
 make seed-admin               # prompts for email, full name and password (hidden)
 make seed-articles             # imports the public placeholder articles (local DB only)
+make seed-courses             # inserts the six sample courses as drafts (local DB only)
 make dev                      # Air hot reload, http://localhost:3001
 ```
 
@@ -71,6 +72,7 @@ invitation, registration, role or password-reset flows exist.
 | `make migrate` | Apply migrations to the local database |
 | `make seed-admin` | Create the initial staff account interactively |
 | `make seed-articles` | Insert the exact public placeholder articles into the local database; requires an existing staff account and refuses conflicting rows |
+| `make seed-courses` | Insert the six sample courses of the website into the local database as drafts at the end of the order; sample content for development only, never for production. Requires an existing staff account, skips identical courses and refuses conflicting rows; audit as `system` |
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
@@ -392,10 +394,11 @@ mutations also require `X-Requested-With`. Responses are `no-store`.
 | Route | Description |
 |---|---|
 | `GET /?status=draft\|published&limit=&offset=` | Non-deleted courses in public order (`position ASC, id ASC`); `limit` 1–100 (default 25) |
-| `POST /` | Create a draft (`201`) |
+| `POST /` | Create a draft at the end of the order (`201`) |
+| `PUT /order` | Set the order of all non-deleted courses (see below) |
 | `GET /{id}` | Get a draft or published course |
-| `PUT /{id}` | Replace the content (draft or published) |
-| `POST /{id}/publish` | Requires non-blank `title`, `field`, `lead`, `hours`, `detail_lead`, `lektor`; sets `published_at` to now and, the first time only, `first_published_at` |
+| `PUT /{id}` | Replace the content (draft or published); the position is kept |
+| `POST /{id}/publish` | Requires non-blank `title`, `field`, `lead`, `hours`, `detail_lead`, `lektor` and at least one `program` block; sets `published_at` to now and, the first time only, `first_published_at` |
 | `POST /{id}/unpublish` | Sets `published_at` to `null`; `first_published_at` is kept |
 | `DELETE /{id}` | Soft delete (`204`) |
 
@@ -403,35 +406,63 @@ Admin items: `id` (decimal string), `author_id`, `status` (`draft` or
 `published`), `position`, `slug`, every public field, `published_at`,
 `first_published_at`, `created_at`, `updated_at` (RFC 3339 UTC or `null`).
 
-Request body: `{"field","title","lead","hours","meta","detail_lead","for_whom","outcome","program","lektor","position"?}`.
+Request body: `{"field","title","lead","hours","meta","detail_lead","for_whom","outcome","program","lektor"}`.
 
 - Values are plain text (no HTML, attachments or feedback). Strings and array
   items are trimmed; arrays keep their order; omitted or `null` arrays are
   stored as `[]`. `hours` and `program[].no` stay display strings (`"01"`); a
   numeric `no` is an invalid body.
-- `title` is required. Limits (characters): `title` 300, `field` and `hours`
-  100, `lead` and `lektor` 2000, `detail_lead` 10000; `meta`, `for_whom`,
+- `title` is required. Limits (characters) follow the website layout:
+  `title` 300, `field` and `hours` 60, `lead` 300, `lektor` 2000,
+  `detail_lead` 10000; `meta` at most 6 non-blank items of 60; `for_whom` and
   `outcome` at most 50 non-blank items of 1000; `program` at most 50 blocks
-  with required `no` (20) and `title` (300) and optional `text` (5000).
+  with required `no` (4) and `title` (300) and optional `text` (5000).
   Errors name the field, e.g. `meta[1]` or `program[0].no`. Bodies over
   1 MiB, malformed JSON or trailing data are `400 Invalid request body.`.
-- `position` is an integer 0–2147483647: omitted on create it is `0`, omitted
-  on update the current position is kept.
+- `hours` is the whole scope shown on the card and as the first tag of the
+  detail (`Jednodenní · 8 vyučovacích hodin`); `meta` holds only the other
+  tags, and an item equal to `hours` is `Must not repeat hours.`.
+- `field` is written in normal case; the website capitalises it. A value with
+  at least 4 letters, all uppercase, is rejected (abbreviations such as `PR`
+  pass).
+- Items of `meta`, `for_whom`, `outcome` and the `program[].no` values must be
+  unique, ignoring letter case and runs of whitespace: the second occurrence
+  is `Duplicate item.`.
+- A published course must keep everything publishing requires; an update
+  that would remove it is rejected with the publishing errors.
+- `position` is not part of the request (an unknown field is ignored).
 - Slugs use the article slug rules (fallback `kurz`), are unique among all
   courses including soft-deleted ones (`-2`, `-3`, … on collision), follow the
   title until the first publication and are then preserved, also after
   unpublishing. Concurrent conflicts on `uq_courses_slug` are retried; after
   five attempts the API answers `409`. Updates and state changes lock the row.
+- The slug `feedbacks` is reserved for a future course feedback endpoint; a
+  course titled so gets `feedbacks-2`.
 - Publishing a published course or unpublishing a draft is `409`; missing or
   deleted courses are `404`.
 - Every mutation writes an audit event (`course_created`, `course_updated`,
   `course_published`, `course_unpublished`, `course_deleted`; entity and
   subject `course`) in the same transaction; an audit failure rolls the change
   back. Metadata holds only field names and flags, never course text.
+
+`PUT /v1/admin/courses/order` takes `{"ids":["7","3","12"]}`: every
+non-deleted course (drafts and published) exactly once, as decimal strings in
+the new order. It locks the courses, sets `position` to the list index in one
+transaction (without touching `updated_at`) and returns all non-deleted
+courses in the new order, like the list.
+
+- `400` on `ids` (`Must list every course exactly once.`): `ids` missing, an
+  ID that is not a canonical decimal string, an ID listed twice, or an ID of a
+  course that never existed.
+- `409` (`Course list changed; reload and try again.`): the list is well
+  formed but misses a non-deleted course or names a deleted one, i.e. courses
+  were added or deleted in the meantime.
+- One `courses_reordered` event (subject and entity `course` without IDs,
+  metadata `{count, ids}` with the numeric IDs in the new order).
 - `go test -tags integration ./internal/server/` with `DB_CONNECTION_STRING`
   set to a migrated local database runs the end-to-end course lifecycle test.
   It creates and then deletes its own synthetic staff, courses and course
-  audit rows.
+  audit rows, and restores the positions of other courses after reordering.
 
 ## Cover images
 

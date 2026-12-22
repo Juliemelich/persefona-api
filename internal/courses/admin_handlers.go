@@ -104,7 +104,6 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 //	@Summary		Create course draft (admin)
 //	@Description	Creates a draft. The slug is generated from the title (as for articles) and is unique among all courses, including deleted ones. Values are plain text; strings and array items are trimmed and arrays keep their order. hours and program[].no are display strings. The new course goes to the end of the order.
 //	@Tags			admin-courses
-//	@Accept			json
 //	@Produce		json
 //	@Param			X-Requested-With	header		string								true	"Any non-empty value (CSRF protection)"
 //	@Param			request				body		domain.CourseRequest				true	"Course content"
@@ -140,7 +139,6 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 //	@Summary		Update course (admin)
 //	@Description	Replaces the content of a non-deleted draft or published course. A published course must keep everything publishing requires (non-blank title, field, lead, hours, detail_lead and lektor and at least one program block); otherwise the update is rejected with the same field errors as publishing. The slug follows the title only until the course is first published and is preserved afterwards, also after unpublishing. The position is kept; it changes only through PUT /v1/admin/courses/order.
 //	@Tags			admin-courses
-//	@Accept			json
 //	@Produce		json
 //	@Param			X-Requested-With	header		string								true	"Any non-empty value (CSRF protection)"
 //	@Param			id					path		integer								true	"Course ID"

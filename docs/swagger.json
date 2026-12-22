@@ -71,6 +71,115 @@
                 },
                 "type": "object"
             },
+            "AdminCourse": {
+                "properties": {
+                    "author_id": {
+                        "example": 1,
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    },
+                    "detail_lead": {
+                        "example": "Anotace kurzu.",
+                        "type": "string"
+                    },
+                    "field": {
+                        "example": "Právo",
+                        "type": "string"
+                    },
+                    "first_published_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "for_whom": {
+                        "example": [
+                            "Sociální pracovníci"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "hours": {
+                        "example": "Jednodenní · 8 vyučovacích hodin",
+                        "type": "string"
+                    },
+                    "id": {
+                        "example": "7",
+                        "type": "string"
+                    },
+                    "lead": {
+                        "example": "Jedna věta do karty.",
+                        "type": "string"
+                    },
+                    "lektor": {
+                        "example": "Kurz vede zkušená lektorka.",
+                        "type": "string"
+                    },
+                    "meta": {
+                        "example": [
+                            "Akreditace MPSV",
+                            "Optimálně 15 účastníků"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "outcome": {
+                        "example": [
+                            "Orientace v právní úpravě"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "position": {
+                        "example": 0,
+                        "type": "integer"
+                    },
+                    "program": {
+                        "items": {
+                            "$ref": "#/components/schemas/CourseProgramBlock"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "published_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "slug": {
+                        "example": "pravo-v-praxi",
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "draft",
+                            "published"
+                        ],
+                        "example": "draft",
+                        "type": "string"
+                    },
+                    "title": {
+                        "example": "Právo v praxi",
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "Article": {
                 "properties": {
                     "content_html": {
@@ -210,7 +319,7 @@
                         "type": "string"
                     },
                     "field": {
-                        "example": "PRÁVO",
+                        "example": "Právo",
                         "type": "string"
                     },
                     "for_whom": {
@@ -224,7 +333,7 @@
                         "uniqueItems": false
                     },
                     "hours": {
-                        "example": "8 vyučovacích hodin",
+                        "example": "Jednodenní · 8 vyučovacích hodin",
                         "type": "string"
                     },
                     "lead": {
@@ -237,8 +346,8 @@
                     },
                     "meta": {
                         "example": [
-                            "8 vyučovacích hodin",
-                            "Akreditace MPSV"
+                            "Akreditace MPSV",
+                            "Optimálně 15 účastníků"
                         ],
                         "items": {
                             "type": "string"
@@ -277,11 +386,11 @@
             "CourseMinimal": {
                 "properties": {
                     "field": {
-                        "example": "PRÁVO",
+                        "example": "Právo",
                         "type": "string"
                     },
                     "hours": {
-                        "example": "8 vyučovacích hodin",
+                        "example": "Jednodenní · 8 vyučovacích hodin",
                         "type": "string"
                     },
                     "lead": {
@@ -295,6 +404,23 @@
                     "title": {
                         "example": "Právo v praxi",
                         "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "CourseOrderRequest": {
+                "properties": {
+                    "ids": {
+                        "example": [
+                            "7",
+                            "3",
+                            "12"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
                     }
                 },
                 "type": "object"
@@ -316,6 +442,73 @@
                 },
                 "type": "object"
             },
+            "CourseRequest": {
+                "properties": {
+                    "detail_lead": {
+                        "example": "Anotace kurzu.",
+                        "type": "string"
+                    },
+                    "field": {
+                        "example": "Právo",
+                        "type": "string"
+                    },
+                    "for_whom": {
+                        "example": [
+                            "Sociální pracovníci"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "hours": {
+                        "example": "Jednodenní · 8 vyučovacích hodin",
+                        "type": "string"
+                    },
+                    "lead": {
+                        "example": "Jedna věta do karty.",
+                        "type": "string"
+                    },
+                    "lektor": {
+                        "example": "Kurz vede zkušená lektorka.",
+                        "type": "string"
+                    },
+                    "meta": {
+                        "example": [
+                            "Akreditace MPSV",
+                            "Optimálně 15 účastníků"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "outcome": {
+                        "example": [
+                            "Orientace v právní úpravě"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "program": {
+                        "items": {
+                            "$ref": "#/components/schemas/CourseProgramBlock"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "title": {
+                        "example": "Právo v praxi",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "ErrorResponse": {
                 "properties": {
                     "message": {
@@ -328,6 +521,14 @@
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/AdminArticle"
+                    }
+                },
+                "type": "object"
+            },
+            "Response-AdminCourse": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/AdminCourse"
                     }
                 },
                 "type": "object"
@@ -353,6 +554,18 @@
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/AdminArticle"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "Response-array_AdminCourse": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/AdminCourse"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -1477,6 +1690,786 @@
                 "summary": "Unpublish article (admin)",
                 "tags": [
                     "admin-articles"
+                ]
+            }
+        },
+        "/v1/admin/courses": {
+            "get": {
+                "description": "Returns non-deleted drafts and published courses in the public order: position ascending, then id ascending.",
+                "parameters": [
+                    {
+                        "description": "Filter by status",
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "enum": [
+                                "draft",
+                                "published"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Items per page (default 25, max 100)",
+                        "in": "query",
+                        "name": "limit",
+                        "schema": {
+                            "maximum": 100,
+                            "minimum": 1,
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Items to skip (default 0)",
+                        "in": "query",
+                        "name": "offset",
+                        "schema": {
+                            "minimum": 0,
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_AdminCourse"
+                                }
+                            }
+                        },
+                        "description": "Courses retrieved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid query parameters"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "List courses (admin)",
+                "tags": [
+                    "admin-courses"
+                ]
+            },
+            "post": {
+                "description": "Creates a draft. The slug is generated from the title (as for articles) and is unique among all courses, including deleted ones. Values are plain text; strings and array items are trimmed and arrays keep their order. hours and program[].no are display strings. The new course goes to the end of the order.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourseRequest",
+                                "summary": "request",
+                                "description": "Course content"
+                            }
+                        }
+                    },
+                    "description": "Course content",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourse"
+                                }
+                            }
+                        },
+                        "description": "Draft created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Slug could not be allocated"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Create course draft (admin)",
+                "tags": [
+                    "admin-courses"
+                ]
+            }
+        },
+        "/v1/admin/courses/order": {
+            "put": {
+                "description": "Sets the public order of all non-deleted courses (drafts and published). ids must list every such course exactly once, as decimal strings in the new order. A malformed list (missing ids, an ID that is not a decimal string, an ID listed twice or an ID of a course that never existed) is 400 on ids. A list that misses a course or names a deleted one means the courses changed in the meantime and is 409. Returns all non-deleted courses in the new order. updated_at is not changed.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourseOrderRequest",
+                                "summary": "request",
+                                "description": "Course IDs in the new order"
+                            }
+                        }
+                    },
+                    "description": "Course IDs in the new order",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_AdminCourse"
+                                }
+                            }
+                        },
+                        "description": "Order saved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body or course list"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Course list changed"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Reorder courses (admin)",
+                "tags": [
+                    "admin-courses"
+                ]
+            }
+        },
+        "/v1/admin/courses/{id}": {
+            "delete": {
+                "description": "Soft-deletes a draft or published course. It disappears from every list and detail; its slug stays reserved.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Course ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Course deleted"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid course ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Course not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Delete course (admin)",
+                "tags": [
+                    "admin-courses"
+                ]
+            },
+            "get": {
+                "description": "Returns a non-deleted draft or published course. Missing and deleted courses are not found.",
+                "parameters": [
+                    {
+                        "description": "Course ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourse"
+                                }
+                            }
+                        },
+                        "description": "Course retrieved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid course ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Course not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Get course (admin)",
+                "tags": [
+                    "admin-courses"
+                ]
+            },
+            "put": {
+                "description": "Replaces the content of a non-deleted draft or published course. A published course must keep everything publishing requires (non-blank title, field, lead, hours, detail_lead and lektor and at least one program block); otherwise the update is rejected with the same field errors as publishing. The slug follows the title only until the course is first published and is preserved afterwards, also after unpublishing. The position is kept; it changes only through PUT /v1/admin/courses/order.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Course ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourseRequest",
+                                "summary": "request",
+                                "description": "Course content"
+                            }
+                        }
+                    },
+                    "description": "Course content",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourse"
+                                }
+                            }
+                        },
+                        "description": "Course updated"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid course ID or request body, or a published course would lose required content"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Course not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Slug could not be allocated"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Update course (admin)",
+                "tags": [
+                    "admin-courses"
+                ]
+            }
+        },
+        "/v1/admin/courses/{id}/publish": {
+            "post": {
+                "description": "Requires non-blank title, field, lead, hours, detail_lead and lektor and at least one program block. Sets published_at to now and, on the first publication only, first_published_at, which fixes the slug. The course then appears in the public list and detail.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Course ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourse"
+                                }
+                            }
+                        },
+                        "description": "Course published"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid course ID or missing required content"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Course not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Course is already published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Publish course (admin)",
+                "tags": [
+                    "admin-courses"
+                ]
+            }
+        },
+        "/v1/admin/courses/{id}/unpublish": {
+            "post": {
+                "description": "Sets published_at to null; first_published_at and the slug are preserved. The course disappears from the public list and detail.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Course ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourse"
+                                }
+                            }
+                        },
+                        "description": "Course unpublished"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid course ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Course not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Course is not published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Unpublish course (admin)",
+                "tags": [
+                    "admin-courses"
                 ]
             }
         },
