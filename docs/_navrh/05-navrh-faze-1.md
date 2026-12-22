@@ -1,12 +1,14 @@
 # Persefona — návrh datového modelu a API pro fázi 1
 
-Stav k 2026-12-21: `persefona-api` `main` (`a78ac06`), `persefona-webapp` `main`, `persefona-admin` `main`, větev `origin/wip/admin-courses` (`04c6981`, čtená jen přes `git diff`). Návrh ke schválení, nic z něj není implementované.
+Stav: schváleno 2026-12-21
+
+Podklady k 2026-12-21: `persefona-api` `main` (`a78ac06`), `persefona-webapp` `main`, `persefona-admin` `main`, větev `origin/wip/admin-courses` (`04c6981`, čtená jen přes `git diff`). Rozhodnutí uživatelky jsou zapsaná u otázek v kap. 9.1 a promítnutá do textu; otázky pro klientku jsou v [03-otevrene-otazky.md](03-otevrene-otazky.md). Implementace podle kap. 7, zatím nic není implementované.
 
 Podklady: [SECTIONS.md](SECTIONS.md) (kap. 1.3, 1.6, 1.7, 4.3, 4.4, 5, 6, 8.2, 9), [00-pracovni-postup.md](00-pracovni-postup.md) (vzory, výjimky, singleton), [03-otevrene-otazky.md](03-otevrene-otazky.md), kód API na `main` (články, `internal/images`, kurzy), typy a stuby webu (`src/types`, `src/lib/api/endpoints`, `src/lib/const/placeholder-*.ts`) a vzory `m2safe-api`, `resot-api`, `m2safe-admin`, `resot-admin`.
 
 Fáze 1 v pořadí z SECTIONS.md (Q3): **kurzy → Kdo jsme → výroční zprávy → projekty a roky podpory**.
 
-Otázky k rozhodnutí jsou v kap. 9 a v textu se na ně odkazuje jako **[U1]** (rozhoduje uživatelka) a **[K1]** (rozhoduje klientka). Kde návrh potřebuje rozhodnutí, popisuje doporučenou variantu.
+Otázky k rozhodnutí jsou v kap. 9 a v textu se na ně odkazuje jako **[U1]** (rozhoduje uživatelka) a **[K1]** (rozhoduje klientka). Text popisuje schválenou variantu; u otázek klientky platí, dokud klientka neodpoví.
 
 ---
 
@@ -27,7 +29,7 @@ Platí pro všechny čtyři části, pokud kapitola části neříká jinak.
 - **Audit** každé mutace ve stejné transakci (`database.InTx`/`InTxResult` + `audit.Service.LogEvent`). Konstanty v `internal/audit/model.go`. Metadata jen názvy změněných polí, příznaky a čísla (ID, rok), nikdy text obsahu, názvy souborů ani klíče úložiště.
 - **Zámek řádku** (`SELECT … FOR UPDATE`) u změn, publikace a nahrání souboru, jako `lockArticle` a `lockCourse`.
 - **Swag anotace** u každého handleru a `make generate-docs`. Nové handlery bez `@Accept json`, dokud není vyřešený bod backlogu v `00`.
-- **Řazení:** kde je ruční pořadí, má tabulka `position INT NOT NULL CHECK (position >= 0)` a pořadí se mění jedním požadavkem s celým seznamem ID (`PUT …/order`) v jedné transakci, ne posíláním `position` v editaci položky **[U1]**.
+- **Řazení:** kde je ruční pořadí, má tabulka `position INT NOT NULL CHECK (position >= 0)` a pořadí se mění jedním požadavkem s celým seznamem ID (`PUT …/order`) v jedné transakci, ne posíláním `position` v editaci položky (rozhodnuto **[U1]** a)).
 
 ### 1.2 Soubory
 
@@ -37,19 +39,19 @@ Návrh fáze 1 ten model zachovává a rozšiřuje:
 
 - **Profily obrázků** v `internal/images`: dnešní pevné 16:10 se stane profilem `cover` (beze změny chování), přibudou `page_photo` (fotka poradny) a `logo` (logo poskytovatele), viz kap. 3.6 a 5.6. Allowlist `IsPublicVariantKey` se rozšíří o jejich prefixy (`pages/about/…`, `funders/…`); každý prefix má vlastní regulární výraz, nic jiného z bucketu se nevydá.
 - **Dokumenty** (PDF) dostanou samostatný balíček `internal/files` a route `GET /files/*` se stejným principem: allowlist klíčů, pevný `Content-Type`, vlastní hlavičky (kap. 4.6). Veřejná adresa se skládá z nové proměnné `PUBLIC_FILES_BASE_URL` (lokálně `http://localhost:3001/files`), stejně jako `PUBLIC_IMAGES_BASE_URL`.
-- **Formáty obrázků:** JPEG, PNG, WebP. **SVG se nepřijímá** **[U5]**, viz kap. 5.6.
+- **Formáty obrázků:** JPEG, PNG, WebP. **SVG se nepřijímá** (**[U5]** a)), viz kap. 5.6.
 - **Upload** jde v adminu přes `api_upload` (cookies, ne Bearer) a komponentu `UploadArea` podle vzoru, bez `localStorage` a `p-queue` (bod „S prvním úkolem s obrázkem stránky“ v `00`). Vzniká v úkolu Kdo jsme a používají ji i výroční zprávy a loga.
 
 ### 1.3 Web: chování při chybě API a podmínka spuštění
 
 Dnes každá sekce při jakékoli chybě API (i při skutečném `404`) zobrazí ukázková data z `placeholder-*.ts`. To je v rozporu s podmínkou spuštění (ukázková data se nesmí zobrazit veřejně) a u detailu kurzu může zobrazit smazaný kurz, pokud jeho slug je v ukázkách.
 
-Návrh **[U2]**, platí pro sekce fáze 1:
+Rozhodnuto **[U2]** a), platí pro sekce fáze 1:
 
 | Situace | Seznam (kurzy, výroční zprávy, roky podpory) | Detail kurzu | Kdo jsme: text, statistiky, fotka |
 |---|---|---|---|
 | API vrátí data | vykreslit | vykreslit | vykreslit |
-| API vrátí prázdný seznam | výroční zprávy a roky podpory: sekce se nevykreslí; kurzy: nadpis sekce a věta „Kurzy teď připravujeme. Napište nám…“ s kontaktem z `EDUCATION_CONTACT` (text ke schválení **[U9]**) | — | statistiky bez položek a fotka bez obrázku se nevykreslí |
+| API vrátí prázdný seznam | výroční zprávy a roky podpory: sekce se nevykreslí; kurzy: nadpis sekce a věta „Kurzy teď připravujeme. Napište nám…“ s kontaktem z `EDUCATION_CONTACT` (schváleno **[U9]**) | — | statistiky bez položek a fotka bez obrázku se nevykreslí |
 | API vrátí `404` | — | `error(404)` | — (singleton existuje vždy) |
 | API nedostupné, `5xx`, chybí `PUBLIC_API_BASE_URL` | sekce s nadpisem a neutrální větou „Seznam se teď nepodařilo načíst. Zkuste to prosím později.“; žádná ukázková data | `error(503)`; `+error.svelte` už nese linku pomoci z konstant | text, statistiky a fotka se nevykreslí; hero s linkou pomoci, CTA a ostatní sekce zůstanou |
 
@@ -101,8 +103,8 @@ Veřejný tvar API zůstává stejný (žádná změna kontraktu), mění se jen
 ### 2.3 Stav publikace a řazení
 
 - Koncept / publikováno beze změny proti `wip`: `published_at` (NULL = koncept), `first_published_at` (slug sleduje titulek jen do první publikace), soft delete.
-- Publikace vyžaduje `title`, `field`, `lead`, `hours`, `detail_lead`, `lektor` (jako `wip`). Navíc: aspoň jedna položka `program` **[U10]**, protože detail bez programu má prázdnou sekci „Obsah kurzu“. `for_whom` a `outcome` smí být prázdné (web je pak nevykreslí, ověřit při úpravě webu).
-- Pořadí: `position` + `PUT /v1/admin/courses/order` (kap. 2.6). Z `CourseRequest` se `position` odstraní **[U1]**. Nový kurz dostane `position = max(position) + 1` mezi nesmazanými, tedy na konec.
+- Publikace vyžaduje `title`, `field`, `lead`, `hours`, `detail_lead`, `lektor` (jako `wip`). Navíc: aspoň jedna položka `program` (schváleno **[U10]**), protože detail bez programu má prázdnou sekci „Obsah kurzu“. `for_whom` a `outcome` smí být prázdné (web je pak nevykreslí, ověřit při úpravě webu).
+- Pořadí: `position` + `PUT /v1/admin/courses/order` (kap. 2.6). Z `CourseRequest` se `position` odstraní (**[U1]** a)). Nový kurz dostane `position = max(position) + 1` mezi nesmazanými, tedy na konec.
 
 ### 2.4 Veřejné endpointy
 
@@ -113,7 +115,7 @@ Pozn.: stub webu `GET /v1/courses/feedbacks` padá do `/{slug}` (SECTIONS.md, ka
 ### 2.5 Co se musí změnit na webu
 
 - `routes/vzdelavani/[course_slug]/+page.svelte` a `CourseDetailModal.svelte`: štítky v hlavičce = `[course.hours, ...course.meta]`. Klíč `{#each}` zůstává text (API duplicity odmítá); jako pojistku lze klíčovat indexem, rozhodnout při implementaci.
-- `routes/vzdelavani/+page.svelte`: nadpis „Jednodenní kurzy“ a popis „Akreditované moduly MPSV, 8 vyučovacích hodin. Klikněte pro detail.“ se nahradí obecným textem v kódu, např. nadpis „Kurzy“ a popis „Akreditované moduly MPSV. Klikněte pro detail.“ **[U9]**. Editovatelný nadpis sekce je až fáze 2 (`edu.courses` S).
+- `routes/vzdelavani/+page.svelte`: nadpis „Jednodenní kurzy“ a popis „Akreditované moduly MPSV, 8 vyučovacích hodin. Klikněte pro detail.“ se nahradí obecným textem v kódu, např. nadpis „Kurzy“ a popis „Akreditované moduly MPSV. Klikněte pro detail.“ (schváleno **[U9]**; že akreditace platí pro všechny kurzy, ověří klientka v **[K6]**, jinak popis bez ní). Editovatelný nadpis sekce je až fáze 2 (`edu.courses` S).
 - `types/course.ts`: komentáře u `field` (běžná velikost) a `hours` (celý rozsah), odstranit „PREDBEZNE“ (kontrakt existuje).
 - Loadery `vzdelavani/+page.server.ts` a `[course_slug]/+page.server.ts` podle kap. 1.3; smazat `placeholder-courses.ts`. Zpětné vazby na stejné stránce řeší úkol „Podmínka spuštění“ (kap. 8); do té doby se `PLACEHOLDER_FEEDBACKS` dál zobrazují **jen lokálně**.
 
@@ -126,13 +128,13 @@ Nově:
 - `PUT /v1/admin/courses/order` s tělem `{ "ids": ["7", "3", "12"] }`. Seznam musí obsahovat **přesně** všechna ID nesmazaných kurzů (konceptů i publikovaných), každé jednou. Jinak `400` s polem `ids` („Must list every course exactly once.“) nebo `409`, když se mezitím kurz přidal či smazal („Course list changed; reload and try again.“). V jedné transakci zamkne všechny řádky, nastaví `position = index`, jeden auditní záznam. Vrací seznam ve stejném tvaru jako `GET` seznamu.
 - Admin seznam je řazený `position ASC, id ASC` (jako web), ne podle data, aby pořadí v adminu odpovídalo webu.
 
-Limity (z `wip`, beze změny): `title` 300, `field` 100, `hours` 100, `lead` 2000, `detail_lead` 10000, `lektor` 2000, seznamy max. 50 položek po 1000 znacích, `program` max. 50 bloků (`no` 20, `title` 300, `text` 5000). Návrh zpřísnit podle rozložení webu: `lead` 300 (věta do karty), `hours` 60, `field` 60, `meta` max. 6 položek po 60 znacích, `program[].no` 4 znaky (delší se v detailu zalomí, SECTIONS.md 1.7) **[U10]**.
+Limity (z `wip`, beze změny): `title` 300, `field` 100, `hours` 100, `lead` 2000, `detail_lead` 10000, `lektor` 2000, seznamy max. 50 položek po 1000 znacích, `program` max. 50 bloků (`no` 20, `title` 300, `text` 5000). Zpřísní se podle rozložení webu (schváleno **[U10]**): `lead` 300 (věta do karty), `hours` 60, `field` 60, `meta` max. 6 položek po 60 znacích, `program[].no` 4 znaky (delší se v detailu zalomí, SECTIONS.md 1.7).
 
 Nové hlášky k převodu v adminu: „Duplicate item.“, „Must not repeat hours.“, „Write the field in normal case; the website capitalises it.“, „Must list every course exactly once.“, „Course list changed; reload and try again.“, „At least one program block is required for publishing.“ a všechny hlášky z `wip` (`… is required for publishing.`, `Must not exceed %d characters.`, …).
 
 ### 2.7 Audit
 
-Z `wip`: `course_created`, `course_updated` (`changed_fields`), `course_published`, `course_unpublished`, `course_deleted`; subject = entity = kurz (`SubjectCourse`, `Course`). Nově `courses_reordered`: subject `SubjectCourse` bez `SubjectID`, entity `Course` bez `EntityID`, metadata `{count}`. `AuditLog.Validate` ID nevyžaduje. Alternativa: jeden `course_updated` s `changed_fields: ["position"]` na každý přesunutý kurz; víc řádků, ale filtrování podle kurzu funguje bez výjimky **[U1]**.
+Z `wip`: `course_created`, `course_updated` (`changed_fields`), `course_published`, `course_unpublished`, `course_deleted`; subject = entity = kurz (`SubjectCourse`, `Course`). Nově `courses_reordered` (rozhodnuto **[U1]**): jedna událost na změnu pořadí, subject `SubjectCourse` bez `SubjectID`, entity `Course` bez `EntityID`, metadata `{count, ids}`, kde `ids` jsou číselná ID kurzů v novém pořadí (čísla, ne text obsahu, takže pravidlo o metadatech je splněné). `AuditLog.Validate` ID subjektu ani entity nevyžaduje. Z `ids` jde dohledat, kdy se který kurz přesunul.
 
 ### 2.8 Admin obrazovky
 
@@ -152,8 +154,10 @@ Větev `feat/courses-admin` z aktuálního `main` ve všech třech repech (rozho
 2. `git cherry-pick -n 04c6981`. Konflikty se čekají jen v `README.md` a `docs/swagger.*` (main od té doby měnil dokumentaci). `docs/swagger.*` se neřeší ručně: vezme se verze z `main` a po úpravách se přegeneruje (`make generate-docs`). `README.md` se sloučí ručně.
 3. `make test` a `make lint` nad převzatým stavem; teprve zelený stav se commitne jako `feat: add admin course management endpoints` (bez „WIP, unreviewed“). Pokud testy neprojdou, oprava jde do stejného commitu a je popsaná v reportu.
 4. Revize podle checklistu: audit uvnitř transakce, `Querier`, zámky, ošetření `ErrSlugConflict`, žádný text kurzu v metadatech auditu, limity těla, `@Accept json` (2×) podle backlogu.
-5. Samostatné commity: `feat: reject duplicate course list items` (meta, for_whom, outcome, program.no) · `feat: require normal case course field` · `feat: keep course hours out of meta` · `feat: add course reorder endpoint` (+ odstranění `position` z `CourseRequest`, nový kurz na konec, admin seznam podle pořadí) · `feat: require a program block to publish a course` (jen pokud **[U10]**) · `feat: reserve feedbacks course slug` · `docs: regenerate OpenAPI for admin courses` · `docs: update courses status`.
+5. Samostatné commity: `feat: reject duplicate course list items` (meta, for_whom, outcome, program.no) · `feat: require normal case course field` · `feat: keep course hours out of meta` · `feat: add course reorder endpoint` (+ odstranění `position` z `CourseRequest`, nový kurz na konec, admin seznam podle pořadí) · `feat: require a program block to publish a course` (**[U10]**) · `feat: reserve feedbacks course slug` · `docs: regenerate OpenAPI for admin courses` · `docs: update courses status`.
 6. Testy: rozšířit `internal/server/admin_courses_*_test.go` o duplicity, verzálky, `hours` v `meta`, pořadí (úplný seznam, chybějící ID, duplicitní ID, cizí ID, souběžná změna → `409`), integrační životní cyklus o pořadí.
+
+7. Po sloučení úkolu 5 do `main` smaže uživatelka vzdálenou větev: `git push origin --delete wip/admin-courses`. Claude Code ji nemaže (push je vyhrazený uživatelce).
 
 **Co z větve zůstane:** handlery, service, repository, slug, rámec validace a `changedFields`, auditní konstanty, router, testy, swag anotace. **Co se upraví:** validace (body 5), `CourseRequest` bez `position`, řazení admin seznamu, `changedFields` bez `position`, README, OpenAPI.
 
@@ -169,7 +173,7 @@ Větev `feat/courses-admin` z aktuálního `main` ve všech třech repech (rozho
 | Slugy | tamtéž | provizorní | vzniknou z názvu v adminu |
 
 - **Lokálně:** `make seed-courses` (nový příkaz podle `seed-articles`): vloží 6 kurzů s celým ukázkovým obsahem jako **koncepty**, aby šlo vyvíjet a testovat web i admin; odmítne konfliktní řádky, audit jako systém.
-- **Produkce** **[U8]**: 6 konceptů se skutečnými poli založí redaktorka ručně v adminu (pět polí na kurz; zároveň ověří formulář), nebo jednorázový příkaz `api import-course-drafts` se stejným obsahem. Doporučuji ručně: jde o šest záznamů a příkaz by se použil jednou. Publikovat lze až po dodání anotace, programu a věty o lektorkách; do té doby web ukáže „Kurzy teď připravujeme“ (kap. 1.3).
+- **Produkce** (rozhodnuto **[U8]** a)): 6 konceptů se skutečnými poli založí redaktorka ručně v adminu (pět polí na kurz; zároveň ověří formulář). Importní příkaz se nedělá. Publikovat lze až po dodání anotace, programu a věty o lektorkách; do té doby web ukáže „Kurzy teď připravujeme“ (kap. 1.3).
 
 ### 2.11 Testy a ověření
 
@@ -210,11 +214,11 @@ INSERT INTO about_page (id, text_html, stats_year, stats) VALUES (1, '<p>…</p>
 
 **Vždy veřejné**, změna se projeví po uložení (vzor aboutpage). Koncept stránky se nenavrhuje: formulář ukládá až tlačítkem a celý text je vždy jedna hodnota. Invarianty hlídá DB i API: fotka má vždy neprázdný alt, statistiky mají vždy rok.
 
-### 3.4 Formátovaný text **[U3]**
+### 3.4 Formátovaný text (rozhodnuto **[U3]** a))
 
 Text dnes obsahuje odstavce, tučné písmo a jeden odkaz na interní stránku `/vyrocni-zpravy`. Sanitizér článků relativní adresy odmítá (`internal/articles/content.go`) a nadpisy, seznamy a citace by v sazbě do dvou sloupců (`md:columns-2`, `break-inside-avoid` po odstavcích) působily rozbitě.
 
-Návrh:
+Schváleno:
 
 - **Podmnožina HTML kontraktu**: `p`, `br`, `strong`, `em`, `a[href]` (http, https, mailto). Sanitizér je stejná `bluemonday` politika jako u článků zúžená o `h2`, `h3`, `ul`, `ol`, `li`, `blockquote`; TipTap v adminu má pro tuto stránku jen tlačítka Tučně, Kurzíva, Odkaz. Podmnožina zaručuje, že cokoli projde zde, projde i sanitizérem článků. Obě politiky se přesunou z `internal/articles` do nového `internal/richtext` (samostatný commit `refactor: move HTML sanitizer to richtext package`) a `CLAUDE.md` API i adminu se doplní o druhý profil kontraktu.
 - **Odkaz na výroční zprávy zůstane v kódu webu** jako pevná věta pod editovatelným textem („Co jsme za jednotlivé roky udělali, najdete ve výročních zprávách.“ s `resolve('/vyrocni-zpravy')`). Kontrakt se kvůli relativním odkazům nemění.
@@ -278,7 +282,7 @@ Subject `SubjectAboutPage` s `SubjectID = 1`. `about_page_updated` (entity `Abou
 | Statistiky 2020 (458, 2 859, 105, 2 727) | `STATISTICS` | **skutečné** (výroční zpráva 2020) | migrace s `stats_year = 2020`; aktuální čísla **[K2]** |
 | Fotka poradny | — | chybí | prázdné do dodání **[K3]** |
 
-Vložení skutečného obsahu migrací je v pořádku: jde o jediný řádek singletonu a migrace ho vkládá i podle vzoru. Ukázková data se nevkládají.
+Vložení textu z kódu migrací schválila uživatelka 2026-12-21. Je to v pořádku i podle vzoru: jde o jediný řádek singletonu a migrace ho vkládá i podle vzoru. Ukázková data se nevkládají.
 
 ### 3.11 Testy
 
@@ -325,8 +329,9 @@ Koncept / publikováno (`published_at`), publikace vyžaduje soubor (DB i API). 
 **Proti typu webu** `AnnualReport { id, year, title, file_url, file_size_bytes|null, published_at }`: shoda pole po poli; `file_size_bytes` z API nikdy není `null` (typ webu může zůstat). Na webu se změní:
 
 - odstranit „PREDBEZNY“ u typu a endpointu, loader podle kap. 1.3, smazat `placeholder-annual-reports.ts`;
-- karta „Starší · Celý archiv od {FOUNDED_YEAR}“ vede na prázdnou `/vyrocni-zpravy`. Návrh **[U7]**: protože seznam na Kdo jsme ukazuje všechny zprávy, kartu „Starší“ skrýt, dokud archivní stránka nebude mít obsah; odkaz v patičce na `/vyrocni-zpravy` řeší samostatně (stránka teď ukazuje „Obsah teprve vznikne“);
-- popisek karty „Stáhnout“ podle **[U6]**.
+- karta „Starší · Celý archiv od {FOUNDED_YEAR}“ vede na prázdnou `/vyrocni-zpravy`. Rozhodnuto **[U7]** a): protože seznam na Kdo jsme ukazuje všechny zprávy, kartu „Starší“ skrýt, dokud archivní stránka nebude mít obsah; odkaz v patičce na `/vyrocni-zpravy` řeší samostatně (stránka teď ukazuje „Obsah teprve vznikne“);
+- popisek karty „Otevřít“ místo „Stáhnout“ (**[U6]** a)); přístupný název karty se upraví stejně;
+- bez publikovaných zpráv se sekce nevykreslí (kap. 1.3).
 
 ### 4.4 Admin endpointy
 
@@ -352,9 +357,22 @@ Subject = entity = výroční zpráva (`SubjectAnnualReport`, `AnnualReport`): `
 
 **Kontrola při nahrání** (bez nové závislosti):
 
-- velikost max. **30 MiB** **[U11]**; stejné čtení multipart jako `readCoverUpload` (limit + 1 bajt);
+- velikost max. **30 MiB** (rozhodnuto **[U11]**);
 - obsah začíná `%PDF-1.` nebo `%PDF-2.` (signatura z bajtů, ne z přípony ani `Content-Type`), v posledních 1024 bajtech je `%%EOF`;
-- šifrované PDF (`/Encrypt` v trailer slovníku) se odmítne: veřejná zpráva nemá mít heslo a šifrovaný soubor nejde zkontrolovat ani prohlédnout.
+- šifrované PDF (`/Encrypt` v posledním trailer slovníku nebo ve slovníku posledního xref proudu) se odmítne: veřejná zpráva nemá mít heslo a šifrovaný soubor nejde zkontrolovat ani prohlédnout.
+
+**Zpracování bez načtení celého souboru do paměti** (**[U11]**). Na rozdíl od obrázků (`readCoverUpload` čte celý soubor, protože se dekóduje) se PDF nikdy nenačítá celé:
+
+1. Handler obalí tělo `http.MaxBytesReader` (30 MiB + rezerva na multipart), čte přes `r.MultipartReader()` (ne `ParseMultipartForm`, který by soubor ukládal sám) a najde část `file`.
+2. Část se kopíruje `io.Copy` (buffer 32 KiB) přes `io.LimitReader(part, 30 MiB + 1)` do **dočasného souboru** (`os.CreateTemp` v adresáři z konfigurace, výchozí `os.TempDir()`, práva `0600`). Cestou se přes `io.MultiWriter` průběžně počítá **sha256** a velikost. Přesáhne-li velikost limit, kopírování skončí hned a odpověď je `400` (`file`: „The PDF must not exceed 30 MB.“); zbytek těla se nečte.
+3. **Signatura** se kontroluje z prvních bajtů hned po jejich přečtení (prvních 8 bajtů se přečte zvlášť před kopírováním zbytku); neplatná signatura ukončí nahrávání dřív, než se zapíše zbytek.
+4. Po zápisu se **konec** čte z dočasného souboru přes `ReadAt`: posledních 1024 bajtů pro `%%EOF` a `startxref`. Z offsetu `startxref` se přečte nekomprimovaný slovník traileru nebo xref proudu (max. 64 KiB) a hledá se v něm `/Encrypt`. Šifrované PDF má `/Encrypt` v každém traileru, takže stačí poslední. Neplatný nebo chybějící `startxref` = `400` („The file is not a valid PDF.“).
+5. Teprve platný soubor se nahraje do úložiště ze stejného dočasného souboru se **známou velikostí** (nová metoda úložiště `PutStream(ctx, key, r io.Reader, size int64, contentType)`; minio-go pak streamuje po částech a nedrží celý soubor v paměti). sha256 a velikost jdou do DB, sha256 je i `ETag` při vydávání.
+6. Dočasný soubor se zavře a smaže v `defer` (i po chybě a panice). Mezi požadavky na disku nic nezůstává.
+
+Proč dočasný soubor a ne přímé streamování do S3: kontrola konce (`%%EOF`, `startxref`, `/Encrypt`) potřebuje náhodný přístup do souboru, a do úložiště se tak nikdy nedostane neplatný objekt, který by se musel mazat. Přímé streamování s neznámou velikostí by navíc nechalo minio-go bufferovat celé části v paměti.
+
+**Souběh:** vlastní brána `pdfUploadGate` se **2 sloty** (stejný mechanismus jako `processingGate` v `internal/images`, ale oddělená, protože práce s PDF je síťová a disková, ne výpočetní, a nesmí blokovat zpracování fotek). Slot se bere před čtením souboru a čekání respektuje `ctx` (zrušený požadavek frontu opustí). Na disku tak leží nejvýš 2 × 30 MiB. Route má delší timeout než upload obrázků (300 s místo 120 s), protože 30 MiB na pomalém připojení trvá déle.
 - Hlubší kontrola na škodlivý obsah (JavaScript, `/Launch`, vložené soubory) **není v rozsahu** (rozhodnutí v `03`, Odložené otázky 2). Prosté hledání klíčových slov v bajtech by dávalo falešný pocit bezpečí, protože slovníky mohou být uvnitř komprimovaných objektových proudů. Riziko snižuje způsob vydání níže a to, že zprávy nahrávají pracovnice organizace.
 - Ruční kontrolní seznam v adminu u nahrání: „Zkontrolujte, že PDF neobsahuje osobní údaje klientů a že ve vlastnostech souboru (autor, název) není nic interního.“ (metadata PDF API neodstraňuje).
 
@@ -363,17 +381,19 @@ Subject = entity = výroční zpráva (`SubjectAnnualReport`, `AnnualReport`): `
 **Vydání** `GET /files/{key}` (nový handler v `internal/files`, allowlist `\Aannual-reports/[1-9][0-9]{0,9}/<uuid>\.pdf\z`, nic jiného):
 
 - `Content-Type: application/pdf` (pevně, uložený typ se nepoužije);
-- `Content-Disposition: inline; filename="vyrocni-zprava-2024.pdf"` **[U6]**: neutrální název bez jména organizace;
+- `Content-Disposition: inline; filename="vyrocni-zprava-2024.pdf"` (**[U6]** a)): neutrální název bez jména organizace;
 - `X-Content-Type-Options: nosniff`, `Cache-Control: public, max-age=31536000, immutable`, `ETag` (sha256), `If-None-Match` → `304`;
 - `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` a `Cross-Origin-Resource-Policy: same-site`; `sandbox` se nenavrhuje, protože vestavěný prohlížeč PDF v Chromiu ho podle dostupných informací nerespektuje dobře (ověřit při implementaci ve třech prohlížečích);
 - soubor se streamuje z úložiště přes API (bucket zůstává soukromý, žádné presigned URL), stejně jako `/images/*`.
 
-**Proč `inline` a ne `attachment`** **[U6]**: `attachment` uloží soubor do složky Stažené a do historie stahování, což je stopa návštěvy, kterou člověk pod dohledem nemusí umět smazat (stránka `/jak-skryt-navstevu`). `inline` otevře PDF v prohlížeči; zůstane jen v historii, kterou návod na skrytí návštěvy pokrývá. Popisek karty by pak měl být „Otevřít“ nebo „Zobrazit PDF“ místo „Stáhnout“ (text webu, rozhoduje uživatelka).
+**Proč `inline` a ne `attachment`** (rozhodnuto **[U6]** a)): `attachment` uloží soubor do složky Stažené a do historie stahování, což je stopa návštěvy, kterou člověk pod dohledem nemusí umět smazat (stránka `/jak-skryt-navstevu`). `inline` otevře PDF v prohlížeči; zůstane jen v historii, kterou návod na skrytí návštěvy pokrývá. Popisek karty je „Otevřít“ místo „Stáhnout“.
+
+**Omezení: Chrome na Androidu** PDF inline nezobrazí a soubor vždy stáhne, bez ohledu na `Content-Disposition`. Na Androidu proto stopa ve Stažených zůstane; neutrální název souboru (`vyrocni-zprava-2024.pdf`) ji jen zmírňuje. Budoucí stránka `/jak-skryt-navstevu` musí zmínit mazání stažených souborů (zapsáno v [03-otevrene-otazky.md](03-otevrene-otazky.md)).
 
 ### 4.7 Admin obrazovky
 
 - **Seznam `/annual-reports`:** `PageHeader` „Výroční zprávy“ + „Přidat zprávu“; `Table` (rok, stav, velikost, odkaz „Otevřít PDF“, akce Publikovat / Stáhnout z webu / Smazat). Stažení a smazání přes `ConfirmDialog`.
-- **Přidání a úprava `/annual-reports/[id]`:** `Card` „Zpráva“: Rok; `Card` „Soubor PDF“: `UploadArea` (`accept="application/pdf"`, 30 MB), po nahrání velikost a odkaz na soubor, kontrolní seznam (kap. 4.6), „Nahradit soubor“. „Publikovat“ je neaktivní, dokud není soubor (s vysvětlením vedle tlačítka).
+- **Přidání a úprava `/annual-reports/[id]`:** `Card` „Zpráva“: Rok; `Card` „Soubor PDF“: `UploadArea` (`accept="application/pdf"`, 30 MB, průběh nahrávání), po nahrání velikost a odkaz na soubor, kontrolní seznam (kap. 4.6), „Nahradit soubor“. „Publikovat“ je neaktivní, dokud není soubor (s vysvětlením vedle tlačítka).
 
 ### 4.8 Přenos obsahu
 
@@ -381,7 +401,7 @@ Ukázky v `placeholder-annual-reports.ts` (roky 2020–2024, velikosti, `file_ur
 
 ### 4.9 Testy
 
-Unit: signatura, `%%EOF`, `/Encrypt`, prázdný a příliš velký soubor, allowlist klíčů, hlavičky handleru (`inline`, název souboru, `nosniff`, CSP, `304`). Handler: unikátní rok, publikace bez souboru, náhrada souboru u publikované zprávy. Integrační: životní cyklus včetně úklidu objektu po smazání (falešné úložiště) a souběžného nahrání. Web: 1 zpráva, 20 zpráv (vodorovný posun), žádná (sekce skrytá), výpadek API.
+Unit: signatura, `%%EOF`, `startxref` a `/Encrypt` (klasický trailer i xref proud), prázdný a příliš velký soubor (kopírování skončí u limitu, dočasný soubor se smaže), sha256 shodný s celým souborem, brána se 2 sloty a zrušení čekání, allowlist klíčů, hlavičky handleru (`inline`, název souboru, `nosniff`, CSP, `304`). Handler: unikátní rok, publikace bez souboru, náhrada souboru u publikované zprávy. Integrační: životní cyklus včetně úklidu objektu po smazání (falešné úložiště) a souběžného nahrání. Web: 1 zpráva, 20 zpráv (vodorovný posun), žádná (sekce skrytá), výpadek API.
 
 ---
 
@@ -442,14 +462,14 @@ CREATE INDEX idx_support_year_projects_project_id ON support_year_projects (proj
 
 (Zkrácený zápis `created_at, updated_at` je jen v návrhu; migrace je rozepíše.)
 
-**Poskytovatel jako samostatná tabulka** **[U4]**: stejní poskytovatelé (kraj, město, ministerstvo, EU) se opakují každý rok v několika projektech. Jedno logo nahrané jednou se nemůže rozejít mezi projekty a redaktorka ho nenahrává znovu. Alternativa (jméno a logo přímo u projektu) je jednodušší o jednu obrazovku, ale vede k duplicitám.
+**Poskytovatel jako samostatná tabulka** (rozhodnuto **[U4]** a)): stejní poskytovatelé (kraj, město, ministerstvo, EU) se opakují každý rok v několika projektech. Jedno logo nahrané jednou se nemůže rozejít mezi projekty a redaktorka ho nenahrává znovu. Alternativa (jméno a logo přímo u projektu) je jednodušší o jednu obrazovku, ale vede k duplicitám.
 
 **Pole z typu webu, která se nezavádějí:** `slug`, `cover_image_url`, `content_html`, `updated_at` (`Project`). Web je nepoužívá a detail projektu ani `/projekty` nejsou ve fázi 1. Přidají se migrací až s detailem projektu.
 
 ### 5.3 Stav publikace a řazení
 
-- **Publikuje se rok**, ne projekt **[U12]**: rok má koncept / publikováno; na webu jsou jen publikované roky a v nich nesmazané projekty. Projekt a poskytovatel stav nemají; změna projektu v publikovaném roce se projeví hned (jako úprava publikovaného článku). Rok lze připravit jako koncept a publikovat najednou.
-- Publikace roku vyžaduje aspoň jeden projekt (`400` `projects`: „Add at least one project before publishing.“). Prázdný publikovaný rok by na webu ukázal „Pro tento rok data teprve doplníme.“
+- **Publikuje se rok**, ne projekt (schváleno **[U12]**): rok má koncept / publikováno; na webu jsou jen publikované roky a v nich nesmazané projekty. Projekt a poskytovatel stav nemají; změna projektu v publikovaném roce se projeví hned (jako úprava publikovaného článku). Rok lze připravit jako koncept a publikovat najednou.
+- Publikace roku vyžaduje aspoň jeden projekt (`400` `projects`: „Add at least one project before publishing.“). Prázdný publikovaný rok by na webu ukázal „Pro tento rok data teprve doplníme.“ Bez publikovaných let se sekce „Podporují nás“ nevykreslí (kap. 1.3); výzva „Chci podpořit“ je mimo panely let, takže o ní rozhodne webová část úkolu 8.
 - Pořadí let: `year DESC` (web řadí sám). Pořadí projektů v roce: `support_year_projects.position`.
 - Smazání projektu (soft delete) odebere jeho přiřazení ve stejné transakci; potvrzovací dialog v adminu vyjmenuje roky, ze kterých zmizí. Poskytovatele s nesmazanými projekty smazat nejde (`409` „Funder is used by projects.“).
 
@@ -492,7 +512,7 @@ Jen publikované, nesmazané roky (`year DESC`), v nich nesmazané projekty v po
 
 Validace:
 
-- projekt: `title` povinné, max. 200 (karta má `h3` vedle loga); `perex` max. 600, povinný vždy, protože karta bez popisu je prázdná **[U12]**; `starts_on` povinné, `ends_on` ≥ `starts_on`; `funder_id` existující nesmazaný poskytovatel nebo `null`;
+- projekt: `title` povinné, max. 200 (karta má `h3` vedle loga); `perex` max. 600, povinný vždy, protože karta bez popisu je prázdná (schváleno **[U12]**); `starts_on` povinné, `ends_on` ≥ `starts_on`; `funder_id` existující nesmazaný poskytovatel nebo `null`;
 - rok: `year` unikátní mezi nesmazanými, `intro` prostý text max. 1000;
 - složení roku: každé ID jen jednou (`400` `project_ids[i]`: „Duplicate item.“), jen existující nesmazané projekty (`project_ids[i]`: „Project not found.“), max. 50.
 
@@ -500,7 +520,7 @@ Validace:
 
 - **Formáty:** PNG, WebP, JPEG do 5 MiB a 8000 × 8000 px; dekódování z bajtů jako u fotek.
 - **Bez ořezu, se zachováním průhlednosti.** Profil `logo`: zmenšit, aby se vešlo do 760 × 384 px (4× box 190 × 96 px na webu), poměr stran zachovaný, menší zdroj se nezvětšuje; výstup **PNG s alfa kanálem** (bez kompozice na bílé, na rozdíl od JPEG variant). Jedna varianta `logo.png` stačí (malé soubory). Metadata se při přepočtu ztratí.
-- **SVG se nepřijímá** **[U5]**. SVG je dokument, ne obrázek: může obsahovat `<script>`, obslužné atributy (`onload`), `<foreignObject>` s HTML a odkazy na externí zdroje. Logo se vydává z domény API; kdyby ho někdo otevřel přímo, skript by běžel v původu `api.persefona.cz`, kde platí přihlašovací cookie adminu, a mohl by volat admin API jménem přihlášené redaktorky. Bezpečné přijetí SVG by vyžadovalo sanitizér SVG (nová závislost) nebo převod na rastr (pro Go není spolehlivá knihovna bez CGO) a k tomu hlavičky `Content-Security-Policy: sandbox`. Pro loga stačí PNG v dostatečném rozlišení; admin u uploadu napíše „Logo nahrajte jako PNG s průhledným pozadím, aspoň 400 px široké. SVG převeďte na PNG.“
+- **SVG se nepřijímá** (rozhodnuto **[U5]** a)). SVG je dokument, ne obrázek: může obsahovat `<script>`, obslužné atributy (`onload`), `<foreignObject>` s HTML a odkazy na externí zdroje. Logo se vydává z domény API; kdyby ho někdo otevřel přímo, skript by běžel v původu `api.persefona.cz`, kde platí přihlašovací cookie adminu, a mohl by volat admin API jménem přihlášené redaktorky. Bezpečné přijetí SVG by vyžadovalo sanitizér SVG (nová závislost) nebo převod na rastr (pro Go není spolehlivá knihovna bez CGO) a k tomu hlavičky `Content-Security-Policy: sandbox`. Pro loga stačí PNG v dostatečném rozlišení; admin u uploadu napíše „Logo nahrajte jako PNG s průhledným pozadím, aspoň 400 px široké. SVG převeďte na PNG.“
 - Klíč `funders/<id>/<uuid>/logo.png`, allowlist; route `/images/*` pro tento prefix vrací `Content-Type: image/png`.
 - **Alt:** `funder_name` je povinné, takže logo má vždy přístupný název (publicita EU, SECTIONS.md 1.3); `logo_alt` jen když logo obsahuje víc než jméno (např. „Evropská unie – Evropský sociální fond plus“).
 
@@ -512,7 +532,7 @@ Validace:
 | `funder_logo_uploaded`, `funder_logo_removed` | poskytovatel | `Image` (bez ID) |
 | `project_created`, `project_updated`, `project_deleted` (metadata `{removed_from_years: [2025]}`) | projekt | projekt |
 | `support_year_created`, `support_year_updated`, `support_year_published`, `support_year_unpublished`, `support_year_deleted` | rok podpory | rok podpory |
-| `support_year_projects_changed` (metadata `{added: [ids], removed: [ids], reordered: bool}`) | rok podpory | rok podpory |
+| `support_year_projects_changed` (metadata `{added: [ids], removed: [ids], reordered: bool, ids: [ID projektů v novém pořadí]}`) | rok podpory | rok podpory |
 
 ### 5.8 Admin obrazovky
 
@@ -545,7 +565,7 @@ Unit: profil `logo` (průhledný PNG zůstane průhledný, žádný ořez, širo
 
 Nové konstanty v `internal/audit/model.go`: akce z kap. 2.7, 3.8, 4.5, 5.7; entity `Course`, `AboutPage`, `Image`, `AnnualReport`, `Funder`, `Project`, `SupportYear`; subjekty `SubjectCourse`, `SubjectAboutPage`, `SubjectAnnualReport`, `SubjectFunder`, `SubjectProject`, `SubjectSupportYear`.
 
-Nové proměnné prostředí: `PUBLIC_FILES_BASE_URL` (výroční zprávy). Před produkcí doplnit do postupu pro Railway.
+Nové proměnné prostředí: `PUBLIC_FILES_BASE_URL` (výroční zprávy), volitelně adresář pro dočasné soubory uploadu PDF (výchozí `os.TempDir()`; na Railway ověřit, že je zapisovatelný a má aspoň 60 MiB místa). Před produkcí doplnit do postupu pro Railway.
 
 ---
 
@@ -557,7 +577,7 @@ Každý úkol má jednu větev se stejným názvem ve všech dotčených repech,
 |---|---|---|---|---|
 | 5 | **Kurzy** `feat/courses-admin` | převzetí `wip` + úpravy (kap. 2.9), `seed-courses` | štítky `hours` + `meta`, nadpis sekce, loadery bez ukázek, smazat `placeholder-courses.ts` | `RepeatableList`, `RepeatableGroup`, `OrderList`, seznam a formulář kurzů, sidebar |
 | 6 | **Kdo jsme** `feat/about-page` | `000007`, `internal/richtext`, profil `page_photo`, endpointy | fotka, text, statistiky z API, loader | `UploadArea`, stránka `/about`, TipTap s podmnožinou |
-| 7 | **Výroční zprávy** `feat/annual-reports` | `000008`, `internal/files`, `/files/*`, `PUBLIC_FILES_BASE_URL` | typ a endpoint bez PREDBEZNE, loader, karta „Starší“ a popisek podle [U6] [U7] | seznam a formulář s PDF |
+| 7 | **Výroční zprávy** `feat/annual-reports` | `000008`, `internal/files`, `/files/*`, `PUBLIC_FILES_BASE_URL` | typ a endpoint bez PREDBEZNE, loader, skrytá karta „Starší“, popisek „Otevřít“ | seznam a formulář s PDF |
 | 8 | **Projekty a roky podpory** `feat/support-years` | `000009`, profil `logo`, endpointy | `support_years_api`, úprava typů, smazání stubů a ukázek | poskytovatelé, projekty, roky |
 | 9 | **Podmínka spuštění** `fix/launch-placeholders` (jen web) | — | skrýt zpětné vazby a média, Aktuality bez ukázek podle kap. 1.3, smazat stub `sponsors` (Q6 b) | — |
 
@@ -575,15 +595,17 @@ Každý úkol má jednu větev se stejným názvem ve všech dotčených repech,
 
 ---
 
-## 9. Otevřené otázky
+## 9. Otázky a rozhodnutí
 
-### 9.1 Rozhoduje uživatelka
+### 9.1 Rozhoduje uživatelka (rozhodnuto 2026-12-21)
 
 **U1. Ruční pořadí (kurzy, projekty v roce).**
 - a) Samostatný `PUT …/order` s celým seznamem ID, jedna transakce; `position` se z editace položky odstraní. Audit jednou událostí na změnu pořadí.
 - b) `position` v editaci položky jako ve `wip`; přesun = dvě úpravy, nejsou atomické a každá zapíše `course_updated`.
 
 Ani jeden vzor endpoint pro pořadí nemá (`m2safe-api` přidává na konec, `resot-api` má číselné pole `display_order` v editaci), takže a) je vědomá odchylka. Doporučuji **a)**. Audit pořadí: jedna událost `courses_reordered` bez ID, nebo `course_updated` na každý přesunutý kurz? Doporučuji jednu událost.
+
+**Rozhodnutí:** a). Audit jednou událostí `courses_reordered` s metadaty `{count, ids}` (číselná ID v novém pořadí); stejně `support_year_projects_changed` nese i `ids` v novém pořadí (kap. 2.7, 5.7).
 
 **U2. Web při chybě API** (kap. 1.3).
 - a) Seznamy: neutrální věta „Seznam se teď nepodařilo načíst“; detail kurzu `503`; texty Kdo jsme se nevykreslí.
@@ -592,6 +614,8 @@ Ani jeden vzor endpoint pro pořadí nemá (`m2safe-api` přidává na konec, `r
 
 Doporučuji **a)**: návštěvník ví, že něco chybí, a hero s linkou pomoci zůstane vždy.
 
+**Rozhodnutí:** a). Výroční zprávy a roky podpory se bez publikovaných záznamů nevykreslí (kap. 1.3).
+
 **U3. Text Kdo jsme.**
 - a) Podmnožina kontraktu (`p`, `br`, `strong`, `em`, `a`) a odkaz na výroční zprávy jako pevná věta v kódu.
 - b) Celý kontrakt článků; odkaz na výroční zprávy jako absolutní adresa v textu.
@@ -599,17 +623,23 @@ Doporučuji **a)**: návštěvník ví, že něco chybí, a hero s linkou pomoci
 
 Doporučuji **a)**.
 
+**Rozhodnutí:** a). Přenos textu z kódu migrací (kap. 3.10) schválen.
+
 **U4. Poskytovatelé.**
 - a) Samostatná tabulka `funders` sdílená projekty.
 - b) Jméno a logo přímo u projektu.
 
 Doporučuji **a)**.
 
+**Rozhodnutí:** a).
+
 **U5. Loga ve formátu SVG.**
 - a) Nepřijímat; PNG s průhledností.
 - b) Přijímat po kontrole podle vzoru `resot-api` (`internal/handlers/developer_logo.go`: striktní `encoding/xml`, kořen `<svg>`, zákaz `script`, `foreignObject`, `on*` atributů, `javascript:` a DOCTYPE/ENTITY; bez nové závislosti), doplněné o zákaz externích odkazů (`href` mimo `#…`, `<use>`, `style` s `url(`) a vydávání s `Content-Security-Policy: sandbox`. Allowlist je přesnější než blocklist vzoru, ale pořád jde o vlastní parser bezpečnostně citlivého formátu.
 
 Doporučuji **a)**.
+
+**Rozhodnutí:** a).
 
 **U6. Otevírání PDF výročních zpráv.**
 - a) `inline` (otevře se v prohlížeči), neutrální název souboru `vyrocni-zprava-<rok>.pdf`, popisek karty „Otevřít“ místo „Stáhnout“.
@@ -618,6 +648,8 @@ Doporučuji **a)**.
 
 Doporučuji **a)** kvůli stopě ve složce Stažené (kap. 4.6). Popisek je text webu, proto ho uvádím zvlášť.
 
+**Rozhodnutí:** a). Omezení na Androidu a požadavek na `/jak-skryt-navstevu` v kap. 4.6.
+
 **U7. Karta „Starší · Celý archiv“ na Kdo jsme.**
 - a) Skrýt, dokud `/vyrocni-zpravy` nemá obsah; na Kdo jsme jsou všechny zprávy.
 - b) V úkolu 7 udělat archiv jako mřížku všech zpráv a kartu nechat.
@@ -625,28 +657,42 @@ Doporučuji **a)** kvůli stopě ve složce Stažené (kap. 4.6). Popisek je tex
 
 Doporučuji **a)**.
 
+**Rozhodnutí:** a).
+
 **U8. Kurzy do produkce.**
 - a) Redaktorka založí 6 konceptů ručně v adminu.
 - b) Jednorázový příkaz `api import-course-drafts`.
 
 Doporučuji **a)**. Lokálně v obou případech `make seed-courses`.
 
+**Rozhodnutí:** a).
+
 **U9. Texty webu kolem kurzů** (kap. 2.5, 1.3): nadpis „Kurzy“, popis „Akreditované moduly MPSV. Klikněte pro detail.“, věta při prázdném seznamu „Kurzy teď připravujeme. Napište nám…“. Schválit, nebo upravit. (Pokud akreditace neplatí pro všechny kurzy, popis bez ní.)
+
+**Rozhodnutí:** schváleno. Akreditaci v popisu ověří klientka (K6).
 
 **U10. Limity a podmínky publikace kurzu** (kap. 2.3, 2.6): zpřísnit `lead` 300, `hours` 60, `field` 60, `meta` 6 × 60, `program[].no` 4; publikace jen s aspoň jedním blokem programu. Doporučuji ano.
 
+**Rozhodnutí:** ano.
+
 **U11. Velikost PDF:** 30 MiB (výroční zprávy s fotkami mívají 2–15 MB). Případně 20 / 50 MiB.
+
+**Rozhodnutí:** 30 MiB. Nahrání se nesmí celé načítat do paměti: streamování s tvrdým limitem, průběžný sha256, signatura ze začátku, `%%EOF` a `/Encrypt` z konce přes dočasný soubor, vlastní brána souběhu (kap. 4.6).
 
 **U12. Projekty:** publikace jen na úrovni roku (ne projektu) a povinný perex projektu. Doporučuji ano obojí.
 
+**Rozhodnutí:** ano.
+
 ### 9.2 Rozhoduje klientka
 
-Navazují na [03-otevrene-otazky.md](03-otevrene-otazky.md), „Otázky pro klientku“.
+Otázky jsou sloučené s dřívějšími v [03-otevrene-otazky.md](03-otevrene-otazky.md), sekce „Otázky pro klientku“. Značky v tomto dokumentu odpovídají číslům tam:
 
-- **K1.** Víceleté projekty: zobrazit ve všech letech, kdy běží, nebo jen v roce zahájení? (otázka 2 v `03`; model zvládne obojí)
-- **K2.** Statistiky Kdo jsme: za který rok a jaká čtyři (až osm) čísla? Dnes rok 2020.
-- **K3.** Fotka poradny: kdy, s jakými souhlasy a v jakém rozlišení (aspoň 1320 × 880, na šířku, bez rozpoznatelných klientů)? (otázka 4 v `03`)
-- **K4.** Výroční zprávy: od kterého roku zveřejnit, dodat PDF; jsou bez osobních údajů klientů a interních metadat?
-- **K5.** Projekty a poskytovatelé po letech: názvy, popisy, období, loga v PNG s průhledností; vyžaduje některý poskytovatel (zejména EU) povinnou větu nebo jinou podobu loga?
-- **K6.** Kurzy: anotace, program, „pro koho“, „co si odnesete“, věta o lektorkách a obory; názvy se slovem „oběť“ (otázka 5 v `03`, Q9).
-- **K7.** Rok založení 2005, nebo 2007, a registrující úřad a akreditace pro text Kdo jsme (otázky 6 a 7 v `03`).
+| Značka | Téma | `03`, otázka |
+|---|---|---|
+| K1 | víceleté projekty ve všech letech | 2 |
+| K2 | statistiky Kdo jsme | 9 |
+| K3 | fotka poradny | 4 |
+| K4 | výroční zprávy (PDF) | 10 |
+| K5 | projekty, poskytovatelé, loga, publicita | 11 |
+| K6 | obsah kurzů, obory, „oběť“ v názvech, akreditace v popisu | 5 |
+| K7 | rok založení, registrující úřad, akreditace | 6, 7 |
