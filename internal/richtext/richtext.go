@@ -22,6 +22,13 @@ var (
 	// dropped together with their content.
 	articlePolicy = newArticlePolicy()
 
+	// aboutPolicy is the "Kdo jsme" text profile, a strict subset of
+	// articlePolicy without h2, h3, ul, ol, li and blockquote: p, br, strong,
+	// em and a[href] with the same schemes. The text is set in two columns on
+	// the website, where headings, lists and quotes would break the layout.
+	// Whatever this policy keeps, articlePolicy keeps unchanged.
+	aboutPolicy = newAboutPolicy()
+
 	// textPolicy strips every tag. Stripped tags are replaced by a space so
 	// that "<h2>a</h2><h3>b</h3>" yields two words instead of "ab".
 	textPolicy = bluemonday.StrictPolicy().AddSpaceWhenStrippingTag(true)
@@ -33,6 +40,19 @@ func newArticlePolicy() *bluemonday.Policy {
 	p.AllowAttrs("href").OnElements("a")
 	p.AllowURLSchemes("http", "https", "mailto")
 	return p
+}
+
+func newAboutPolicy() *bluemonday.Policy {
+	p := bluemonday.NewPolicy()
+	p.AllowElements("p", "br", "strong", "em")
+	p.AllowAttrs("href").OnElements("a")
+	p.AllowURLSchemes("http", "https", "mailto")
+	return p
+}
+
+// SanitizeAboutHTML applies the "Kdo jsme" text allowlist at write time.
+func SanitizeAboutHTML(s string) string {
+	return aboutPolicy.Sanitize(s)
 }
 
 // SanitizeArticleHTML applies the article body allowlist. It runs at write
