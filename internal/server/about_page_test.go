@@ -1,0 +1,77 @@
+package server
+
+import (
+	"net/http"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/DATA-DOG/go-sqlmock"
+)
+
+var adminAboutPageRoutes = []struct{ method, path string }{
+	{http.MethodGet, "/v1/admin/about-page"},
+	{http.MethodPatch, "/v1/admin/about-page"},
+	{http.MethodPut, "/v1/admin/about-page/image"},
+	{http.MethodDelete, "/v1/admin/about-page/image"},
+}
+
+func TestAdminAboutPageRequiresAuthentication(t *testing.T) {
+	h := newHarness(t)
+	for _, route := range adminAboutPageRoutes {
+		if res := h.do(route.method, route.path, `{}`, withXRW); res.StatusCode != http.StatusUnauthorized {
+			t.Errorf("%s %s: expected 401 without session, got %d", route.method, route.path, res.StatusCode)
+		}
+	}
+}
+
+func TestAdminAboutPageMutationsRequireXRequestedWith(t *testing.T) {
+	h := newHarness(t)
+	session := adminSession(t, h)
+	for _, route := range adminAboutPageRoutes {
+		if route.method == http.MethodGet {
+			continue
+		}
+		if res := h.do(route.method, route.path, `{}`, session); res.StatusCode != http.StatusForbidden {
+			t.Errorf("%s %s: expected 403 without X-Requested-With, got %d", route.method, route.path, res.StatusCode)
+		}
+	}
+}
+
+func TestAdminAboutPageReachesHandlersWhenAuthenticated(t *testing.T) {
+	h := newHarness(t)
+	session := adminSession(t, h)
+	// Rejected by the handlers before any database access: an invalid body
+	// and a missing image storage.
+	for _, tc := range []struct {
+		method, path, body string
+		status             int
+	}{
+		{http.MethodPatch, "/v1/admin/about-page", `[]`, http.StatusBadRequest},
+		{http.MethodDelete, "/v1/admin/about-page/image", ``, http.StatusServiceUnavailable},
+	} {
+		res := h.do(tc.method, tc.path, tc.body, withXRW, session)
+		if res.StatusCode != tc.status {
+			t.Errorf("%s %s: expected %d, got %d %s", tc.method, tc.path, tc.status, res.StatusCode, res.Body)
+		}
+		if res.Header.Get("Cache-Control") != "no-store" {
+			t.Errorf("%s %s: admin responses must not be cached", tc.method, tc.path)
+		}
+	}
+}
+
+func TestPublicAboutPageNeedsNoSession(t *testing.T) {
+	h := newHarness(t)
+	ts := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	h.db.ExpectQuery(regexp.QuoteMeta(`SELECT text_html, stats_year, stats, photo_key, photo_alt, created_at, updated_at FROM about_page WHERE id = $1`)).
+		WithArgs(1).
+		WillReturnRows(sqlmock.NewRows([]string{"text_html", "stats_year", "stats", "photo_key", "photo_alt", "created_at", "updated_at"}).
+			AddRow("<p>Text</p>", nil, []byte("[]"), nil, "Alt", ts, ts))
+
+	res := h.do(http.MethodGet, "/v1/about-page", "")
+	want := `{"data":{"text_html":"\u003cp\u003eText\u003c/p\u003e","stats_year":null,"stats":[],"photo_url":null,"photo_url_large":null,"photo_alt":null,"updated_at":"2026-01-02T03:04:05Z"}}`
+	if res.StatusCode != http.StatusOK || strings.TrimSpace(res.Body) != want {
+		t.Fatalf("got %d %s", res.StatusCode, res.Body)
+	}
+}

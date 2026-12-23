@@ -15,6 +15,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 
+	"github.com/Juliemelich/persefona-api/internal/aboutpage"
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
@@ -269,7 +270,7 @@ func newHarnessFromConfig(t *testing.T, cfg *config.Config, imageStore images.Ob
 	})
 	articlesSvc := articles.NewService(db, audit.NewService(db))
 	coursesSvc := courses.NewService(db, audit.NewService(db))
-	return &harness{handler: NewRouter(cfg, svc, articlesSvc, coursesSvc, imageStore, readiness), throttle: throttle, staff: staffSvc, store: store, cfg: cfg, db: mock}
+	return &harness{handler: NewRouter(cfg, svc, articlesSvc, coursesSvc, aboutpage.NewService(db, audit.NewService(db)), imageStore, readiness), throttle: throttle, staff: staffSvc, store: store, cfg: cfg, db: mock}
 }
 
 type requestOption func(*http.Request)

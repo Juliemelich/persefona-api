@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/Juliemelich/persefona-api/internal/aboutpage"
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
@@ -439,7 +440,7 @@ func newIntegrationHarness(t *testing.T, db *sql.DB, staffID int, email string) 
 	store := &fakeStore{tokens: map[string]*auth.RefreshToken{}, revoked: map[uuid.UUID]bool{}}
 	authSvc := auth.NewService(cfg, staffSvc, store, throttle)
 	auditSvc := audit.NewService(db)
-	handler := NewRouter(cfg, authSvc, articles.NewService(db, auditSvc), courses.NewService(db, auditSvc), nil, health.NewReadiness(time.Second))
+	handler := NewRouter(cfg, authSvc, articles.NewService(db, auditSvc), courses.NewService(db, auditSvc), aboutpage.NewService(db, auditSvc), nil, health.NewReadiness(time.Second))
 	return &harness{handler: handler, throttle: throttle, staff: staffSvc, store: store, cfg: cfg}
 }
 

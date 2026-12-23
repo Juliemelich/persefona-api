@@ -65,6 +65,13 @@ var (
 	// no subject or entity ID; metadata holds the course count and the
 	// numeric course IDs in their new order.
 	CoursesReordered = Action{"courses_reordered"}
+	// About page events record staff changes to the "Kdo jsme" page (subject
+	// about_page, subject ID 1). about_page_updated carries only the names of
+	// changed fields; the photo events touch the image entity, which has no
+	// table and so no entity ID, and carry only flags.
+	AboutPageUpdated       = Action{"about_page_updated"}
+	AboutPagePhotoUploaded = Action{"about_page_photo_uploaded"}
+	AboutPagePhotoRemoved  = Action{"about_page_photo_removed"}
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}
@@ -86,9 +93,13 @@ func (e Entity) Value() (driver.Value, error) { return e.name, nil }
 func (e *Entity) Scan(value any) error { return scanEnum(&e.name, value) }
 
 var (
-	Staff   = Entity{"staff"}
-	Article = Entity{"article"}
-	Course  = Entity{"course"}
+	Staff     = Entity{"staff"}
+	Article   = Entity{"article"}
+	Course    = Entity{"course"}
+	AboutPage = Entity{"about_page"}
+	// Image is a stored image of a page. Images have no table of their own,
+	// so events on them carry no entity ID.
+	Image = Entity{"image"}
 )
 
 type SubjectType struct{ name string }
@@ -102,9 +113,10 @@ func (s SubjectType) Value() (driver.Value, error) { return s.name, nil }
 func (s *SubjectType) Scan(value any) error { return scanEnum(&s.name, value) }
 
 var (
-	SubjectStaff   = SubjectType{"staff"}
-	SubjectArticle = SubjectType{"article"}
-	SubjectCourse  = SubjectType{"course"}
+	SubjectStaff     = SubjectType{"staff"}
+	SubjectArticle   = SubjectType{"article"}
+	SubjectCourse    = SubjectType{"course"}
+	SubjectAboutPage = SubjectType{"about_page"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never

@@ -9,6 +9,7 @@ import (
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 
+	"github.com/Juliemelich/persefona-api/internal/aboutpage"
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
@@ -17,7 +18,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/images"
 )
 
-// uploadTimeout extends deadlines only for the cover upload request. The
+// uploadTimeout extends deadlines only for image upload requests. The
 // server-wide read/write deadlines remain short for every other route.
 func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -35,11 +36,12 @@ func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
 // imageStore is nil when object storage is not configured. readiness serves
 // GET /ready; GET /health is liveness only and checks no dependency.
-func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, imageStore images.ObjectReader, readiness *health.Readiness) http.Handler {
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, imageStore images.ObjectReader, readiness *health.Readiness) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	coursesHandlers := courses.NewHandlers(coursesSvc)
+	aboutHandlers := aboutpage.NewHandlers(aboutSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	imagesHandlers := images.NewHandlers(imageStore)
 
 	r := chi.NewRouter()
@@ -97,6 +99,8 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 			r.Get("/{slug}", coursesHandlers.GetPublished)
 		})
 
+		r.Get("/about-page", aboutHandlers.GetPublic)
+
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(auth.NoStore)
 			r.Use(authMiddleware.Authenticate)
@@ -122,6 +126,13 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Delete("/{id}", coursesHandlers.Delete)
 				r.Post("/{id}/publish", coursesHandlers.Publish)
 				r.Post("/{id}/unpublish", coursesHandlers.Unpublish)
+			})
+
+			r.Route("/about-page", func(r chi.Router) {
+				r.Get("/", aboutHandlers.GetAdmin)
+				r.Patch("/", aboutHandlers.Update)
+				r.With(uploadTimeout(120*time.Second)).Put("/image", aboutHandlers.UploadPhoto)
+				r.Delete("/image", aboutHandlers.RemovePhoto)
 			})
 		})
 	})
