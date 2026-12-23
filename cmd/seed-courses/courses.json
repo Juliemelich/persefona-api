@@ -1,0 +1,280 @@
+[
+  {
+    "title": "Vztek a agresivita v práci s lidmi",
+    "field": "Psychologie · práce s agresí",
+    "lead": "Jak reagovat, když klient křičí — a jak nepřevzít jeho vztek na sebe.",
+    "hours": "Jednodenní · 8 vyučovacích hodin",
+    "meta": [
+      "Akreditace MPSV",
+      "Optimálně 15 účastníků"
+    ],
+    "detail_lead": "Vztek patří k práci s lidmi v tísni. Kurz je o tom, jak agresi klienta číst, jak ji nezhoršit vlastní reakcí a jak si po takovém rozhovoru zachovat vlastní hlavu. Pracujeme s konkrétními situacemi z vaší praxe, ne s modelovými příklady.",
+    "for_whom": [
+      "Sociální pracovníky a pracovnice v přímé péči",
+      "Pracovníky OSPOD a přestupkových komisí",
+      "Zdravotnický personál v prvním kontaktu",
+      "Pedagogy a školní psychology",
+      "Kohokoliv, kdo pracuje s lidmi v akutní krizi"
+    ],
+    "outcome": [
+      "Rozpoznáte, kdy je vztek obranou a kdy hrozbou",
+      "Máte konkrétní věty pro deeskalaci rozhovoru",
+      "Víte, kde je vaše hranice a jak ji nahlas pojmenovat",
+      "Umíte ošetřit sami sebe po náročném kontaktu"
+    ],
+    "program": [
+      {
+        "no": "01",
+        "title": "Vztek, agrese, násilí — kde je rozdíl",
+        "text": "Emoce, chování a jednání. Proč záleží na tom, které slovo použijeme v záznamu i v rozhovoru."
+      },
+      {
+        "no": "02",
+        "title": "Co spouští agresi v kontaktu s institucí",
+        "text": "Bezmoc, stud, ztráta kontroly. Jak nastavení naší služby samo přispívá k eskalaci."
+      },
+      {
+        "no": "03",
+        "title": "Deeskalace v praxi",
+        "text": "Nácvik na situacích účastníků — hlas, tělo, prostor, jazyk. Co dělat, když deeskalace nezabere."
+      },
+      {
+        "no": "04",
+        "title": "Hranice a bezpečí pracovníka",
+        "text": "Jak formulovat mez, jak z rozhovoru odejít, jak postupovat při hrozbě. Role kolegů a týmu."
+      }
+    ],
+    "lektor": "Psycholožka nebo sociální pracovnice Persefony — vždy poradenská pracovnice s každodenní praxí v přímé práci s klienty."
+  },
+  {
+    "title": "Zuřivec — domácí násilí očima dítěte",
+    "field": "Děti · filmový seminář",
+    "lead": "Seminář nad animovaným filmem: co dítě v násilné domácnosti vidí a co si z toho odnese.",
+    "hours": "Jednodenní · 8 vyučovacích hodin",
+    "meta": [
+      "Akreditace MPSV",
+      "Optimálně 15 účastníků"
+    ],
+    "detail_lead": "Kurz staví na norském animovaném filmu Zuřivec, který ukazuje domácí násilí z perspektivy malého kluka. Film je vstupní branou k tomu, o čem se v praxi mluví nejtíž — jak dítě násilí mezi rodiči prožívá, čemu za to samo sebe viní a co potřebuje slyšet od dospělého, který si toho všiml.",
+    "for_whom": [
+      "Pracovníky OSPOD",
+      "Pedagogy, asistenty a školní psychology",
+      "Pracovníky nízkoprahových a volnočasových služeb",
+      "Pracovníky služeb pro rodiny s dětmi"
+    ],
+    "outcome": [
+      "Rozumíte, jak dítě násilí mezi rodiči interpretuje",
+      "Poznáte signály v chování, prospěchu i těle",
+      "Umíte vést rozhovor s dítětem bez vyslýchání",
+      "Víte, jak s filmem dál pracovat ve vlastní praxi"
+    ],
+    "program": [
+      {
+        "no": "01",
+        "title": "Projekce filmu",
+        "text": "Zuřivec — animovaný film o chlapci, jehož otec bije matku. Sledování bez komentáře."
+      },
+      {
+        "no": "02",
+        "title": "Reflexe a rozbor",
+        "text": "Co jsme viděli. Perspektiva dítěte, jeho vina, loajalita a strategie přežití v rodině."
+      },
+      {
+        "no": "03",
+        "title": "Dopady podle věku",
+        "text": "Od kojence po dospívajícího. Vývojová traumatizace a přenos vzorců do dalších vztahů."
+      },
+      {
+        "no": "04",
+        "title": "Co s tím v praxi",
+        "text": "Rozhovor s dítětem, spolupráce OSPOD a školy, oznamovací povinnost, kam předat."
+      }
+    ],
+    "lektor": "Psycholožka nebo sociální pracovnice Persefony — vždy poradenská pracovnice s každodenní praxí v přímé práci s klienty."
+  },
+  {
+    "title": "Komunikace s obětí násilných trestných činů",
+    "field": "Komunikace",
+    "lead": "Zejména domácího a sexualizovaného násilí. První rozhovor, který rozhodne o všech dalších.",
+    "hours": "Jednodenní · 8 vyučovacích hodin",
+    "meta": [
+      "Akreditace MPSV",
+      "Optimálně 15 účastníků"
+    ],
+    "detail_lead": "Značná část populace se v průběhu svého života stane obětí trestného činu. Z výzkumů vyplývá, že s domácím násilím se v průběhu života setkalo minimálně 40 % žen a necelá desetina dospělé populace ČR zažila některou ze závažných forem sexualizovaného násilí. Kurz je o tom, jak s těmito lidmi mluvit, aniž bychom jim ublížili podruhé.",
+    "for_whom": [
+      "Sociální pracovníky a pracovnice",
+      "Zdravotnický personál v prvním kontaktu",
+      "Policisty a policistky",
+      "Pracovníky OSPOD a přestupkových komisí",
+      "Pedagogy a školní poradenská pracoviště"
+    ],
+    "outcome": [
+      "Umíte vést první rozhovor bez retraumatizace",
+      "Víte, co neříkat a proč to škodí",
+      "Rozumíte tomu, proč se výpověď mění",
+      "Znáte práva a víte, kam člověka odkázat"
+    ],
+    "program": [
+      {
+        "no": "01",
+        "title": "Rozsah problematiky",
+        "text": "Data o výskytu. Zvlášť zranitelná oběť v právním smyslu a co to znamená v praxi."
+      },
+      {
+        "no": "02",
+        "title": "Dopady traumatu na komunikaci",
+        "text": "Disociace, paměť, rozpory ve výpovědi. Proč se člověk chová „nelogicky“."
+      },
+      {
+        "no": "03",
+        "title": "Vedení rozhovoru",
+        "text": "Jak se ptát, co neslibovat, jak zaznamenat. Nácvik na příkladech z praxe účastníků."
+      },
+      {
+        "no": "04",
+        "title": "Předání a hranice",
+        "text": "Kam odkázat, co ještě je a co už není naše role, péče o sebe po náročném kontaktu."
+      }
+    ],
+    "lektor": "Psycholožka nebo sociální pracovnice Persefony — vždy poradenská pracovnice s každodenní praxí v přímé práci s klienty."
+  },
+  {
+    "title": "Oznamovací povinnost vyplývající z trestního zákoníku",
+    "field": "Právo",
+    "lead": "Kdy musíme oznámit, kdy nesmíme mlčet a kde končí mlčenlivost.",
+    "hours": "Jednodenní · 8 vyučovacích hodin",
+    "meta": [
+      "Akreditace MPSV",
+      "Optimálně 15 účastníků"
+    ],
+    "detail_lead": "Nejčastější právní nejistota pomáhajících profesí. Kurz vyjasňuje rozdíl mezi neoznámením a nepřekažením trestného činu, poměr mezi oznamovací povinností a mlčenlivostí sociální služby a to, co dělat, když klient oznámení výslovně nechce.",
+    "for_whom": [
+      "Sociální pracovníky a vedoucí sociálních služeb",
+      "Pracovníky OSPOD",
+      "Pedagogy a školní poradenská pracoviště",
+      "Zdravotnický personál"
+    ],
+    "outcome": [
+      "Víte, u kterých trestných činů povinnost skutečně platí",
+      "Rozlišíte neoznámení a nepřekažení",
+      "Umíte vyvážit povinnost a mlčenlivost služby",
+      "Víte, jak postupovat proti vůli klienta"
+    ],
+    "program": [
+      {
+        "no": "01",
+        "title": "Právní rámec",
+        "text": "Ustanovení trestního zákoníku, výčet trestných činů, na které se povinnost vztahuje."
+      },
+      {
+        "no": "02",
+        "title": "Neoznámení vs. nepřekažení",
+        "text": "Dvě různé povinnosti, dvě různé situace. Následky nesplnění."
+      },
+      {
+        "no": "03",
+        "title": "Mlčenlivost a její limity",
+        "text": "Sociální služba, zdravotnictví, škola. Kdy povinnost mlčenlivosti ustupuje."
+      },
+      {
+        "no": "04",
+        "title": "Praktické situace",
+        "text": "Klient oznámení nechce. Dítě jako poškozený. Jak formulovat oznámení a jak si ho zdokumentovat."
+      }
+    ],
+    "lektor": "Psycholožka nebo sociální pracovnice Persefony — vždy poradenská pracovnice s každodenní praxí v přímé práci s klienty."
+  },
+  {
+    "title": "Sexuální násilí — základní rámec problematiky",
+    "field": "Psychologie a právo",
+    "lead": "Mýty, souhlas, právní cesta a to, co se děje v prvních hodinách po činu.",
+    "hours": "Jednodenní · 8 vyučovacích hodin",
+    "meta": [
+      "Akreditace MPSV",
+      "Optimálně 15 účastníků"
+    ],
+    "detail_lead": "Sexualizované násilí je nejméně hlášená forma násilí vůbec. Kurz podává základní rámec z obou stran, které v praxi potřebujete současně — psychologické (proč člověk nekřičí, neoznámí, vrací se) a právní (co lze uplatnit a v jakých lhůtách).",
+    "for_whom": [
+      "Zdravotnický personál, zejména gynekologie a urgentní příjem",
+      "Sociální a krizové pracovníky",
+      "Policisty",
+      "Pedagogy středních a vysokých škol"
+    ],
+    "outcome": [
+      "Znáte skutečné vzorce sexualizovaného násilí místo mýtů",
+      "Rozumíte souhlasu v psychologické i právní rovině",
+      "Víte, co zajistit v prvních hodinách",
+      "Znáte právní možnosti a jejich časové limity"
+    ],
+    "program": [
+      {
+        "no": "01",
+        "title": "Mýty a fakta",
+        "text": "Kdo, komu a kde. Proč většina případů nezapadá do představy útoku v parku."
+      },
+      {
+        "no": "02",
+        "title": "Souhlas",
+        "text": "Jak vypadá v praxi a v právu. Mrazivá reakce a nemožnost odporu."
+      },
+      {
+        "no": "03",
+        "title": "První kontakt a stopy",
+        "text": "Co udělat v prvních hodinách, lékařské vyšetření, dokumentace, ochrana soukromí."
+      },
+      {
+        "no": "04",
+        "title": "Právní cesta a podpora",
+        "text": "Oznámení, průběh řízení, práva zvlášť zranitelné oběti, návazná terapie."
+      }
+    ],
+    "lektor": "Psycholožka nebo sociální pracovnice Persefony — vždy poradenská pracovnice s každodenní praxí v přímé práci s klienty."
+  },
+  {
+    "title": "Základy práce s oběťmi domácího násilí",
+    "field": "Základní modul",
+    "lead": "Seminář pro pracovníky pomáhajících profesí. Když s tématem začínáte, začněte tady.",
+    "hours": "Jednodenní · 8 vyučovacích hodin",
+    "meta": [
+      "Akreditace MPSV",
+      "Optimálně 15 účastníků"
+    ],
+    "detail_lead": "Vstupní seminář, který dává celou problematiku dohromady: jak násilný vztah funguje, proč z něj člověk neodchází, jaké nástroje má k dispozici a co je v tom role vaší profese. Doporučujeme jako první kurz, na který navazují specializované moduly.",
+    "for_whom": [
+      "Pracovníky pomáhajících profesí bez předchozího školení v tématu",
+      "Nové členy sociálních a poradenských týmů",
+      "Pracovníky OSPOD, obcí a přestupkových komisí",
+      "Zdravotnický personál a pedagogy"
+    ],
+    "outcome": [
+      "Rozumíte cyklu násilí a naučené bezmoci",
+      "Víte, proč člověk zůstává, a nepovažujete to za selhání",
+      "Orientujete se v nástrojích od vykázání po předběžná opatření",
+      "Víte, kde je vaše role a kam předat dál"
+    ],
+    "program": [
+      {
+        "no": "01",
+        "title": "Co je násilí v blízkém vztahu",
+        "text": "Definice, znaky, formy. Rozdíl mezi konfliktem a násilím v blízkém vztahu."
+      },
+      {
+        "no": "02",
+        "title": "Dynamika násilného vztahu",
+        "text": "Cyklus násilí, izolace, ekonomická kontrola, postupné posouvání normality."
+      },
+      {
+        "no": "03",
+        "title": "Právní nástroje v přehledu",
+        "text": "Policejní vykázání, předběžná opatření, trestní řízení a práva poškozeného."
+      },
+      {
+        "no": "04",
+        "title": "Role vaší profese",
+        "text": "První rozhovor, plán bezpečí, spolupráce v síti, hranice a péče o sebe."
+      }
+    ],
+    "lektor": "Psycholožka nebo sociální pracovnice Persefony — vždy poradenská pracovnice s každodenní praxí v přímé práci s klienty."
+  }
+]

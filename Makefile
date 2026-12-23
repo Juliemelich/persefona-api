@@ -48,3 +48,7 @@ seed-admin:
 .PHONY: seed-articles
 seed-articles:
 	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-articles
+
+.PHONY: seed-courses
+seed-courses:
+	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-courses

@@ -9,10 +9,12 @@ Všechna tři repa leží v `~/Repozitare/Persefona/`. Nadřazená složka není
 | Repo | Role | Lokálně |
 |---|---|---|
 | `persefona-api` | Go REST API, PostgreSQL, Valkey, S3 úložiště (lokálně Garage); plán a stav projektu v `docs/_navrh/` | API `http://localhost:3001` |
-| `persefona-webapp` | veřejný web, SvelteKit SSR (`adapter-node`) | `http://localhost:5173` |
+| `persefona-webapp` | veřejný web, SvelteKit SSR (`adapter-node`) | `http://localhost:5175` |
 | `persefona-admin` | administrace obsahu webu, SvelteKit SPA (`adapter-static`) | `http://localhost:5174` |
 
 Lokální služby z `persefona-api/docker-compose.yml`: PostgreSQL `5434`, Valkey `6380`, Garage (S3 API) `9001`, vše jen na `127.0.0.1`.
+
+**Porty jsou zvolené tak, aby Persefona běžela současně s projekty Devcare a M2safe** (jejich servery drží např. 3000 a 5173). Dev servery webu i adminu mají pevný port s `--strictPort`: když je port obsazený, nenaběhnou, místo aby si potichu vzaly jiný. Cizí servery a kontejnery nikdy nezastavuj; když blokují port Persefony, zastav se a napiš to uživatelce.
 
 ### Spuštění celého řetězce
 
@@ -23,7 +25,7 @@ make migrate                # jen lokální databáze
 make dev                    # API na 3001 (Air)
 
 cd ~/Repozitare/Persefona/persefona-webapp
-npm run dev                 # web na 5173
+npm run dev                 # web na 5175
 
 cd ~/Repozitare/Persefona/persefona-admin
 npm run dev                 # admin na 5174
@@ -96,6 +98,10 @@ Vědomé odchylky od vzorů:
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
 - API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit;
 - admin: úvodní stránka `/` (sem vede přihlášení) má jen nadpis „Administrace“. Možnosti: přesměrovat na články, nebo jednoduchý přehled.
+- admin: varování při opuštění stránky s neuloženými změnami (`beforeNavigate`) pro články i kurzy;
+- admin: „Pro koho je“ a „Co si odnesete“ ve formuláři kurzu jako víceřádková pole (položka smí mít až 1000 znaků);
+- admin: sjednotit „Uložit“ aktivní jen při změně i ve formuláři článku (kurzy to už mají);
+- admin: přejmenovat `ArticleStatusBadge` na obecný `StatusBadge` (používají ho i kurzy).
 
 Ponechává se, jak je: `app.css` v adminu místo `routes/layout.css`, chi v5, commitované OpenAPI v `docs/` bez swag runtime, cookies místo Bearer.
 
@@ -152,7 +158,7 @@ Na konci každého úkolu aktualizuj `04-stav-projektu.md` (co je hotové, rozpr
 
 - Vizuálně se ověřuje přes Playwright MCP (výstup ve `.playwright-mcp/`, ignorovaný gitem).
 - Dev servery a procesy, které spustíš, na konci ukonči.
-- Web při chybě API potichu zobrazí ukázková data z `src/lib/const/placeholder-*.ts`. Stránka, která vypadá správně, proto nedokazuje napojení na API. Napojení ověřuj změnou, která je vidět jen z API (upravený text v adminu nebo v lokální DB), a v logu API zkontroluj, že požadavek přišel. Po ověření takovou změnu vrať.
+- Web při chybě API potichu zobrazí ukázková data z `src/lib/const/placeholder-*.ts`. Stránka, která vypadá správně, proto nedokazuje napojení na API. Napojení ověřuj změnou, která je vidět jen z API (upravený text v adminu nebo v lokální DB), a ověř, že požadavek do API přišel. API dnes nezapisuje jednotlivé požadavky do logu, příchod požadavku se proto dokládá auditním záznamem v lokální DB (tabulka `audit_logs`, např. `course_updated` s `changed_fields`), až bude logování požadavků, tak i logem API. Po ověření takovou změnu vrať.
 
 ## Responzivita
 

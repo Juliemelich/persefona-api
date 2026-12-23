@@ -1,6 +1,6 @@
 # persefona-api
 
-Go REST API for Persefona. Scope on `main`: health/readiness, staff authentication including own-profile changes, the audit log, the articles API (public list/detail, staff-authenticated admin CRUD with publish/unpublish/soft delete, cover images served via `/images/*`), and the public courses catalogue. Admin course endpoints are not on `main`. Current state: `docs/_navrh/04-stav-projektu.md`.
+Go REST API for Persefona. Scope on `main`: health/readiness, staff authentication including own-profile changes, the audit log, the articles API (public list/detail, staff-authenticated admin CRUD with publish/unpublish/soft delete, cover images served via `/images/*`), and the courses API (public catalogue; staff-authenticated admin CRUD with publish/unpublish/soft delete and the public order via `PUT /v1/admin/courses/order`). Current state: `docs/_navrh/04-stav-projektu.md`.
 
 Shared workflow for all three Persefona repos (git, Docker, reference repos, final report): `docs/_navrh/00-pracovni-postup.md`.
 
@@ -14,6 +14,7 @@ Shared workflow for all three Persefona repos (git, Docker, reference repos, fin
 - `make generate-docs` — regenerate OpenAPI 3.1 JSON/YAML in `docs/` with swag (no Go file, no runtime dependency).
 - `make seed-admin` — securely create the initial staff account; never accept or log a password as a command argument.
 - `make seed-articles` — insert the 9 public placeholder articles into the local database; requires an existing staff account and refuses conflicting rows.
+- `make seed-courses` — insert the six sample courses of the website into the local database as drafts at the end of the order; repeatable, refuses a different course on a seed slug. Local only: most of their texts are sample content that must not reach production.
 - `docker compose up -d` — local PostgreSQL, Valkey, Garage S3-compatible service.
 - `make migrate` (or `migrate -path migrations -database "$DB_CONNECTION_STRING" up`) — local migration only.
 
@@ -37,7 +38,7 @@ Reference repos and their roles are listed in `docs/_navrh/00-pracovni-postup.md
 - Login rate limit: five failed attempts per normalized account + client IP within 15 minutes, then apply a temporary delay/block using Valkey. Do not expose whether an account exists; login errors are uniform.
 - Follow the reference auth mechanisms: 15-minute HS256 access token, 7-day refresh token, rotating token family, HMAC-SHA256 refresh-token hashes, bcrypt cost 12.
 - The sole initial account is provisioned by CLI/Make target. The schema must support additional accounts later, but do not implement invitations, roles, public registration, email flows, or password reset.
-- Every state mutation writes its audit event with `audit.Service.LogEvent(ctx, tx, ...)` in the same transaction; an audit failure rolls the change back. Article events: `article_created`, `article_updated`, `article_published`, `article_unpublished`, `article_deleted`, `article_cover_uploaded`, `article_cover_removed` (actor = staff, subject/entity = article). Staff events: `staff_bootstrapped`, `staff_email_changed`, `staff_password_changed`. As in `m2safe-api`: the subject is the top-level record the change belongs to, the entity is the record touched directly (e.g. an image of a page); when they are the same record, subject == entity. Add new actions, entities and subjects as constants in `internal/audit/model.go`. Never put article content, secrets, tokens or cookies in audit metadata or logs.
+- Every state mutation writes its audit event with `audit.Service.LogEvent(ctx, tx, ...)` in the same transaction; an audit failure rolls the change back. Article events: `article_created`, `article_updated`, `article_published`, `article_unpublished`, `article_deleted`, `article_cover_uploaded`, `article_cover_removed` (actor = staff, subject/entity = article). Course events: `course_created`, `course_updated` (metadata `changed_fields`, names only), `course_published`, `course_unpublished`, `course_deleted` (subject/entity = course), and `courses_reordered` (one event per order change, subject `course` and entity `course` without IDs, metadata `{count, ids}` with the numeric course IDs in the new order). Staff events: `staff_bootstrapped`, `staff_email_changed`, `staff_password_changed`. As in `m2safe-api`: the subject is the top-level record the change belongs to, the entity is the record touched directly (e.g. an image of a page); when they are the same record, subject == entity. Add new actions, entities and subjects as constants in `internal/audit/model.go`. Never put article content, secrets, tokens or cookies in audit metadata or logs.
 
 ## Database and scope
 

@@ -485,6 +485,27 @@ Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle
    - zastaralý komentář v `routes/aktuality/+page.server.ts`.
 2. **Úkol 3: základ vzhledu adminu** podle plánu v `00-pracovni-postup.md`, **hotovo** (větev `feat/admin-ui-foundation`), viz `04-stav-projektu.md`.
 3. **Úkol 4: návrh datového modelu a API pro fázi 1**: kurzy (úprava modelu podle Q4 b), převzetí `wip/admin-courses` podle kap. 5.3), Kdo jsme (singleton: text, statistiky, fotka), výroční zprávy (PDF), projekty a roky podpory (víceleté projekty podle Q5). Výstup je návrh ke schválení, ne implementace.
-4. **Implementace fáze 1** v pořadí: kurzy → Kdo jsme → výroční zprávy → projekty.
+4. **Implementace fáze 1** v pořadí: kurzy (úkol 5, **hotovo** na větvi `feat/courses-admin`, čeká na sloučení, viz `04-stav-projektu.md`) → linka pomoci na mobilu → Kdo jsme → výroční zprávy → projekty.
+5. **Úkol „Linka pomoci na mobilu“** (prioritní, hned po úkolu 5, před Kdo jsme): na mobilu není linka pomoci vidět bez posouvání na `/`, `/kdo-jsme`, `/vzdelavani` a na detailu kurzu (porušuje `docs/02` webu). Řeší se společně pro všechny stránky s tmavým herem. Podmínka spuštění.
 
-**Podmínka spuštění:** před produkcí musí mít každá sekce s fallbackem na ukázková data (`PREDBEZNE`) data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Zapsáno i v `03-otevrene-otazky.md` a `04-stav-projektu.md`.
+   Měření z úkolu 5 (Playwright, stránka nahoře, svislá pozice prvního odkazu `tel:` v px; viditelná výška okna 568, resp. 667 px):
+
+   | Stránka | 320 × 568 px | 375 × 667 px |
+   |---|---|---|
+   | `/` | 948–992, není vidět | 824–868, není vidět |
+   | `/kdo-jsme` | 569–613, není vidět | 505–549, vidět |
+   | `/vzdelavani` | 685–729, není vidět | 650–694, není vidět |
+   | detail kurzu, název 53 znaků („Oznamovací povinnost vyplývající z trestního zákoníku“) | 504–596, není vidět | 457–525, vidět |
+   | detail kurzu, název 120 znaků s dlouhými slovy | 781–873, není vidět | 669–737, není vidět |
+   | `/jak-pomahame` (pro srovnání) | 490–534, vidět | 417–461, vidět |
+   | `/aktuality` (světlá hlavička s CrisisBar) | 419–463, vidět | 413–457, vidět |
+
+   Varianty k posouzení (rozhodnutí před implementací):
+
+   - kompaktní linka nebo `CrisisBar` i na stránkách s tmavým herem, jen na mobilu;
+   - linka pomoci v hlavičce u tlačítka Rychlý odchod;
+   - přeskládání hera (linka nad nadpisem nebo hned pod ním).
+
+   Do úkolu patří i detail článku: název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit názvu zkrátil na 120 znaků (úkol 5), na 320 × 568 px to samo nestačí. Ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a vyřešit ji stejnou variantou jako ostatní stránky (případně zkrátit limit názvu článku v API).
+
+**Podmínka spuštění:** před produkcí musí mít každá sekce s fallbackem na ukázková data (`PREDBEZNE`) data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (bod 5). Zapsáno i v `03-otevrene-otazky.md` a `04-stav-projektu.md`.
