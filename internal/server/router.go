@@ -18,6 +18,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/files"
 	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/images"
+	"github.com/Juliemelich/persefona-api/internal/support"
 )
 
 // Upload route timeouts: images are at most 10 MiB, PDFs at most 30 MiB and
@@ -45,13 +46,14 @@ func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
 // objectStore is nil when object storage is not configured. readiness serves
 // GET /ready; GET /health is liveness only and checks no dependency.
-func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, reportsSvc *annualreports.Service, objectStore images.ObjectReader, readiness *health.Readiness) http.Handler {
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, reportsSvc *annualreports.Service, supportSvc *support.Service, objectStore images.ObjectReader, readiness *health.Readiness) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	coursesHandlers := courses.NewHandlers(coursesSvc)
 	aboutHandlers := aboutpage.NewHandlers(aboutSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	reportsHandlers := annualreports.NewHandlers(reportsSvc, files.NewURLBuilder(cfg.PublicFilesBaseURL), cfg.UploadTempDir, objectStore)
+	supportHandlers := support.NewHandlers(supportSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	imagesHandlers := images.NewHandlers(objectStore)
 	filesHandlers := files.NewHandlers(objectStore, reportsSvc)
 
@@ -118,6 +120,8 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 
 		r.Get("/annual-reports", reportsHandlers.ListPublished)
 
+		r.Get("/support-years", supportHandlers.ListPublishedYears)
+
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(auth.NoStore)
 			r.Use(authMiddleware.Authenticate)
@@ -162,6 +166,35 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Post("/{id}/publish", reportsHandlers.Publish)
 				r.Post("/{id}/unpublish", reportsHandlers.Unpublish)
 				r.With(uploadTimeout(pdfUploadTimeout)).Put("/{id}/file", reportsHandlers.UploadFile)
+			})
+
+			r.Route("/funders", func(r chi.Router) {
+				r.Get("/", supportHandlers.ListFunders)
+				r.Post("/", supportHandlers.CreateFunder)
+				r.Get("/{id}", supportHandlers.GetFunder)
+				r.Patch("/{id}", supportHandlers.UpdateFunder)
+				r.Delete("/{id}", supportHandlers.DeleteFunder)
+				r.With(uploadTimeout(imageUploadTimeout)).Put("/{id}/logo", supportHandlers.UploadLogo)
+				r.Delete("/{id}/logo", supportHandlers.RemoveLogo)
+			})
+
+			r.Route("/projects", func(r chi.Router) {
+				r.Get("/", supportHandlers.ListProjects)
+				r.Post("/", supportHandlers.CreateProject)
+				r.Get("/{id}", supportHandlers.GetProject)
+				r.Patch("/{id}", supportHandlers.UpdateProject)
+				r.Delete("/{id}", supportHandlers.DeleteProject)
+			})
+
+			r.Route("/support-years", func(r chi.Router) {
+				r.Get("/", supportHandlers.ListYears)
+				r.Post("/", supportHandlers.CreateYear)
+				r.Get("/{id}", supportHandlers.GetYear)
+				r.Patch("/{id}", supportHandlers.UpdateYear)
+				r.Delete("/{id}", supportHandlers.DeleteYear)
+				r.Put("/{id}/projects", supportHandlers.SetYearProjects)
+				r.Post("/{id}/publish", supportHandlers.PublishYear)
+				r.Post("/{id}/unpublish", supportHandlers.UnpublishYear)
 			})
 		})
 	})
