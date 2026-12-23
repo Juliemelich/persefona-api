@@ -40,6 +40,8 @@ Pro cookie pravidla a credentialed CORS vychází postup i z dokumentace prohlí
    | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET` | Nový klíč a skutečné jméno vybraného produkčního bucketu |
    | `S3_ADDRESSING_STYLE`, `S3_REGION` | `virtual-hosted`, přesná hodnota `REGION` z Credentials Railway Bucketu |
    | `PUBLIC_IMAGES_BASE_URL` | `https://api.persefona.cz/images` |
+   | `PUBLIC_FILES_BASE_URL` | `https://api.persefona.cz/files` (PDF výročních zpráv, vydává je route `GET /files/*` tohoto API) |
+   | `UPLOAD_TEMP_DIR` | Nepovinné, absolutní cesta. Prázdné = systémový dočasný adresář (`os.TempDir()`, v kontejneru `/tmp`). Nahrání PDF se ukládá do dočasného souboru; při dvou souběžných nahráních tam leží nejvýš 2 × 30 MiB. Před prvním nahráním výroční zprávy ověř přes `railway ssh`, že adresář je zapisovatelný a má aspoň 60 MiB volného místa (`df -h /tmp`); soubory se po každém požadavku mažou. |
    | `CORS_ALLOWED_ORIGINS` | `https://admin.persefona.cz`. Přidej `,https://persefona.cz` jen pokud prohlížeč z veřejného webu musí přímo volat API; pro současné serverové načítání to není potřeba. |
 
    **Hotovo:** `DB_CONNECTION_STRING` je přímá privátní DSN, Valkey endpoint je privátní (současný klient nepoužívá Valkey TLS), v CORS nejsou vývojové adresy ani `*` a žádná tajná hodnota není v klientu, v Docker build args ani v Gitu.

@@ -75,6 +75,7 @@ invitation, registration, role or password-reset flows exist.
 | `make seed-admin` | Create the initial staff account interactively |
 | `make seed-articles` | Insert the exact public placeholder articles into the local database; requires an existing staff account and refuses conflicting rows |
 | `make seed-courses` | Insert the six sample courses of the website into the local database as drafts at the end of the order; sample content for development only, never for production. Requires an existing staff account, skips identical courses and refuses conflicting rows; audit as `system` |
+| `make seed-annual-reports` | Insert annual report drafts for 2022–2024 with small generated test PDFs (each page says it is a test file) into the local database and the local Garage; test data for development only. Refuses a non-local database or S3 endpoint, skips years that already have a report; audit as `system` |
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
@@ -526,6 +527,83 @@ without ID). Metadata never holds text, file names or storage keys.
 `go test -tags integration ./internal/aboutpage/` checks the migrated row,
 the table constraints and the audit events against a migrated local database;
 it restores the row and deletes its own staff and audit rows.
+
+## Annual reports (výroční zprávy)
+
+One report per year (`annual_reports`, migration `000008`, unique among
+non-deleted rows), a draft until published. The title is not stored: the API
+builds it as `Výroční zpráva {year}`. Publishing requires a PDF; the file of a
+published report may be replaced and the change is public at once.
+
+| Route | Description |
+|---|---|
+| `GET /v1/annual-reports` | Public: published reports, newest year first, no paging: `id`, `year`, `title`, `file_url`, `file_size_bytes`, `published_at` |
+| `GET /v1/admin/annual-reports` | Staff: every non-deleted report, newest first: also `status`, `created_at`, `updated_at`; without a file `file_url` and `file_size_bytes` are `null` |
+| `POST /v1/admin/annual-reports` | `{year}` → draft without a file (`201`) |
+| `GET /v1/admin/annual-reports/{id}` | Detail |
+| `PATCH /v1/admin/annual-reports/{id}` | `{year}`: change the year; the current year again changes nothing |
+| `PUT /v1/admin/annual-reports/{id}/file` | Upload or replace the PDF: `multipart/form-data` with `file` |
+| `POST …/{id}/publish`, `POST …/{id}/unpublish` | Publish (needs a file) / unpublish (`409` when already in that state) |
+| `DELETE /v1/admin/annual-reports/{id}` | Soft delete (`204`); the year becomes free and the stored PDF is deleted after commit |
+
+Validation errors (`400 {message, errors: [{field, message}]}`):
+`year`: `Year is required.`, `Year must be between 1990 and 2100.`,
+`An annual report for this year already exists.`; `file` on publish:
+`Upload the PDF before publishing.`; `file` on upload:
+`A PDF file is required in the "file" field.`,
+`The PDF must not exceed 30 MB.`, `The file is not a valid PDF.`,
+`Encrypted or password-protected PDFs are not accepted.`,
+`The upload was interrupted. Try again.` The admin translates each message.
+
+**PDF upload** (no new dependency, `internal/files`):
+
+- At most 30 MiB. The body is capped with `http.MaxBytesReader` and read with
+  `MultipartReader`; the `file` part is copied in 32 KiB chunks into a
+  temporary file (`os.CreateTemp`, mode `0600`, in `UPLOAD_TEMP_DIR` or the
+  system temporary directory) while its SHA-256 and size are computed. The
+  copy stops one byte past the limit; the rest of the body is not read.
+- The first 8 bytes must be `%PDF-1.x` or `%PDF-2.x` and are checked before
+  anything is written. The last 1024 bytes must contain `%%EOF` and a valid
+  `startxref`; the trailer (classic table) or cross-reference stream
+  dictionary it points to (at most 64 KiB) must not have `/Encrypt`.
+- A valid file is streamed to storage with its known size
+  (`S3Store.PutStream`; minio-go uploads parts of 16 MiB and aborts a failed
+  multipart upload) under a new key `annual-reports/{id}/{uuid}.pdf`. The
+  temporary file is removed after every request, also after errors, an
+  interrupted upload or a panic.
+- At most two uploads run at a time (own gate, separate from image
+  processing); waiting ends when the request does. The route has a 300 s
+  timeout.
+- Consistency as for images: the new object is written first and deleted
+  again if the transaction fails; the previous object is deleted only after a
+  confirmed commit. The original file name is never stored. PDF metadata
+  (author, title) is not removed; the admin shows a checklist instead.
+- Deeper checks for active content (JavaScript, `/Launch`, embedded files) are
+  out of scope (see `docs/_navrh/03-otevrene-otazky.md`).
+
+**Audit** (subject = entity = `annual_report`, same transaction):
+`annual_report_created` (`{year}`), `annual_report_updated`
+(`changed_fields`), `annual_report_file_uploaded` (`{replaced, size_bytes}`),
+`annual_report_published`, `annual_report_unpublished`,
+`annual_report_deleted` (`{was_published}`).
+
+`GET /files/{key}` is public. It serves only keys matching
+`annual-reports/{id}/{uuid}.pdf` that are the current file of a non-deleted
+report (drafts included, so the admin can open them; the random key is not
+listed publicly); anything else is `404`. Headers: `Content-Type:
+application/pdf`, `Content-Disposition: inline; filename="vyrocni-zprava-{year}.pdf"`
+(opens in the browser instead of leaving a file in Downloads; Chrome on
+Android downloads it anyway), `X-Content-Type-Options: nosniff`,
+`Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`,
+`Cross-Origin-Resource-Policy: same-site`, `Cache-Control: public,
+max-age=31536000, immutable` and `ETag` = SHA-256 of the file; a matching
+`If-None-Match` returns `304` without reading storage.
+
+`PUBLIC_FILES_BASE_URL` must point at this route: `http://localhost:3001/files`
+locally, `https://api.persefona.cz/files` in production. `go test -tags
+integration ./internal/annualreports/` checks the lifecycle, object cleanup,
+concurrent uploads and constraints against a migrated local database (years
+2091–2099, cleaned up afterwards).
 
 ## Cover images
 
