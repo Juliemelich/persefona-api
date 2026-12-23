@@ -53,6 +53,10 @@ seed-articles:
 seed-courses:
 	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-courses
 
+.PHONY: seed-support
+seed-support:
+	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-support
+
 .PHONY: seed-annual-reports
 seed-annual-reports:
 	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-annual-reports
