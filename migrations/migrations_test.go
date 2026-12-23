@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 8 {
-		t.Fatalf("expected 8 migrations, got %d", len(keys))
+	if len(keys) != 9 {
+		t.Fatalf("expected 9 migrations, got %d", len(keys))
 	}
 }
 
@@ -323,5 +323,59 @@ func TestAnnualReportsMigrationMatchesConfirmedModel(t *testing.T) {
 	down := readMigration(t, "000008_create_annual_reports.down.sql")
 	if want := "drop table if exists annual_reports;"; down != want {
 		t.Errorf("unexpected annual reports down migration %q", down)
+	}
+}
+
+func TestSupportTablesMigrationMatchesConfirmedModel(t *testing.T) {
+	up := readMigration(t, "000009_create_support_tables.up.sql")
+	for _, want := range []string{
+		"create table funders (",
+		"name text not null check (btrim(name) <> '')",
+		"logo_key text,",
+		"logo_alt text,",
+		"create unique index uq_funders_name on funders (lower(name)) where deleted_at is null",
+		"create table projects (",
+		"author_id int not null references staff (id) on delete restrict",
+		"funder_id int references funders (id) on delete restrict",
+		"title text not null check (btrim(title) <> '')",
+		"perex text not null default ''",
+		"starts_on date not null",
+		"ends_on date,",
+		"constraint ck_projects_period check (ends_on is null or ends_on >= starts_on)",
+		"create index idx_projects_funder_id on projects (funder_id)",
+		"create table support_years (",
+		"year int not null check (year between 1990 and 2100)",
+		"intro text not null default ''",
+		"published_at timestamp with time zone,",
+		"create unique index uq_support_years_year on support_years (year) where deleted_at is null",
+		"create table support_year_projects (",
+		"support_year_id int not null references support_years (id) on delete cascade",
+		"project_id int not null references projects (id) on delete cascade",
+		"position int not null check (position >= 0)",
+		"primary key (support_year_id, project_id)",
+		"constraint uq_support_year_projects_position unique (support_year_id, position) deferrable initially deferred",
+		"create index idx_support_year_projects_project_id on support_year_projects (project_id)",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("support tables up migration is missing %q", want)
+		}
+	}
+	// Phase 1 has no project detail: no slug, cover or content, and no data.
+	for _, forbidden := range []string{"slug", "cover", "content_html", "insert into", "alter table", "drop "} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("support tables up migration must not contain %q", forbidden)
+		}
+	}
+	if n := strings.Count(up, "created_at timestamp with time zone not null default now()"); n != 3 {
+		t.Errorf("expected created_at on 3 tables, got %d", n)
+	}
+	if n := strings.Count(up, "deleted_at timestamp with time zone"); n != 3 {
+		t.Errorf("expected deleted_at on 3 tables, got %d", n)
+	}
+
+	down := readMigration(t, "000009_create_support_tables.down.sql")
+	want := "drop table if exists support_year_projects; drop table if exists support_years; drop table if exists projects; drop table if exists funders;"
+	if down != want {
+		t.Errorf("unexpected support tables down migration %q", down)
 	}
 }
