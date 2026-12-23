@@ -43,6 +43,7 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) a z návrhu f�
 ## Požadavky na budoucí obsah webu
 
 1. Stránka `/jak-skryt-navstevu` (dnes „Obsah teprve vznikne“) musí kromě historie prohlížeče zmínit i **mazání stažených souborů**. Chrome na Androidu PDF výročních zpráv vždy stáhne do složky Stažené, i když je API posílá k zobrazení v prohlížeči ([05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 4.6). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`, nejspíš s ověřením u klientky.
+2. Stránka `/jak-skryt-navstevu` musí upozornit i na **otevřené PDF výroční zprávy**. Karta na „Kdo jsme“ otevírá PDF ve stejném panelu (bez `target="_blank"`) a prohlížeč ho zobrazí vlastním prohlížečem PDF, mimo stránku webu. Tam nefunguje tlačítko Rychlý odchod ani trojí Escape. PDF navíc zůstává v historii prohlížeče jako samostatná položka (adresa `/files/annual-reports/…`). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`.
 
 ## Budoucí správa redaktorských účtů
 
