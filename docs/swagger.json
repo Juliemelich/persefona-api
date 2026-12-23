@@ -1,6 +1,128 @@
 {
     "components": {
         "schemas": {
+            "AboutPage": {
+                "properties": {
+                    "photo_alt": {
+                        "example": "Poradenská místnost",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "photo_url": {
+                        "example": "https://api.persefona.cz/images/pages/about/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/md.jpg",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "photo_url_large": {
+                        "example": "https://api.persefona.cz/images/pages/about/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/lg.jpg",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "stats": {
+                        "items": {
+                            "$ref": "#/components/schemas/AboutPageStat"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "stats_year": {
+                        "example": 2020,
+                        "type": "integer",
+                        "x-nullable": true
+                    },
+                    "text_html": {
+                        "example": "\u003cp\u003ePersefona vznikla v roce 2007 v Brně.\u003c/p\u003e",
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "AboutPageRequest": {
+                "properties": {
+                    "photo_alt": {
+                        "example": "Poradenská místnost",
+                        "maxLength": 300,
+                        "type": "string"
+                    },
+                    "stats": {
+                        "items": {
+                            "$ref": "#/components/schemas/AboutPageStat"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "stats_year": {
+                        "example": 2020,
+                        "type": "integer",
+                        "x-nullable": true
+                    },
+                    "text_html": {
+                        "example": "\u003cp\u003ePersefona vznikla v roce 2007 v Brně.\u003c/p\u003e",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "AboutPageStat": {
+                "properties": {
+                    "label": {
+                        "example": "konzultací osobně, telefonem, e-mailem i chatem",
+                        "type": "string"
+                    },
+                    "value": {
+                        "example": "2 859",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "AdminAboutPage": {
+                "properties": {
+                    "created_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    },
+                    "photo_alt": {
+                        "example": "Poradenská místnost",
+                        "type": "string"
+                    },
+                    "photo_url": {
+                        "example": "https://api.persefona.cz/images/pages/about/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/md.jpg",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "photo_url_large": {
+                        "example": "https://api.persefona.cz/images/pages/about/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/lg.jpg",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "stats": {
+                        "items": {
+                            "$ref": "#/components/schemas/AboutPageStat"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "stats_year": {
+                        "example": 2020,
+                        "type": "integer",
+                        "x-nullable": true
+                    },
+                    "text_html": {
+                        "example": "\u003cp\u003ePersefona vznikla v roce 2007 v Brně.\u003c/p\u003e",
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "AdminArticle": {
                 "properties": {
                     "author_id": {
@@ -518,6 +640,22 @@
                 },
                 "type": "object"
             },
+            "Response-AboutPage": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/AboutPage"
+                    }
+                },
+                "type": "object"
+            },
+            "Response-AdminAboutPage": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/AdminAboutPage"
+                    }
+                },
+                "type": "object"
+            },
             "Response-AdminArticle": {
                 "properties": {
                     "data": {
@@ -690,7 +828,7 @@
     "paths": {
         "/images/{key}": {
             "get": {
-                "description": "Streams a generated JPEG cover variant. The path is the variant key that cover_image_url points to (PUBLIC_IMAGES_BASE_URL is this route's base, e.g. https://api.persefona.cz/images). Only generated article cover variants are served; any other key is not found. Responses are immutable and cacheable for a year; a matching If-None-Match returns 304.",
+                "description": "Streams a generated JPEG image variant. The path is the variant key that cover_image_url or photo_url points to (PUBLIC_IMAGES_BASE_URL is this route's base, e.g. https://api.persefona.cz/images). Only generated article cover variants (articles/\u003cid\u003e/\u003cuuid\u003e/card|detail.jpg) and \"Kdo jsme\" photo variants (pages/about/\u003cuuid\u003e/md|lg.jpg) are served; any other key is not found. Responses are immutable and cacheable for a year; a matching If-None-Match returns 304.",
                 "parameters": [
                     {
                         "description": "Variant key, e.g. articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg",
@@ -780,6 +918,357 @@
                 "summary": "Readiness probe",
                 "tags": [
                     "health"
+                ]
+            }
+        },
+        "/v1/about-page": {
+            "get": {
+                "description": "Returns the \"Kdo jsme\" page: sanitized text_html, the figures with their year and the photo. The page always exists and is always public. Without figures stats is [] and stats_year null; without a photo photo_url, photo_url_large and photo_alt are null.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AboutPage"
+                                }
+                            }
+                        },
+                        "description": "About page retrieved"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "summary": "Get about page",
+                "tags": [
+                    "about-page"
+                ]
+            }
+        },
+        "/v1/admin/about-page": {
+            "get": {
+                "description": "Returns the \"Kdo jsme\" page with the stored stats_year (also without figures) and the stored photo_alt (also without a photo).",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminAboutPage"
+                                }
+                            }
+                        },
+                        "description": "About page retrieved"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Get about page (admin)",
+                "tags": [
+                    "admin-about-page"
+                ]
+            },
+            "patch": {
+                "description": "Changes only the fields present in the body; a missing field is not changed. null clears only stats_year (allowed when the stored or sent stats are empty, otherwise 400); null in text_html, stats or photo_alt is a 400 error on that field (\"Must not be null.\"). Fields: text_html (sanitized with the \"Kdo jsme\" profile p, br, strong, em, a[href] with http, https or mailto; required, at most 20 000 characters of HTML and 6 000 of text), stats_year (1990 to next year; required when there are figures), stats (sent whole, at most 8 items; value at most 12 characters of digits, spaces and , . % + – with at least one digit, a space between digits is stored as U+00A0; label at most 120 characters and unique) and photo_alt (at most 300 characters, required while there is a photo). All errors are reported at once. A body that changes nothing returns the page unchanged.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AboutPageRequest",
+                                "summary": "request",
+                                "description": "Changed fields"
+                            }
+                        }
+                    },
+                    "description": "Changed fields",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminAboutPage"
+                                }
+                            }
+                        },
+                        "description": "About page updated"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body or field values"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Update about page (admin)",
+                "tags": [
+                    "admin-about-page"
+                ]
+            }
+        },
+        "/v1/admin/about-page/image": {
+            "delete": {
+                "description": "Removes the photo; photo_url and photo_url_large become null and the stored photo_alt is kept. Removing a missing photo is a no-op. The stored objects are deleted after the change is committed.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminAboutPage"
+                                }
+                            }
+                        },
+                        "description": "Photo removed"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Image storage unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Remove about page photo (admin)",
+                "tags": [
+                    "admin-about-page"
+                ]
+            },
+            "put": {
+                "description": "Accepts one JPEG, PNG or WebP image (detected from the file bytes, not the name or declared type) of at most 10 MiB and 8000×8000 pixels in the multipart field \"file\", and optionally its alt text (at most 300 characters) in the field \"alt\". The photo needs a non-blank alt text: the one sent or the one stored before; otherwise 400 on photo_alt. Stores freshly encoded JPEG variants without source metadata and without cropping (md up to 960 px and lg up to 1920 px wide, aspect ratio kept, never enlarged) under new URLs and replaces any previous photo.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "alt": {
+                                        "description": "Alt text of the photo (max 300 characters)",
+                                        "type": "string"
+                                    },
+                                    "file": {
+                                        "description": "Photo (JPEG, PNG or WebP, max 10 MiB, max 8000×8000 px)",
+                                        "format": "binary",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "description": "Photo (JPEG, PNG or WebP, max 10 MiB, max 8000×8000 px)"
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminAboutPage"
+                                }
+                            }
+                        },
+                        "description": "Photo uploaded"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid or too large image, or missing alt text"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Image storage unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Upload about page photo (admin)",
+                "tags": [
+                    "admin-about-page"
                 ]
             }
         },

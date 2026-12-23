@@ -8,14 +8,16 @@ Go REST API for Persefona. It provides:
 - the articles API: public list/detail and staff-authenticated admin CRUD
 - the courses API: public list/detail and staff-authenticated admin CRUD
   with publish/unpublish, soft delete and ordering (see [Courses](#courses))
+- the "Kdo jsme" page: one always-public row with text, figures and a photo
+  (see [About page](#about-page-kdo-jsme))
 - article cover image upload/removal and the public `GET /images/*` route
   (see [Cover images](#cover-images))
-- an audit log written in the same transaction as every article and course
-  mutation
+- an audit log written in the same transaction as every article, course and
+  about page mutation
 - own-profile email and password changes for the signed-in staff member
   (see [Own profile](#own-profile))
-- migrations for `staff`, `audit_logs`, `articles`, `article_translations` and
-  `courses`, plus the internal `articles.cover_image_key` and
+- migrations for `staff`, `audit_logs`, `articles`, `article_translations`,
+  `courses` and `about_page`, plus the internal `articles.cover_image_key` and
   `staff.session_version` columns
 
 ## Project documentation
@@ -464,6 +466,67 @@ courses in the new order, like the list.
   It creates and then deletes its own synthetic staff, courses and course
   audit rows, and restores the positions of other courses after reordering.
 
+## About page (Kdo jsme)
+
+The page is a single row (`about_page`, `id = 1`) inserted by migration
+`000007` with the text moved from the website and the 2020 figures. It is
+always public; there is no draft.
+
+| Route | Description |
+|---|---|
+| `GET /v1/about-page` | Public: `text_html`, `stats_year`, `stats: [{value, label}]`, `photo_url` (md), `photo_url_large` (lg), `photo_alt`, `updated_at`. Without figures `stats` is `[]` and `stats_year` `null`; without a photo the three `photo_*` fields are `null` |
+| `GET /v1/admin/about-page` | Staff: the same plus `created_at`; `stats_year` and `photo_alt` are the stored values (also without figures or photo) |
+| `PATCH /v1/admin/about-page` | Change the sent fields (see below) |
+| `PUT /v1/admin/about-page/image` | Upload the photo: `multipart/form-data` with `file` and optionally `alt` |
+| `DELETE /v1/admin/about-page/image` | Remove the photo; the stored `photo_alt` is kept. No photo is a no-op |
+
+Admin routes require the staff session, mutations `X-Requested-With`; all
+return the admin shape (`200`).
+
+**Fields of `PATCH`:**
+
+- A field missing from the body is not changed. A body that changes nothing
+  returns the page and writes no audit event.
+- `null` clears a value only where the model allows it: `stats_year: null`
+  clears the year, which is accepted only when the figures (stored, or sent in
+  the same request) are empty; otherwise `400` on `stats_year`
+  (`Year is required when there are figures.`).
+- `null` in `text_html`, `stats` or `photo_alt` is `400` on that field
+  (`Must not be null.`).
+- `text_html`: sanitized with the "Kdo jsme" profile (`p`, `br`, `strong`,
+  `em`, `a[href]` with `http`, `https`, `mailto`); required, at most 20 000
+  characters of HTML and 6 000 of visible text.
+- `stats_year`: 1990 to next year; required when there is at least one figure.
+  A year without figures is stored but not shown publicly.
+- `stats`: sent whole, replaces the list; at most 8 items. `value` is required,
+  at most 12 characters, only digits, spaces (also U+00A0) and `, . % + –`,
+  with at least one digit; a space between two digits is stored as a
+  non-breaking space. `label` is required, at most 120 characters and unique
+  (case and whitespace ignored).
+- `photo_alt`: at most 300 characters; required while there is a photo.
+- All field errors come at once:
+  `400 {message, errors: [{field, message}]}` with fields such as
+  `stats[2].value`.
+
+**Photo** (`page_photo` profile): JPEG, PNG or WebP detected from the bytes, at
+most 10 MiB and 8000×8000 px. The photo needs a non-blank alt text, sent in
+`alt` or stored before (`400` on `photo_alt` otherwise, checked before the
+image is processed). Output: `md.jpg` up to 960 px and `lg.jpg` up to 1920 px
+wide, aspect ratio kept, no crop, never enlarged, JPEG quality 82, no source
+metadata, EXIF orientation applied. Keys `pages/about/{uuid}/md.jpg` and
+`lg.jpg`, a new UUID per upload. Object consistency, timeouts and errors as for
+[cover images](#cover-images).
+
+**Audit** (subject `about_page`, subject ID 1, same transaction):
+`about_page_updated` (entity `about_page` ID 1, metadata `changed_fields`),
+`about_page_photo_uploaded` (entity `image` without ID, metadata
+`{replaced, alt_changed}`) and `about_page_photo_removed` (entity `image`
+without ID). Metadata never holds text, file names or storage keys.
+
+`go test -tags integration ./internal/aboutpage/` checks the migrated row,
+the table constraints and the audit events against a migrated local database;
+it restores the row and deletes its own staff and audit rows.
+
 ## Cover images
 
 `PUT /v1/admin/articles/{id}/cover` takes `multipart/form-data` with exactly
@@ -495,8 +558,9 @@ staff session and `X-Requested-With`, and return the updated article (`200`).
   configured or fails. Responses never contain storage details.
 
 `GET /images/{key}` is public (no session, no `X-Requested-With`). It serves
-only generated cover variant keys (`articles/{id}/{uuid}/card.jpg` or
-`detail.jpg`); everything else is `404`. Responses are `image/jpeg` with
+only generated variant keys: article covers (`articles/{id}/{uuid}/card.jpg`
+or `detail.jpg`) and the "Kdo jsme" photo (`pages/about/{uuid}/md.jpg` or
+`lg.jpg`); everything else is `404`. Responses are `image/jpeg` with
 `Content-Length`, `ETag`, `X-Content-Type-Options: nosniff` and
 `Cache-Control: public, max-age=31536000, immutable`; a matching
 `If-None-Match` returns `304`. Missing objects are `404`, storage problems

@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/richtext"
 )
 
 //go:embed articles.json
@@ -95,7 +95,7 @@ func loadSeedData() ([]articleSeed, error) {
 		if seed.CoverImageURL != nil || seed.CoverImageAlt != nil {
 			return nil, fmt.Errorf("placeholder article %q has unsupported cover data", seed.ID)
 		}
-		if articles.SanitizeContentHTML(seed.ContentHTML) != seed.ContentHTML {
+		if richtext.SanitizeArticleHTML(seed.ContentHTML) != seed.ContentHTML {
 			return nil, fmt.Errorf("placeholder article %q contains markup outside the API allowlist", seed.ID)
 		}
 	}

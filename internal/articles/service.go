@@ -14,6 +14,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/richtext"
 )
 
 const (
@@ -301,7 +302,7 @@ func prepareTranslation(in Input) (Translation, error) {
 		Language:      editableLanguage,
 		Title:         strings.TrimSpace(in.Title),
 		Perex:         strings.TrimSpace(in.Perex),
-		ContentHTML:   SanitizeContentHTML(in.ContentHTML),
+		ContentHTML:   richtext.SanitizeArticleHTML(in.ContentHTML),
 		CoverImageAlt: trimToNil(in.CoverImageAlt),
 	}
 
@@ -346,7 +347,7 @@ func validateForPublish(a *Article) error {
 	if strings.TrimSpace(t.Perex) == "" {
 		errs = append(errs, domain.ValidationError{Field: "perex", Message: "Perex is required for publishing."})
 	}
-	if !HasText(t.ContentHTML) {
+	if !richtext.HasText(t.ContentHTML) {
 		errs = append(errs, domain.ValidationError{Field: "content_html", Message: "Content is required for publishing."})
 	}
 	if a.CoverImageKey != nil && trimToNil(t.CoverImageAlt) == nil {

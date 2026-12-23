@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Juliemelich/persefona-api/internal/aboutpage"
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
@@ -90,6 +91,7 @@ func startServer() {
 	)
 	articlesSvc := articles.NewService(db, auditSvc)
 	coursesSvc := courses.NewService(db, auditSvc)
+	aboutSvc := aboutpage.NewService(db, auditSvc)
 
 	// Object storage is optional: without any S3_* variable the API runs and
 	// cover uploads and images answer 503. Partial configuration fails closed.
@@ -102,9 +104,10 @@ func startServer() {
 		slog.Error("invalid object storage configuration", slog.Any("error", err))
 		os.Exit(1)
 	case coverStore == nil:
-		slog.Warn("S3 storage is not configured; cover uploads and images are unavailable")
+		slog.Warn("S3 storage is not configured; image uploads and images are unavailable")
 	default:
 		articlesSvc.WithCoverStore(coverStore)
+		aboutSvc.WithPhotoStore(coverStore)
 		imageStore = coverStore
 		bucketProbe = coverStore.CheckBucket
 	}
@@ -123,7 +126,7 @@ func startServer() {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, coursesSvc, imageStore, readiness),
+		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, coursesSvc, aboutSvc, imageStore, readiness),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

@@ -485,8 +485,8 @@ Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle
    - zastaralý komentář v `routes/aktuality/+page.server.ts`.
 2. **Úkol 3: základ vzhledu adminu** podle plánu v `00-pracovni-postup.md`, **hotovo** (větev `feat/admin-ui-foundation`), viz `04-stav-projektu.md`.
 3. **Úkol 4: návrh datového modelu a API pro fázi 1**: kurzy (úprava modelu podle Q4 b), převzetí `wip/admin-courses` podle kap. 5.3), Kdo jsme (singleton: text, statistiky, fotka), výroční zprávy (PDF), projekty a roky podpory (víceleté projekty podle Q5). Výstup je návrh ke schválení, ne implementace.
-4. **Implementace fáze 1** v pořadí: kurzy (úkol 5, **hotovo** na větvi `feat/courses-admin`, čeká na sloučení, viz `04-stav-projektu.md`) → linka pomoci na mobilu → Kdo jsme → výroční zprávy → projekty.
-5. **Úkol „Linka pomoci na mobilu“** (prioritní, hned po úkolu 5, před Kdo jsme): na mobilu není linka pomoci vidět bez posouvání na `/`, `/kdo-jsme`, `/vzdelavani` a na detailu kurzu (porušuje `docs/02` webu). Řeší se společně pro všechny stránky s tmavým herem. Podmínka spuštění.
+4. **Implementace fáze 1** v pořadí: kurzy (úkol 5, **hotovo**, viz `04-stav-projektu.md`) → Kdo jsme (úkol 6, **hotovo**, větev `feat/about-page`, čeká na sloučení, viz `04-stav-projektu.md`) → výroční zprávy (úkol 7) → projekty (úkol 8). Pořadí změněno 2026-12-23: nejdřív se dokončí obsahové úkoly 6–8, linka pomoci na mobilu jde až po nich spolu s úkolem 9 „Podmínka spuštění“ (oba jsou podmínkou spuštění).
+5. **Úkol „Linka pomoci na mobilu“** (před spuštěním, po úkolech 6–8, spolu s úkolem 9 „Podmínka spuštění“): na mobilu není linka pomoci vidět bez posouvání na `/`, `/kdo-jsme`, `/vzdelavani` a na detailu kurzu (porušuje `docs/02` webu). Řeší se společně pro všechny stránky s tmavým herem. Podmínka spuštění.
 
    Měření z úkolu 5 (Playwright, stránka nahoře, svislá pozice prvního odkazu `tel:` v px; viditelná výška okna 568, resp. 667 px):
 

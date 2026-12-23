@@ -468,3 +468,135 @@ func TestProcessingGateSerializesAndReleasesCanceledWaiters(t *testing.T) {
 		t.Fatalf("slot was not released for the next request: %v", err)
 	}
 }
+
+func decodeSize(t *testing.T, b []byte) image.Point {
+	t.Helper()
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(b))
+	if err != nil || format != "jpeg" {
+		t.Fatalf("expected JPEG, got %q, %v", format, err)
+	}
+	return image.Pt(cfg.Width, cfg.Height)
+}
+
+func TestProcessPagePhotoKeepsAspectRatioWithoutCrop(t *testing.T) {
+	cases := map[string]struct {
+		src    []byte
+		md, lg image.Point
+	}{
+		"landscape 3:2":       {encodeJPEG(t, gradient(3000, 2000)), image.Pt(960, 640), image.Pt(1920, 1280)},
+		"portrait":            {encodePNG(t, gradient(2000, 3000)), image.Pt(960, 1440), image.Pt(1920, 2880)},
+		"very wide":           {encodePNG(t, gradient(8000, 500)), image.Pt(960, 60), image.Pt(1920, 120)},
+		"between md and lg":   {encodePNG(t, gradient(1200, 800)), image.Pt(960, 640), image.Pt(1200, 800)},
+		"smaller than md":     {solidWebP(640, 400, color.NRGBA{R: 10, G: 20, B: 30, A: 255}), image.Pt(640, 400), image.Pt(640, 400)},
+		"one pixel tall line": {encodePNG(t, gradient(4000, 1)), image.Pt(960, 1), image.Pt(1920, 1)},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			out, err := ProcessPagePhotoContext(context.Background(), tc.src)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if len(out) != 2 {
+				t.Fatalf("expected 2 variants, got %d", len(out))
+			}
+			if got := decodeSize(t, out[VariantMd]); got != tc.md {
+				t.Errorf("md: expected %v, got %v", tc.md, got)
+			}
+			if got := decodeSize(t, out[VariantLg]); got != tc.lg {
+				t.Errorf("lg: expected %v, got %v", tc.lg, got)
+			}
+		})
+	}
+}
+
+func TestProcessPagePhotoKeepsTheWholeFrame(t *testing.T) {
+	// Red left and right edges around a blue middle: without a crop the
+	// edges stay in the output.
+	w, h := 3200, 1000
+	src := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			c := color.NRGBA{B: 255, A: 255}
+			if x < 200 || x >= 3000 {
+				c = color.NRGBA{R: 255, A: 255}
+			}
+			src.SetNRGBA(x, y, c)
+		}
+	}
+	out, err := ProcessPagePhotoContext(context.Background(), encodePNG(t, src))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	img, err := jpeg.Decode(bytes.NewReader(out[VariantLg]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []int{20, 1890} {
+		r, _, b, _ := img.At(x, 300).RGBA()
+		if r>>8 < 200 || b>>8 > 60 {
+			t.Errorf("pixel at x=%d is not red (r=%d b=%d): the frame was cropped", x, r>>8, b>>8)
+		}
+	}
+}
+
+func TestProcessPagePhotoFlattensTransparencyOntoWhite(t *testing.T) {
+	out, err := ProcessPagePhotoContext(context.Background(), encodePNG(t, image.NewNRGBA(image.Rect(0, 0, 300, 200))))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	img, err := jpeg.Decode(bytes.NewReader(out[VariantMd]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, g, b, _ := img.At(150, 100).RGBA()
+	if r>>8 < 245 || g>>8 < 245 || b>>8 < 245 {
+		t.Errorf("transparent pixels should become white, got %d,%d,%d", r>>8, g>>8, b>>8)
+	}
+}
+
+func TestProcessPagePhotoStripsMetadataAndAppliesOrientation(t *testing.T) {
+	src := withExifGPS(t, encodeJPEG(t, gradient(320, 200)))
+	out, err := ProcessPagePhotoContext(context.Background(), src)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	for v, b := range out {
+		if bytes.Contains(b, []byte("Exif")) || bytes.Contains(b, []byte(gpsMarkerText)) {
+			t.Errorf("%s: Exif/GPS metadata survived", v)
+		}
+		for _, m := range jpegMarkers(t, b) {
+			if (m >= 0xE1 && m <= 0xEF) || m == 0xFE {
+				t.Errorf("%s: metadata segment 0xFF%X survived", v, m)
+			}
+		}
+	}
+
+	// Orientation 6 (rotate 90° clockwise) turns a 320×200 source upright
+	// into 200×320.
+	rotated, err := ProcessPagePhotoContext(context.Background(), withExifOrientation(t, encodeJPEG(t, gradient(320, 200)), 6))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := decodeSize(t, rotated[VariantLg]); got != image.Pt(200, 320) {
+		t.Errorf("expected the Exif orientation applied (200×320), got %v", got)
+	}
+}
+
+func TestProcessPagePhotoSharesValidationWithCovers(t *testing.T) {
+	cases := map[string]struct {
+		src  []byte
+		want error
+	}{
+		"too wide":     {encodePNG(t, gradient(8001, 1)), ErrImageDimensions},
+		"gif":          {func() []byte { var b bytes.Buffer; _ = gif.Encode(&b, gradient(4, 4), nil); return b.Bytes() }(), ErrUnsupportedImage},
+		"not an image": {[]byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>"), ErrUnsupportedImage},
+		"too large":    {make([]byte, MaxUploadBytes+1), ErrImageTooLarge},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := ProcessPagePhotoContext(context.Background(), tc.src); !errors.Is(err, tc.want) {
+				t.Fatalf("expected %v, got %v", tc.want, err)
+			}
+		})
+	}
+}

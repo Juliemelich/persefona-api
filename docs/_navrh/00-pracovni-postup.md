@@ -89,7 +89,7 @@ Vědomé odchylky od vzorů:
 
 **Jazyk hlášek API (uzavřeno, prosinec 2026):** API vrací hlášky anglicky a nemění se. Admin anglický text z API nikdy nezobrazí: známé hlášky převádí na češtinu (`API_MESSAGES` ve formuláři článku, převod u přihlášení a u nahrání obrázku), neznámá hláška dostane obecný český text k poli. Novou hlášku API je proto vhodné doplnit i do převodu v adminu.
 
-**S prvním úkolem s obrázkem stránky:** `UploadArea` podle vzoru (drop zóna, průběh), ale nad vlastním `api_upload` s cookies, bez `localStorage` a bez `p-queue`.
+**`UploadArea`: hotovo** (úkol 6, větev `feat/about-page`). Podle vzoru drop zóna a průběh, ale komponenta jen předá vybraný soubor; nahrání dělá stránka přes `api_upload` s cookies, bez `localStorage` a bez `p-queue`. Typ a velikost kontroluje jen jako nápovědu, rozhoduje API. Použijí ji i výroční zprávy a loga.
 
 **Backlog:**
 
@@ -98,7 +98,7 @@ Vědomé odchylky od vzorů:
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
 - API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit;
 - admin: úvodní stránka `/` (sem vede přihlášení) má jen nadpis „Administrace“. Možnosti: přesměrovat na články, nebo jednoduchý přehled.
-- admin: varování při opuštění stránky s neuloženými změnami (`beforeNavigate`) pro články i kurzy;
+- admin: varování při opuštění stránky s neuloženými změnami (`beforeNavigate`) pro články, kurzy i Kdo jsme;
 - admin: „Pro koho je“ a „Co si odnesete“ ve formuláři kurzu jako víceřádková pole (položka smí mít až 1000 znaků);
 - admin: sjednotit „Uložit“ aktivní jen při změně i ve formuláři článku (kurzy to už mají);
 - admin: přejmenovat `ArticleStatusBadge` na obecný `StatusBadge` (používají ho i kurzy).

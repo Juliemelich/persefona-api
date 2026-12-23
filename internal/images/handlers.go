@@ -38,7 +38,7 @@ func NewHandlers(store ObjectReader) *Handlers {
 // Get streams a public image variant from object storage.
 //
 //	@Summary		Get image variant
-//	@Description	Streams a generated JPEG cover variant. The path is the variant key that cover_image_url points to (PUBLIC_IMAGES_BASE_URL is this route's base, e.g. https://api.persefona.cz/images). Only generated article cover variants are served; any other key is not found. Responses are immutable and cacheable for a year; a matching If-None-Match returns 304.
+//	@Description	Streams a generated JPEG image variant. The path is the variant key that cover_image_url or photo_url points to (PUBLIC_IMAGES_BASE_URL is this route's base, e.g. https://api.persefona.cz/images). Only generated article cover variants (articles/<id>/<uuid>/card|detail.jpg) and "Kdo jsme" photo variants (pages/about/<uuid>/md|lg.jpg) are served; any other key is not found. Responses are immutable and cacheable for a year; a matching If-None-Match returns 304.
 //	@Tags			images
 //	@Produce		jpeg,json
 //	@Param			key				path		string					true	"Variant key, e.g. articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg"
