@@ -542,6 +542,7 @@ published report may be replaced and the change is public at once.
 | `GET /v1/admin/annual-reports` | Staff: every non-deleted report, newest first: also `status`, `created_at`, `updated_at`; without a file `file_url` and `file_size_bytes` are `null` |
 | `POST /v1/admin/annual-reports` | `{year}` → draft without a file (`201`) |
 | `GET /v1/admin/annual-reports/{id}` | Detail |
+| `GET /v1/admin/annual-reports/{id}/file` | Staff preview of the PDF, also of a draft (session cookie; same headers as `/files/*` but `Cache-Control: no-store`); `404` without a file. The admin opens it in a new tab: a top-level GET carries the `SameSite=Lax` cookie |
 | `PATCH /v1/admin/annual-reports/{id}` | `{year}`: change the year; the current year again changes nothing |
 | `PUT /v1/admin/annual-reports/{id}/file` | Upload or replace the PDF: `multipart/form-data` with `file` |
 | `POST …/{id}/publish`, `POST …/{id}/unpublish` | Publish (needs a file) / unpublish (`409` when already in that state) |

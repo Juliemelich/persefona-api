@@ -14,7 +14,9 @@ type AnnualReport struct {
 
 // AdminAnnualReport is the staff representation of a non-deleted annual
 // report. Without a file, file_url and file_size_bytes are null; a draft has
-// published_at null.
+// published_at null. file_url is the public address and works only while the
+// report is published; staff open the file through
+// GET /v1/admin/annual-reports/{id}/file.
 type AdminAnnualReport struct {
 	ID            string  `json:"id" example:"7"`
 	Year          int     `json:"year" example:"2024"`

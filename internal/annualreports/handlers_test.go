@@ -22,6 +22,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/files"
 	"github.com/Juliemelich/persefona-api/internal/files/pdftest"
 	"github.com/Juliemelich/persefona-api/internal/staff"
+	"github.com/Juliemelich/persefona-api/internal/storage"
 )
 
 const (
@@ -106,10 +107,15 @@ func published() *AnnualReport {
 type response struct {
 	status int
 	body   string
+	header http.Header
 }
 
 func newRouter(svc service, actor *staff.Staff, tempDir string) func(method, path string, body io.Reader, contentType string) response {
-	h := NewHandlers(svc, files.NewURLBuilder(testFilesBaseURL), tempDir)
+	return newRouterWithStore(svc, actor, tempDir, &fakeStore{})
+}
+
+func newRouterWithStore(svc service, actor *staff.Staff, tempDir string, store files.ObjectReader) func(method, path string, body io.Reader, contentType string) response {
+	h := NewHandlers(svc, files.NewURLBuilder(testFilesBaseURL), tempDir, store)
 	r := chi.NewRouter()
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -123,6 +129,7 @@ func newRouter(svc service, actor *staff.Staff, tempDir string) func(method, pat
 	r.Get("/v1/admin/annual-reports", h.List)
 	r.Post("/v1/admin/annual-reports", h.Create)
 	r.Get("/v1/admin/annual-reports/{id}", h.Get)
+	r.Get("/v1/admin/annual-reports/{id}/file", h.GetFile)
 	r.Patch("/v1/admin/annual-reports/{id}", h.Update)
 	r.Delete("/v1/admin/annual-reports/{id}", h.Delete)
 	r.Post("/v1/admin/annual-reports/{id}/publish", h.Publish)
@@ -135,7 +142,7 @@ func newRouter(svc service, actor *staff.Staff, tempDir string) func(method, pat
 		}
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, req)
-		return response{status: rec.Code, body: rec.Body.String()}
+		return response{status: rec.Code, body: rec.Body.String(), header: rec.Header()}
 	}
 }
 
@@ -184,7 +191,7 @@ func TestListPublishedEmptyIsArray(t *testing.T) {
 }
 
 func TestListPublishedFailsClosedWithoutFilesBaseURL(t *testing.T) {
-	h := NewHandlers(&fakeService{reports: []*AnnualReport{published()}}, files.NewURLBuilder(""), "")
+	h := NewHandlers(&fakeService{reports: []*AnnualReport{published()}}, files.NewURLBuilder(""), "", nil)
 	rec := httptest.NewRecorder()
 	h.ListPublished(rec, httptest.NewRequest(http.MethodGet, "/v1/annual-reports", nil))
 	if rec.Code != http.StatusInternalServerError {
@@ -405,5 +412,57 @@ func TestUploadChecksBeforeReadingTheBody(t *testing.T) {
 		if res := do(http.MethodPut, "/v1/admin/annual-reports/7/file", body, ct); res.status != c.status || svc.setCalled {
 			t.Fatalf("%v: expected %d without storing, got %d", c.err, c.status, res.status)
 		}
+	}
+}
+
+type fakeStore struct {
+	objects map[string]string
+}
+
+func (f *fakeStore) Get(_ context.Context, key string) (*storage.Object, error) {
+	body, ok := f.objects[key]
+	if !ok {
+		return nil, storage.ErrNotFound
+	}
+	return &storage.Object{Body: io.NopCloser(strings.NewReader(body)), Size: int64(len(body))}, nil
+}
+
+func TestGetFileStreamsADraftToStaffWithoutCaching(t *testing.T) {
+	report := published()
+	report.PublishedAt = nil // a draft
+	store := &fakeStore{objects: map[string]string{testFileKey: "%PDF-1.7 draft"}}
+	do := newRouterWithStore(&fakeService{report: report}, staffActor(), "", store)
+
+	res := do(http.MethodGet, "/v1/admin/annual-reports/7/file", nil, "")
+	if res.status != http.StatusOK || res.body != "%PDF-1.7 draft" {
+		t.Fatalf("unexpected response %d %q", res.status, res.body)
+	}
+	for name, want := range map[string]string{
+		"Content-Type":                 "application/pdf",
+		"Content-Disposition":          `inline; filename="vyrocni-zprava-2024.pdf"`,
+		"X-Content-Type-Options":       "nosniff",
+		"Content-Security-Policy":      "default-src 'none'; frame-ancestors 'none'",
+		"Cross-Origin-Resource-Policy": "same-site",
+		"Cache-Control":                "no-store",
+	} {
+		if got := res.header.Get(name); got != want {
+			t.Errorf("%s: expected %q, got %q", name, want, got)
+		}
+	}
+}
+
+func TestGetFileErrors(t *testing.T) {
+	store := &fakeStore{objects: map[string]string{testFileKey: "%PDF"}}
+	if res := newRouterWithStore(&fakeService{report: published()}, nil, "", store)(http.MethodGet, "/v1/admin/annual-reports/7/file", nil, ""); res.status != http.StatusUnauthorized {
+		t.Fatalf("expected 401 without session, got %d", res.status)
+	}
+	if res := newRouterWithStore(&fakeService{report: draft()}, staffActor(), "", store)(http.MethodGet, "/v1/admin/annual-reports/7/file", nil, ""); res.status != http.StatusNotFound || !strings.Contains(res.body, "Annual report has no file.") {
+		t.Fatalf("expected 404 without a file, got %d %s", res.status, res.body)
+	}
+	if res := newRouterWithStore(&fakeService{err: ErrNotFound}, staffActor(), "", store)(http.MethodGet, "/v1/admin/annual-reports/7/file", nil, ""); res.status != http.StatusNotFound {
+		t.Fatalf("expected 404 for a missing report, got %d", res.status)
+	}
+	if res := newRouterWithStore(&fakeService{report: published()}, staffActor(), "", nil)(http.MethodGet, "/v1/admin/annual-reports/7/file", nil, ""); res.status != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 without storage, got %d", res.status)
 	}
 }

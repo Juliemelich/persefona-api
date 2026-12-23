@@ -41,13 +41,16 @@ var _ service = (*Service)(nil)
 type Handlers struct {
 	service  service
 	fileURLs *files.URLBuilder
+	// store reads stored PDFs for the staff preview; nil without object
+	// storage.
+	store files.ObjectReader
 	// tempDir holds the temporary files of PDF uploads; empty means
 	// os.TempDir().
 	tempDir string
 }
 
-func NewHandlers(svc service, fileURLs *files.URLBuilder, tempDir string) *Handlers {
-	return &Handlers{service: svc, fileURLs: fileURLs, tempDir: tempDir}
+func NewHandlers(svc service, fileURLs *files.URLBuilder, tempDir string, store files.ObjectReader) *Handlers {
+	return &Handlers{service: svc, fileURLs: fileURLs, tempDir: tempDir, store: store}
 }
 
 // ListPublished returns the published annual reports.
@@ -144,6 +147,49 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.renderAdmin(w, r, http.StatusOK, report)
+}
+
+// GetFile streams the PDF of a draft or published report to staff.
+//
+//	@Summary		Open annual report PDF (admin)
+//	@Description	Streams the current PDF of a non-deleted draft or published report with the session cookie, so staff can open a draft that GET /files/{key} does not serve. Same headers as GET /files/{key} (inline with vyrocni-zprava-<year>.pdf, nosniff, Content-Security-Policy, Cross-Origin-Resource-Policy), but Cache-Control: no-store. A report without a file is not found.
+//	@Tags			admin-annual-reports
+//	@Produce		application/pdf,json
+//	@Param			id	path		integer					true	"Annual report ID"
+//	@Success		200	{string}	string					"PDF bytes"
+//	@Failure		400	{object}	domain.ErrorResponse	"Invalid annual report ID"
+//	@Failure		401	{object}	domain.ErrorResponse	"Unauthorized"
+//	@Failure		404	{object}	domain.ErrorResponse	"Annual report or file not found"
+//	@Failure		500	{object}	domain.ErrorResponse	"Internal server error"
+//	@Failure		503	{object}	domain.ErrorResponse	"File storage unavailable"
+//	@Router			/v1/admin/annual-reports/{id}/file [get]
+//	@Security		CookieAuth
+func (h *Handlers) GetFile(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireStaff(w, r); !ok {
+		return
+	}
+	id, ok := parseID(w, r)
+	if !ok {
+		return
+	}
+	report, err := h.service.GetByID(r.Context(), id)
+	if err != nil {
+		renderServiceError(w, r, err, "failed to get annual report")
+		return
+	}
+	if report.FileKey == nil {
+		renderMessage(w, r, http.StatusNotFound, "Annual report has no file.")
+		return
+	}
+	if h.store == nil {
+		renderServiceError(w, r, ErrStorageUnavailable, "")
+		return
+	}
+	info := &files.FileInfo{DownloadName: DownloadName(report.Year)}
+	if report.FileSHA256 != nil {
+		info.SHA256 = *report.FileSHA256
+	}
+	files.ServeFile(w, r, h.store, *report.FileKey, info, files.PrivateCacheControl)
 }
 
 // Create stores a new draft without a file.

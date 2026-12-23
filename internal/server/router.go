@@ -51,7 +51,7 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	coursesHandlers := courses.NewHandlers(coursesSvc)
 	aboutHandlers := aboutpage.NewHandlers(aboutSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
-	reportsHandlers := annualreports.NewHandlers(reportsSvc, files.NewURLBuilder(cfg.PublicFilesBaseURL), cfg.UploadTempDir)
+	reportsHandlers := annualreports.NewHandlers(reportsSvc, files.NewURLBuilder(cfg.PublicFilesBaseURL), cfg.UploadTempDir, objectStore)
 	imagesHandlers := images.NewHandlers(objectStore)
 	filesHandlers := files.NewHandlers(objectStore, reportsSvc)
 
@@ -156,6 +156,7 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Get("/", reportsHandlers.List)
 				r.Post("/", reportsHandlers.Create)
 				r.Get("/{id}", reportsHandlers.Get)
+				r.Get("/{id}/file", reportsHandlers.GetFile)
 				r.Patch("/{id}", reportsHandlers.Update)
 				r.Delete("/{id}", reportsHandlers.Delete)
 				r.Post("/{id}/publish", reportsHandlers.Publish)
