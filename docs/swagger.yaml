@@ -258,6 +258,126 @@ components:
           example: "2026-01-02T03:04:05Z"
           type: string
       type: object
+    AdminFunder:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        id:
+          example: "3"
+          type: string
+        logo_alt:
+          example: Evropská unie – Evropský sociální fond plus
+          type: string
+          x-nullable: true
+        logo_url:
+          example: https://api.persefona.cz/images/funders/3/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/logo.png
+          type: string
+          x-nullable: true
+        name:
+          example: Jihomoravský kraj
+          type: string
+        project_count:
+          example: 2
+          type: integer
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+      type: object
+    AdminProject:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        ends_on:
+          example: "2026-12-31"
+          type: string
+          x-nullable: true
+        funder_id:
+          example: "3"
+          type: string
+          x-nullable: true
+        funder_name:
+          example: Jihomoravský kraj
+          type: string
+          x-nullable: true
+        id:
+          example: "12"
+          type: string
+        perex:
+          example: Bezplatné poradenství a doprovod k soudu.
+          type: string
+        starts_on:
+          example: "2026-01-01"
+          type: string
+        title:
+          example: Poradenství pro oběti domácího násilí
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        years:
+          example:
+          - 2025
+          - 2026
+          items:
+            type: integer
+          type: array
+          uniqueItems: false
+      type: object
+    AdminSupportYear:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        id:
+          example: "5"
+          type: string
+        intro:
+          example: 'V roce 2026 naši práci podpořili:'
+          type: string
+        projects:
+          items:
+            $ref: '#/components/schemas/AdminSupportYearProject'
+          type: array
+          uniqueItems: false
+        published_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        status:
+          enum:
+          - draft
+          - published
+          example: draft
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        year:
+          example: 2026
+          type: integer
+      type: object
+    AdminSupportYearProject:
+      properties:
+        ends_on:
+          example: "2026-12-31"
+          type: string
+          x-nullable: true
+        funder_name:
+          example: Jihomoravský kraj
+          type: string
+          x-nullable: true
+        id:
+          example: "12"
+          type: string
+        starts_on:
+          example: "2026-01-01"
+          type: string
+        title:
+          example: Poradenství pro oběti domácího násilí
+          type: string
+      type: object
     AnnualReport:
       properties:
         file_size_bytes:
@@ -528,6 +648,40 @@ components:
         message:
           type: string
       type: object
+    FunderRequest:
+      properties:
+        logo_alt:
+          example: Evropská unie – Evropský sociální fond plus
+          maxLength: 300
+          type: string
+          x-nullable: true
+        name:
+          example: Jihomoravský kraj
+          maxLength: 200
+          type: string
+      type: object
+    ProjectRequest:
+      properties:
+        ends_on:
+          example: "2026-12-31"
+          type: string
+          x-nullable: true
+        funder_id:
+          example: "3"
+          type: string
+          x-nullable: true
+        perex:
+          example: Bezplatné poradenství a doprovod k soudu.
+          maxLength: 600
+          type: string
+        starts_on:
+          example: "2026-01-01"
+          type: string
+        title:
+          example: Poradenství pro oběti domácího násilí
+          maxLength: 200
+          type: string
+      type: object
     Response-AboutPage:
       properties:
         data:
@@ -552,6 +706,21 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AdminCourse'
+      type: object
+    Response-AdminFunder:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminFunder'
+      type: object
+    Response-AdminProject:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminProject'
+      type: object
+    Response-AdminSupportYear:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminSupportYear'
       type: object
     Response-Article:
       properties:
@@ -587,6 +756,30 @@ components:
           type: array
           uniqueItems: false
       type: object
+    Response-array_AdminFunder:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AdminFunder'
+          type: array
+          uniqueItems: false
+      type: object
+    Response-array_AdminProject:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AdminProject'
+          type: array
+          uniqueItems: false
+      type: object
+    Response-array_AdminSupportYear:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AdminSupportYear'
+          type: array
+          uniqueItems: false
+      type: object
     Response-array_AnnualReport:
       properties:
         data:
@@ -611,6 +804,14 @@ components:
           type: array
           uniqueItems: false
       type: object
+    Response-array_SupportYear:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/SupportYear'
+          type: array
+          uniqueItems: false
+      type: object
     Response-domain_Session:
       properties:
         data:
@@ -620,6 +821,73 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/domain.StaffMember'
+      type: object
+    SupportProject:
+      properties:
+        ends_on:
+          example: "2026-12-31"
+          type: string
+          x-nullable: true
+        funder_logo_alt:
+          example: Evropská unie – Evropský sociální fond plus
+          type: string
+          x-nullable: true
+        funder_logo_url:
+          example: https://api.persefona.cz/images/funders/3/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/logo.png
+          type: string
+          x-nullable: true
+        funder_name:
+          example: Jihomoravský kraj
+          type: string
+          x-nullable: true
+        id:
+          example: "12"
+          type: string
+        perex:
+          example: Bezplatné poradenství a doprovod k soudu.
+          type: string
+        starts_on:
+          example: "2026-01-01"
+          type: string
+        title:
+          example: Poradenství pro oběti domácího násilí
+          type: string
+      type: object
+    SupportYear:
+      properties:
+        intro:
+          example: 'V roce 2026 naši práci podpořili:'
+          type: string
+        projects:
+          items:
+            $ref: '#/components/schemas/SupportProject'
+          type: array
+          uniqueItems: false
+        year:
+          example: 2026
+          type: integer
+      type: object
+    SupportYearProjectsRequest:
+      properties:
+        project_ids:
+          example:
+          - "12"
+          - "7"
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+      type: object
+    SupportYearRequest:
+      properties:
+        intro:
+          example: 'V roce 2026 naši práci podpořili:'
+          maxLength: 1000
+          type: string
+        year:
+          example: 2026
+          minimum: 2007
+          type: integer
       type: object
     ValidationError:
       properties:
@@ -741,13 +1009,14 @@ paths:
       - files
   /images/{key}:
     get:
-      description: Streams a generated JPEG image variant. The path is the variant
-        key that cover_image_url or photo_url points to (PUBLIC_IMAGES_BASE_URL is
-        this route's base, e.g. https://api.persefona.cz/images). Only generated article
-        cover variants (articles/<id>/<uuid>/card|detail.jpg) and "Kdo jsme" photo
-        variants (pages/about/<uuid>/md|lg.jpg) are served; any other key is not found.
-        Responses are immutable and cacheable for a year; a matching If-None-Match
-        returns 304.
+      description: Streams a generated image variant. The path is the variant key
+        that cover_image_url, photo_url or funder_logo_url points to (PUBLIC_IMAGES_BASE_URL
+        is this route's base, e.g. https://api.persefona.cz/images). Only generated
+        article cover variants (articles/<id>/<uuid>/card|detail.jpg) and "Kdo jsme"
+        photo variants (pages/about/<uuid>/md|lg.jpg), served as image/jpeg, and funder
+        logos (funders/<id>/<uuid>/logo.png), served as image/png, are served; any
+        other key is not found. Responses are immutable and cacheable for a year;
+        a matching If-None-Match returns 304.
       parameters:
       - description: Variant key, e.g. articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg
         in: path
@@ -769,7 +1038,10 @@ paths:
             image/jpeg:
               schema:
                 type: string
-          description: JPEG image bytes
+            image/png:
+              schema:
+                type: string
+          description: JPEG or PNG image bytes
         "304":
           description: Not modified
         "404":
@@ -780,6 +1052,9 @@ paths:
             image/jpeg:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+            image/png:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: Image not found
         "503":
           content:
@@ -787,6 +1062,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
             image/jpeg:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            image/png:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Image storage unavailable
@@ -2658,6 +2936,1127 @@ paths:
       summary: Reorder courses (admin)
       tags:
       - admin-courses
+  /v1/admin/funders:
+    get:
+      description: Returns every non-deleted funder by name, without paging, with
+        the number of its non-deleted projects.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_AdminFunder'
+          description: Funders retrieved
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: List funders (admin)
+      tags:
+      - admin-support
+    post:
+      description: Creates a funder without a logo. name is required, at most 200
+        characters and unique among non-deleted funders, ignoring case. logo_alt (at
+        most 300 characters) is only for a logo that says more than the name. The
+        logo is uploaded with PUT /v1/admin/funders/{id}/logo.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FunderRequest'
+              description: Funder
+              summary: request
+        description: Funder
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminFunder'
+          description: Funder created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid request body or fields, or name already taken
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Create funder (admin)
+      tags:
+      - admin-support
+  /v1/admin/funders/{id}:
+    delete:
+      description: Soft-deletes a funder that has no non-deleted projects; otherwise
+        409. Its name becomes free and its logo is deleted after the change is committed.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Funder ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "204":
+          description: Funder deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid funder ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Funder not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Funder is used by projects
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Delete funder (admin)
+      tags:
+      - admin-support
+    get:
+      description: Returns a non-deleted funder. Missing and deleted funders are not
+        found.
+      parameters:
+      - description: Funder ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminFunder'
+          description: Funder retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid funder ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Funder not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Get funder (admin)
+      tags:
+      - admin-support
+    patch:
+      description: Changes only the fields present in the body. name must not be null;
+        null or an empty logo_alt clears it. The new name must be free among non-deleted
+        funders, ignoring case.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Funder ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FunderRequest'
+              description: Changed fields
+              summary: request
+        description: Changed fields
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminFunder'
+          description: Funder updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, request body or fields, or name already taken
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Funder not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Update funder (admin)
+      tags:
+      - admin-support
+  /v1/admin/funders/{id}/logo:
+    delete:
+      description: Removes the logo; logo_url becomes null and logo_alt is kept. Removing
+        a missing logo is a no-op. The stored object is deleted after the change is
+        committed.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Funder ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminFunder'
+          description: Logo removed
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid funder ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Funder not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Image storage unavailable
+      security:
+      - CookieAuth: []
+      summary: Remove funder logo (admin)
+      tags:
+      - admin-support
+    put:
+      description: Accepts one PNG, WebP or JPEG image (detected from the file bytes,
+        not the name or declared type) of at most 5 MiB and 8000×8000 pixels in the
+        multipart field "file". SVG is not accepted. Stores a freshly encoded PNG
+        with its transparency, without metadata and without cropping, scaled to fit
+        within 760×384 px (never enlarged), under a new URL and replaces any previous
+        logo.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Funder ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              properties:
+                file:
+                  description: Logo (PNG, WebP or JPEG, max 5 MiB, max 8000×8000 px)
+                  format: binary
+                  type: string
+              required:
+              - file
+              type: object
+        description: Logo (PNG, WebP or JPEG, max 5 MiB, max 8000×8000 px)
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminFunder'
+          description: Logo uploaded
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid funder ID, or invalid, unsupported or too large image
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Funder not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Image storage unavailable
+      security:
+      - CookieAuth: []
+      summary: Upload funder logo (admin)
+      tags:
+      - admin-support
+  /v1/admin/projects:
+    get:
+      description: Returns every non-deleted project, newest start first, without
+        paging, with its funder and the non-deleted support years it is assigned to.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_AdminProject'
+          description: Projects retrieved
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: List projects (admin)
+      tags:
+      - admin-support
+    post:
+      description: 'Creates a project. title (at most 200 characters), perex (at most
+        600) and starts_on are required; ends_on (null when the end is not known)
+        is not before starts_on; funder_id is a non-deleted funder or null. Projects
+        have no publication state: they appear on the website through published support
+        years.'
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectRequest'
+              description: Project
+              summary: request
+        description: Project
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminProject'
+          description: Project created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid request body or fields
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Create project (admin)
+      tags:
+      - admin-support
+  /v1/admin/projects/{id}:
+    delete:
+      description: Soft-deletes a project and, in the same transaction, removes it
+        from every support year (the years are listed in the project's years before
+        the delete). A published year left without projects is no longer shown on
+        the website.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "204":
+          description: Project deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid project ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Project not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Delete project (admin)
+      tags:
+      - admin-support
+    get:
+      description: Returns a non-deleted project. Missing and deleted projects are
+        not found.
+      parameters:
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminProject'
+          description: Project retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid project ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Project not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Get project (admin)
+      tags:
+      - admin-support
+    patch:
+      description: Changes only the fields present in the body; a change shows on
+        the website at once in every published year of the project. title, perex and
+        starts_on must not be null; null ends_on means the end is not known, null
+        funder_id removes the funder. The period is checked against the stored dates.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Project ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectRequest'
+              description: Changed fields
+              summary: request
+        description: Changed fields
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminProject'
+          description: Project updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, request body or fields
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Project not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Update project (admin)
+      tags:
+      - admin-support
+  /v1/admin/support-years:
+    get:
+      description: Returns every non-deleted draft and published support year, newest
+        first, without paging, each with its projects in their order. A published
+        year without projects is not shown on the website.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_AdminSupportYear'
+          description: Support years retrieved
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: List support years (admin)
+      tags:
+      - admin-support
+    post:
+      description: Creates a draft year without projects. year is required, from 2007
+        to next year and unique among non-deleted years; intro is plain text of at
+        most 1000 characters. Projects are set with PUT /v1/admin/support-years/{id}/projects.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportYearRequest'
+              description: Support year
+              summary: request
+        description: Support year
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminSupportYear'
+          description: Support year created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid request body or fields, or year already taken
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Create support year (admin)
+      tags:
+      - admin-support
+  /v1/admin/support-years/{id}:
+    delete:
+      description: Soft-deletes a draft or published year; its value becomes free
+        and it disappears from the website. Its projects stay.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Support year ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "204":
+          description: Support year deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid support year ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Support year not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Delete support year (admin)
+      tags:
+      - admin-support
+    get:
+      description: Returns a non-deleted support year with its projects in their order.
+        Missing and deleted years are not found.
+      parameters:
+      - description: Support year ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminSupportYear'
+          description: Support year retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid support year ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Support year not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Get support year (admin)
+      tags:
+      - admin-support
+    patch:
+      description: Changes only the fields present in the body (year, intro), neither
+        of which may be null. The new year must be from 2007 to next year and free
+        among non-deleted years.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Support year ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportYearRequest'
+              description: Changed fields
+              summary: request
+        description: Changed fields
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminSupportYear'
+          description: Support year updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, request body or fields, or year already taken
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Support year not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Update support year (admin)
+      tags:
+      - admin-support
+  /v1/admin/support-years/{id}/projects:
+    put:
+      description: 'Sets the whole list of projects of the year at once, in order:
+        listed projects are assigned at their index, every other project is removed
+        from the year. project_ids is required (an empty list removes every project),
+        holds at most 50 IDs, each once, of non-deleted projects; errors point at
+        the item (project_ids[2]). A published year left without projects is no longer
+        shown on the website. An unchanged list changes nothing.'
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Support year ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportYearProjectsRequest'
+              description: Project IDs in order
+              summary: request
+        description: Project IDs in order
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminSupportYear'
+          description: Projects set
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, request body or project list
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Support year not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Set support year projects (admin)
+      tags:
+      - admin-support
+  /v1/admin/support-years/{id}/publish:
+    post:
+      description: Publishes a draft year now. The year needs at least one project;
+        otherwise 400 on projects.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Support year ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminSupportYear'
+          description: Support year published
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID or no projects
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Support year not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Support year is already published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Publish support year (admin)
+      tags:
+      - admin-support
+  /v1/admin/support-years/{id}/unpublish:
+    post:
+      description: Sets published_at to null; the year disappears from the website.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Support year ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminSupportYear'
+          description: Support year unpublished
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid support year ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Support year not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Support year is not published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Unpublish support year (admin)
+      tags:
+      - admin-support
   /v1/annual-reports:
     get:
       description: Returns published, non-deleted annual reports, newest year first,
@@ -2995,5 +4394,28 @@ paths:
       summary: Get published course
       tags:
       - courses
+  /v1/support-years:
+    get:
+      description: Returns the published, non-deleted support years that have at least
+        one project, newest first, without paging, each with its non-deleted projects
+        in their order. An empty result is an empty array. funder_logo_url is a transparent
+        PNG (GET /images/{key}); funder_name, funder_logo_url, funder_logo_alt and
+        ends_on may be null.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_SupportYear'
+          description: Support years retrieved
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: List published support years
+      tags:
+      - support
 servers:
 - url: http://localhost:3001
