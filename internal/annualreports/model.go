@@ -21,10 +21,9 @@ var (
 	ErrStorageUnavailable = errors.New("file storage is unavailable")
 )
 
-const (
-	MinYear = 1990
-	MaxYear = 2100
-)
+// MinYear is the earliest report year. The latest is the current year: a
+// report on a future year cannot exist yet.
+const MinYear = 1990
 
 type Status string
 
@@ -91,17 +90,18 @@ func fieldError(field, message string) *ValidationError {
 // Validation messages. The admin translates each of them to Czech.
 const (
 	msgYearRequired  = "Year is required."
-	msgYearRange     = "Year must be between 1990 and 2100."
+	msgYearRange     = "Year must be between 1990 and the current year."
 	msgYearDuplicate = "An annual report for this year already exists."
 	msgFileRequired  = "Upload the PDF before publishing."
 )
 
-// validateYear checks a requested year.
-func validateYear(year *int) (int, error) {
+// validateYear checks a requested year against MinYear and the year of now
+// (in the server's time zone).
+func validateYear(year *int, now time.Time) (int, error) {
 	if year == nil {
 		return 0, fieldError("year", msgYearRequired)
 	}
-	if *year < MinYear || *year > MaxYear {
+	if *year < MinYear || *year > now.Year() {
 		return 0, fieldError("year", msgYearRange)
 	}
 	return *year, nil

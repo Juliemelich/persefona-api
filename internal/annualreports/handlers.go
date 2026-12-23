@@ -149,7 +149,7 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 // Create stores a new draft without a file.
 //
 //	@Summary		Create annual report draft (admin)
-//	@Description	Creates a draft for a year (1990–2100) that no other non-deleted report has. The PDF is uploaded separately with PUT /v1/admin/annual-reports/{id}/file.
+//	@Description	Creates a draft for a year from 1990 to the current year that no other non-deleted report has. The PDF is uploaded separately with PUT /v1/admin/annual-reports/{id}/file.
 //	@Tags			admin-annual-reports
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"
@@ -181,7 +181,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 // Update changes the year of a report.
 //
 //	@Summary		Update annual report (admin)
-//	@Description	Changes the year (1990–2100, unique among non-deleted reports) of a draft or published report. Sending the current year changes nothing.
+//	@Description	Changes the year (1990 to the current year, unique among non-deleted reports) of a draft or published report. Sending the current year changes nothing.
 //	@Tags			admin-annual-reports
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"

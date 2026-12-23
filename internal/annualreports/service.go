@@ -41,10 +41,12 @@ type Service struct {
 	repo     *Repository
 	auditSvc audit.Logger
 	files    FileStore
+	// now gives the current year limit of report years.
+	now func() time.Time
 }
 
 func NewService(db *sql.DB, auditSvc audit.Logger) *Service {
-	return &Service{db: db, repo: NewRepository(), auditSvc: auditSvc}
+	return &Service{db: db, repo: NewRepository(), auditSvc: auditSvc, now: time.Now}
 }
 
 // WithFileStore enables file uploads and the cleanup of stored files.
@@ -90,7 +92,7 @@ func (s *Service) LookupFile(ctx context.Context, key string) (*files.FileInfo, 
 // Create stores a draft without a file for a free year and logs
 // annual_report_created with {year}.
 func (s *Service) Create(ctx context.Context, actorID int, rawYear *int) (*AnnualReport, error) {
-	year, err := validateYear(rawYear)
+	year, err := validateYear(rawYear, s.now())
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +115,7 @@ func (s *Service) Create(ctx context.Context, actorID int, rawYear *int) (*Annua
 // UpdateYear changes the year of a report under a row lock. Sending the
 // current year changes nothing and logs nothing.
 func (s *Service) UpdateYear(ctx context.Context, actorID, id int, rawYear *int) (*AnnualReport, error) {
-	year, err := validateYear(rawYear)
+	year, err := validateYear(rawYear, s.now())
 	if err != nil {
 		return nil, err
 	}

@@ -25,7 +25,7 @@ import (
 
 // Run with: make test-integration (needs a migrated local database).
 // The service commits its own transactions, so the test works on years
-// 2091–2099, which no real report uses, and deletes its own reports, audit
+// 1991–1999 (before the organisation was founded, so no real report uses them), and deletes its own reports, audit
 // rows and staff account afterwards.
 
 // memoryStore is a fake object store that keeps objects in memory.
@@ -102,11 +102,11 @@ func setup(t *testing.T) (*sql.DB, int) {
 	}
 	ctx := context.Background()
 	var taken int
-	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM annual_reports WHERE year BETWEEN 2091 AND 2099`).Scan(&taken); err != nil {
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM annual_reports WHERE year BETWEEN 1991 AND 1999`).Scan(&taken); err != nil {
 		t.Fatalf("count: %v", err)
 	}
 	if taken > 0 {
-		t.Skip("database already has reports for the test years 2091–2099")
+		t.Skip("database already has reports for the test years 1991–1999")
 	}
 	var staffID int
 	if err := db.QueryRowContext(ctx, `
@@ -156,14 +156,14 @@ func TestAnnualReportLifecycle(t *testing.T) {
 	store := &memoryStore{objects: map[string][]byte{}}
 	svc := NewService(db, audit.NewService(db)).WithFileStore(store)
 
-	r, err := svc.Create(ctx, actor, ptr(2091))
+	r, err := svc.Create(ctx, actor, ptr(1991))
 	if err != nil || r.Status() != StatusDraft || r.FileKey != nil {
 		t.Fatalf("create: %+v, %v", r, err)
 	}
 	id := r.ID
 
 	// A second report for the same year is rejected.
-	if _, err := svc.Create(ctx, actor, ptr(2091)); validationField(err) != "year: "+msgYearDuplicate {
+	if _, err := svc.Create(ctx, actor, ptr(1991)); validationField(err) != "year: "+msgYearDuplicate {
 		t.Fatalf("expected duplicate year, got %v", err)
 	}
 	// Publishing needs the file.
@@ -172,10 +172,10 @@ func TestAnnualReportLifecycle(t *testing.T) {
 	}
 
 	// Year change; the same year again changes nothing and logs nothing.
-	if r, err = svc.UpdateYear(ctx, actor, id, ptr(2092)); err != nil || r.Year != 2092 {
+	if r, err = svc.UpdateYear(ctx, actor, id, ptr(1992)); err != nil || r.Year != 1992 {
 		t.Fatalf("update: %+v, %v", r, err)
 	}
-	if _, err = svc.UpdateYear(ctx, actor, id, ptr(2092)); err != nil {
+	if _, err = svc.UpdateYear(ctx, actor, id, ptr(1992)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -188,7 +188,7 @@ func TestAnnualReportLifecycle(t *testing.T) {
 		t.Fatalf("unexpected file fields %+v", r)
 	}
 	info, err := svc.LookupFile(ctx, firstKey)
-	if err != nil || info.DownloadName != "vyrocni-zprava-2092.pdf" || info.SHA256 != first.SHA256() {
+	if err != nil || info.DownloadName != "vyrocni-zprava-1992.pdf" || info.SHA256 != first.SHA256() {
 		t.Fatalf("lookup: %+v, %v", info, err)
 	}
 
@@ -240,12 +240,12 @@ func TestAnnualReportLifecycle(t *testing.T) {
 		t.Fatalf("expected ErrNotFound after delete, got %v", err)
 	}
 	// The year is free again after the delete.
-	if _, err := svc.Create(ctx, actor, ptr(2092)); err != nil {
+	if _, err := svc.Create(ctx, actor, ptr(1992)); err != nil {
 		t.Fatalf("year must be free after delete: %v", err)
 	}
 
 	want := []string{
-		`annual_report_created:annual_report:ID:{"year": 2091}`,
+		`annual_report_created:annual_report:ID:{"year": 1991}`,
 		`annual_report_updated:annual_report:ID:{"changed_fields": ["year"]}`,
 		`annual_report_file_uploaded:annual_report:ID:{"replaced": false, "size_bytes": ` + itoa(first.Size()) + `}`,
 		`annual_report_published:annual_report:ID:{}`,
@@ -269,7 +269,7 @@ func TestFailedUploadAndFailedAuditLeaveNothing(t *testing.T) {
 	ctx := context.Background()
 	store := &memoryStore{objects: map[string][]byte{}}
 	svc := NewService(db, audit.NewService(db)).WithFileStore(store)
-	r, err := svc.Create(ctx, actor, ptr(2093))
+	r, err := svc.Create(ctx, actor, ptr(1993))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,10 +295,10 @@ func TestFailedUploadAndFailedAuditLeaveNothing(t *testing.T) {
 	if _, err := failing.Publish(ctx, actor, r.ID); err == nil {
 		t.Fatal("expected an error")
 	}
-	if _, err := failing.Create(ctx, actor, ptr(2094)); err == nil {
+	if _, err := failing.Create(ctx, actor, ptr(1994)); err == nil {
 		t.Fatal("expected the audit failure on create")
 	}
-	if taken, _ := NewRepository().YearTaken(ctx, db, 2094, 0); taken {
+	if taken, _ := NewRepository().YearTaken(ctx, db, 1994, 0); taken {
 		t.Fatal("a create whose audit failed must be rolled back")
 	}
 
@@ -319,7 +319,7 @@ func TestConcurrentUploadsKeepExactlyOneObject(t *testing.T) {
 	ctx := context.Background()
 	store := &memoryStore{objects: map[string][]byte{}}
 	svc := NewService(db, audit.NewService(db)).WithFileStore(store)
-	r, err := svc.Create(ctx, actor, ptr(2095))
+	r, err := svc.Create(ctx, actor, ptr(1995))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func TestConcurrentCreateOfTheSameYear(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := svc.Create(ctx, actor, ptr(2096))
+			_, err := svc.Create(ctx, actor, ptr(1996))
 			results <- err
 		}()
 	}
@@ -399,8 +399,8 @@ func TestTableConstraints(t *testing.T) {
 	db, actor := setup(t)
 	ctx := context.Background()
 	for name, query := range map[string]string{
-		"published without file": `INSERT INTO annual_reports (author_id, year, published_at) VALUES ($1, 2097, NOW())`,
-		"key without size":       `INSERT INTO annual_reports (author_id, year, file_key) VALUES ($1, 2097, 'k')`,
+		"published without file": `INSERT INTO annual_reports (author_id, year, published_at) VALUES ($1, 1997, NOW())`,
+		"key without size":       `INSERT INTO annual_reports (author_id, year, file_key) VALUES ($1, 1997, 'k')`,
 		"year out of range":      `INSERT INTO annual_reports (author_id, year) VALUES ($1, 1989)`,
 	} {
 		if _, err := db.ExecContext(ctx, query, actor); err == nil {

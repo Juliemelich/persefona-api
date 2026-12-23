@@ -530,8 +530,9 @@ it restores the row and deletes its own staff and audit rows.
 
 ## Annual reports (výroční zprávy)
 
-One report per year (`annual_reports`, migration `000008`, unique among
-non-deleted rows), a draft until published. The title is not stored: the API
+One report per year from 1990 to the current year (`annual_reports`,
+migration `000008`, unique among non-deleted rows; a report on a future year
+cannot exist yet), a draft until published. The title is not stored: the API
 builds it as `Výroční zpráva {year}`. Publishing requires a PDF; the file of a
 published report may be replaced and the change is public at once.
 
@@ -547,7 +548,7 @@ published report may be replaced and the change is public at once.
 | `DELETE /v1/admin/annual-reports/{id}` | Soft delete (`204`); the year becomes free and the stored PDF is deleted after commit |
 
 Validation errors (`400 {message, errors: [{field, message}]}`):
-`year`: `Year is required.`, `Year must be between 1990 and 2100.`,
+`year`: `Year is required.`, `Year must be between 1990 and the current year.`,
 `An annual report for this year already exists.`; `file` on publish:
 `Upload the PDF before publishing.`; `file` on upload:
 `A PDF file is required in the "file" field.`,
@@ -603,7 +604,7 @@ max-age=31536000, immutable` and `ETag` = SHA-256 of the file; a matching
 locally, `https://api.persefona.cz/files` in production. `go test -tags
 integration ./internal/annualreports/` checks the lifecycle, object cleanup,
 concurrent uploads and constraints against a migrated local database (years
-2091–2099, cleaned up afterwards).
+1991–1999, cleaned up afterwards).
 
 ## Cover images
 

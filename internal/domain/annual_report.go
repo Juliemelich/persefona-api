@@ -27,8 +27,8 @@ type AdminAnnualReport struct {
 	UpdatedAt     string  `json:"updated_at" example:"2026-01-02T03:04:05Z"`
 } // @name AdminAnnualReport
 
-// AnnualReportRequest creates a report or changes its year. year is required
-// (1990–2100) and unique among non-deleted reports.
+// AnnualReportRequest creates a report or changes its year. year is required,
+// from 1990 to the current year, and unique among non-deleted reports.
 type AnnualReportRequest struct {
-	Year *int `json:"year" minimum:"1990" maximum:"2100" example:"2024"`
+	Year *int `json:"year" minimum:"1990" example:"2024"`
 } // @name AnnualReportRequest
