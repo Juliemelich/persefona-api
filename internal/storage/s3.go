@@ -24,6 +24,7 @@ var (
 	errInvalidEndpoint = errors.New("S3_ENDPOINT must be an http(s) URL with a host and without credentials, path, query or fragment")
 	errInvalidConfig   = errors.New("invalid S3 storage configuration")
 	errInvalidStyle    = errors.New("S3_ADDRESSING_STYLE must be path or virtual-hosted")
+	errInvalidSize     = errors.New("object size must be positive")
 )
 
 // maxRetries bounds the attempts per S3 request (minio-go defaults to 10 with
@@ -148,6 +149,23 @@ func NewFromEnv(getenv func(string) string) (*S3Store, error) {
 
 func (s *S3Store) Put(ctx context.Context, key string, data []byte, contentType string) error {
 	_, err := s.client.PutObject(ctx, s.bucket, key, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{
+		ContentType: contentType,
+	})
+	if err != nil {
+		return mapError(err)
+	}
+	return nil
+}
+
+// PutStream uploads exactly size bytes read from r. With a known size
+// minio-go streams the object (in parts above 16 MiB) instead of buffering it
+// whole; an r that is also an io.ReaderAt (such as an *io.SectionReader over
+// a file) is read part by part, and a failed multipart upload is aborted.
+func (s *S3Store) PutStream(ctx context.Context, key string, r io.Reader, size int64, contentType string) error {
+	if size <= 0 {
+		return errInvalidSize
+	}
+	_, err := s.client.PutObject(ctx, s.bucket, key, r, size, minio.PutObjectOptions{
 		ContentType: contentType,
 	})
 	if err != nil {
