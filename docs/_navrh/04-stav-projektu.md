@@ -17,7 +17,9 @@ Stav k 2026-12-21 po `git fetch origin` (na začátku úkolu 4): ve všech třec
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
-## Další úkol: Linka pomoci na mobilu (prioritní, hned po úkolu 5, před Kdo jsme)
+## Před spuštěním: Linka pomoci na mobilu (po úkolech 6–8, spolu s úkolem 9)
+
+Pořadí změněno 2026-12-23: nejdřív se dokončí obsahové úkoly fáze 1 (6 Kdo jsme, 7 výroční zprávy, 8 projekty), tento úkol jde až po nich spolu s úkolem 9 „Podmínka spuštění“. Oba jsou podmínkou spuštění.
 
 Na mobilu není linka pomoci vidět bez posouvání na `/`, `/kdo-jsme`, `/vzdelavani` a na detailu kurzu, což porušuje `persefona-webapp/docs/02-obsah-a-jazyk.md`. Týká se všech stránek s tmavým herem; řeší se společně jedním úkolem. V úkolu 5 se hlavička detailu kurzu záměrně neměnila (limit názvu kurzu 120 znaků zůstává). Je to **podmínka spuštění** (viz Před produkcí).
 
