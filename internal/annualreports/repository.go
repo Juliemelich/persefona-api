@@ -114,13 +114,14 @@ func (r *Repository) SoftDelete(ctx context.Context, q database.Querier, id int)
 	return requireOneRow(res, err)
 }
 
-// FindByFileKey returns the year and SHA-256 of the non-deleted report whose
-// current file is key, or sql.ErrNoRows.
-func (r *Repository) FindByFileKey(ctx context.Context, q database.Querier, key string) (int, string, error) {
+// FindPublishedByFileKey returns the year and SHA-256 of the published,
+// non-deleted report whose current file is key, or sql.ErrNoRows.
+func (r *Repository) FindPublishedByFileKey(ctx context.Context, q database.Querier, key string) (int, string, error) {
 	var year int
 	var sha sql.NullString
 	err := q.QueryRowContext(ctx, `
-		SELECT year, file_sha256 FROM annual_reports WHERE file_key = $1 AND deleted_at IS NULL
+		SELECT year, file_sha256 FROM annual_reports
+		WHERE file_key = $1 AND published_at IS NOT NULL AND deleted_at IS NULL
 	`, key).Scan(&year, &sha)
 	return year, sha.String, err
 }

@@ -77,9 +77,10 @@ func (s *Service) GetByID(ctx context.Context, id int) (*AnnualReport, error) {
 }
 
 // LookupFile implements files.Lookup for GET /files/*: only the current file
-// of a non-deleted report is served.
+// of a published, non-deleted report is public. Drafts are opened by staff
+// through the admin file route.
 func (s *Service) LookupFile(ctx context.Context, key string) (*files.FileInfo, error) {
-	year, sha, err := s.repo.FindByFileKey(ctx, s.db, key)
+	year, sha, err := s.repo.FindPublishedByFileKey(ctx, s.db, key)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, files.ErrFileNotFound
 	}

@@ -20,13 +20,16 @@ import (
 // behind a URL never change and may be cached as immutable.
 const (
 	immutableCacheControl = "public, max-age=31536000, immutable"
+	// PrivateCacheControl is the Cache-Control of staff file previews.
+	PrivateCacheControl = "no-store"
 	// fileContentSecurityPolicy forbids the PDF to load anything or be
 	// framed. sandbox is not used: built-in PDF viewers do not run under it
 	// in every browser.
 	fileContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'"
 )
 
-// ErrFileNotFound means no current, non-deleted record points at the key.
+// ErrFileNotFound means no published, non-deleted record has the key as its
+// current file.
 var ErrFileNotFound = errors.New("file not found")
 
 // ObjectReader reads stored objects; *storage.S3Store implements it.
@@ -44,8 +47,9 @@ type FileInfo struct {
 	SHA256 string
 }
 
-// Lookup finds the record that currently owns a file key. It returns
-// ErrFileNotFound for keys of replaced files and of deleted records.
+// Lookup finds the published record that currently owns a file key. It
+// returns ErrFileNotFound for keys of replaced files and of draft or deleted
+// records.
 type Lookup interface {
 	LookupFile(ctx context.Context, key string) (*FileInfo, error)
 }
@@ -64,7 +68,7 @@ func NewHandlers(store ObjectReader, lookup Lookup) *Handlers {
 // Get streams a stored PDF from object storage.
 //
 //	@Summary		Get file
-//	@Description	Streams a stored PDF inline (opened in the browser, not saved as a download). The path is the key that file_url points to (PUBLIC_FILES_BASE_URL is this route's base, e.g. https://api.persefona.cz/files). Only current files of non-deleted annual reports (annual-reports/<id>/<uuid>.pdf) are served; any other key, a replaced file and a deleted report are not found. Responses carry Content-Disposition inline with a neutral file name (vyrocni-zprava-<year>.pdf), X-Content-Type-Options nosniff, Content-Security-Policy default-src 'none'; frame-ancestors 'none', Cross-Origin-Resource-Policy same-site and are immutable and cacheable for a year; the ETag is the SHA-256 of the file and a matching If-None-Match returns 304.
+//	@Description	Streams a stored PDF inline (opened in the browser, not saved as a download). The path is the key that file_url points to (PUBLIC_FILES_BASE_URL is this route's base, e.g. https://api.persefona.cz/files). Only current files of published, non-deleted annual reports (annual-reports/<id>/<uuid>.pdf) are served; any other key, a replaced file and a draft or deleted report are not found (staff open drafts through GET /v1/admin/annual-reports/{id}/file). Responses carry Content-Disposition inline with a neutral file name (vyrocni-zprava-<year>.pdf), X-Content-Type-Options nosniff, Content-Security-Policy default-src 'none'; frame-ancestors 'none', Cross-Origin-Resource-Policy same-site and are immutable and cacheable for a year; the ETag is the SHA-256 of the file and a matching If-None-Match returns 304.
 //	@Tags			files
 //	@Produce		application/pdf,json
 //	@Param			key				path		string					true	"File key, e.g. annual-reports/7/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a.pdf"
@@ -97,18 +101,26 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ServeFile(w, r, h.store, key, info, immutableCacheControl)
+}
+
+// ServeFile streams the stored PDF under key with the fixed file headers
+// and the given Cache-Control: immutableCacheControl for public files,
+// "no-store" for staff previews. store must not be nil; key must already be
+// authorized by the caller.
+func ServeFile(w http.ResponseWriter, r *http.Request, store ObjectReader, key string, info *FileInfo, cacheControl string) {
 	header := w.Header()
 	etag := ""
 	if info.SHA256 != "" {
 		etag = `"` + info.SHA256 + `"`
 	}
 	if etag != "" && etagMatches(r.Header.Get("If-None-Match"), etag) {
-		setFileHeaders(header, info, etag)
+		setFileHeaders(header, info, etag, cacheControl)
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
 
-	obj, err := h.store.Get(r.Context(), key)
+	obj, err := store.Get(r.Context(), key)
 	if errors.Is(err, storage.ErrNotFound) {
 		renderMessage(w, r, http.StatusNotFound, "File not found.")
 		return
@@ -121,7 +133,7 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 	}
 	defer obj.Body.Close()
 
-	setFileHeaders(header, info, etag)
+	setFileHeaders(header, info, etag, cacheControl)
 	if obj.Size >= 0 {
 		header.Set("Content-Length", strconv.FormatInt(obj.Size, 10))
 	}
@@ -133,13 +145,13 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 
 // setFileHeaders sets the fixed headers of a served PDF. The stored content
 // type is not trusted: only PDF keys pass the allowlist.
-func setFileHeaders(header http.Header, info *FileInfo, etag string) {
+func setFileHeaders(header http.Header, info *FileInfo, etag, cacheControl string) {
 	header.Set("Content-Type", "application/pdf")
 	header.Set("Content-Disposition", `inline; filename="`+info.DownloadName+`"`)
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Content-Security-Policy", fileContentSecurityPolicy)
 	header.Set("Cross-Origin-Resource-Policy", "same-site")
-	header.Set("Cache-Control", immutableCacheControl)
+	header.Set("Cache-Control", cacheControl)
 	if etag != "" {
 		header.Set("ETag", etag)
 	}

@@ -187,13 +187,17 @@ func TestAnnualReportLifecycle(t *testing.T) {
 	if !files.IsPublicFileKey(firstKey) || *r.FileSizeBytes != first.Size() || *r.FileSHA256 != first.SHA256() {
 		t.Fatalf("unexpected file fields %+v", r)
 	}
-	info, err := svc.LookupFile(ctx, firstKey)
-	if err != nil || info.DownloadName != "vyrocni-zprava-1992.pdf" || info.SHA256 != first.SHA256() {
-		t.Fatalf("lookup: %+v, %v", info, err)
+	// A draft's file is not public.
+	if _, err := svc.LookupFile(ctx, firstKey); !errors.Is(err, files.ErrFileNotFound) {
+		t.Fatalf("a draft's file must not be served publicly, got %v", err)
 	}
 
 	if r, err = svc.Publish(ctx, actor, id); err != nil || r.Status() != StatusPublished {
 		t.Fatalf("publish: %+v, %v", r, err)
+	}
+	info, err := svc.LookupFile(ctx, firstKey)
+	if err != nil || info.DownloadName != "vyrocni-zprava-1992.pdf" || info.SHA256 != first.SHA256() {
+		t.Fatalf("lookup: %+v, %v", info, err)
 	}
 	if _, err := svc.Publish(ctx, actor, id); !errors.Is(err, ErrAlreadyPublished) {
 		t.Fatalf("expected ErrAlreadyPublished, got %v", err)
@@ -222,19 +226,18 @@ func TestAnnualReportLifecycle(t *testing.T) {
 	if r, err = svc.Unpublish(ctx, actor, id); err != nil || r.Status() != StatusDraft {
 		t.Fatalf("unpublish: %+v, %v", r, err)
 	}
+	if _, err := svc.LookupFile(ctx, *r.FileKey); !errors.Is(err, files.ErrFileNotFound) {
+		t.Fatalf("an unpublished report's file must not be served publicly, got %v", err)
+	}
 	if _, err := svc.Unpublish(ctx, actor, id); !errors.Is(err, ErrNotPublished) {
 		t.Fatalf("expected ErrNotPublished, got %v", err)
 	}
 
-	secondKey := *r.FileKey
 	if err := svc.Delete(ctx, actor, id); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
 	if got := store.keys(); len(got) != 0 {
 		t.Fatalf("the object must be deleted after the report, got %v", got)
-	}
-	if _, err := svc.LookupFile(ctx, secondKey); !errors.Is(err, files.ErrFileNotFound) {
-		t.Fatalf("a deleted report's file must not be served, got %v", err)
 	}
 	if _, err := svc.GetByID(ctx, id); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected ErrNotFound after delete, got %v", err)

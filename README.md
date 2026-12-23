@@ -589,9 +589,11 @@ Validation errors (`400 {message, errors: [{field, message}]}`):
 `annual_report_deleted` (`{was_published}`).
 
 `GET /files/{key}` is public. It serves only keys matching
-`annual-reports/{id}/{uuid}.pdf` that are the current file of a non-deleted
-report (drafts included, so the admin can open them; the random key is not
-listed publicly); anything else is `404`. Headers: `Content-Type:
+`annual-reports/{id}/{uuid}.pdf` that are the current file of a published,
+non-deleted report; a draft, an unpublished, replaced or deleted file and any
+other key are `404`. Staff open drafts through
+`GET /v1/admin/annual-reports/{id}/file`. Admin responses keep `file_url`, the
+public address, which works only while the report is published. Headers: `Content-Type:
 application/pdf`, `Content-Disposition: inline; filename="vyrocni-zprava-{year}.pdf"`
 (opens in the browser instead of leaving a file in Downloads; Chrome on
 Android downloads it anyway), `X-Content-Type-Options: nosniff`,
