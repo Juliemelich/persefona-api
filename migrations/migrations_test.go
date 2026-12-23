@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 6 {
-		t.Fatalf("expected 6 migrations, got %d", len(keys))
+	if len(keys) != 7 {
+		t.Fatalf("expected 7 migrations, got %d", len(keys))
 	}
 }
 
@@ -248,5 +248,44 @@ func TestCoursesMigrationMatchesConfirmedModel(t *testing.T) {
 	down := readMigration(t, "000006_create_courses_table.down.sql")
 	if want := "drop table if exists courses;"; down != want {
 		t.Errorf("unexpected courses down migration %q", down)
+	}
+}
+
+func TestAboutPageMigrationMatchesConfirmedModel(t *testing.T) {
+	up := readMigration(t, "000007_create_about_page.up.sql")
+	for _, want := range []string{
+		"create table about_page (",
+		"id int primary key default 1 check (id = 1)",
+		"text_html text not null default ''",
+		"stats_year int check (stats_year between 1990 and 2100)",
+		"stats jsonb not null default '[]' check (jsonb_typeof(stats) = 'array')",
+		"photo_key text,",
+		"photo_alt text not null default ''",
+		"created_at timestamp with time zone not null default now()",
+		"updated_at timestamp with time zone not null default now()",
+		"constraint ck_about_page_photo_alt check (photo_key is null or btrim(photo_alt) <> '')",
+		"constraint ck_about_page_stats_year check (jsonb_array_length(stats) = 0 or stats_year is not null)",
+		"insert into about_page (id, text_html, stats_year, stats) values ( 1,",
+		"<p>jsme zapsaný spolek.</p>', 2020,",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("about page up migration is missing %q", want)
+		}
+	}
+	// The verified text only: the unconfirmed registration sentence, the
+	// fixed annual-report sentence of the website and sample data stay out.
+	for _, forbidden := range []string{
+		"author_id", "deleted_at", "trigger", "function", "images",
+		"registrovaná", "akreditace", "výročních zpráv", "/vyrocni-zpravy", "href", "todo", "predbezne",
+		"alter table", "drop ",
+	} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("about page up migration must not contain %q", forbidden)
+		}
+	}
+
+	down := readMigration(t, "000007_create_about_page.down.sql")
+	if want := "drop table if exists about_page;"; down != want {
+		t.Errorf("unexpected about page down migration %q", down)
 	}
 }
