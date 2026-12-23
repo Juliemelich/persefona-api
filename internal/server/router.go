@@ -10,15 +10,24 @@ import (
 	"github.com/go-chi/cors"
 
 	"github.com/Juliemelich/persefona-api/internal/aboutpage"
+	"github.com/Juliemelich/persefona-api/internal/annualreports"
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
 	"github.com/Juliemelich/persefona-api/internal/courses"
+	"github.com/Juliemelich/persefona-api/internal/files"
 	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/images"
 )
 
-// uploadTimeout extends deadlines only for image upload requests. The
+// Upload route timeouts: images are at most 10 MiB, PDFs at most 30 MiB and
+// may come over a slow connection.
+const (
+	imageUploadTimeout = 120 * time.Second
+	pdfUploadTimeout   = 300 * time.Second
+)
+
+// uploadTimeout extends deadlines only for upload requests. The
 // server-wide read/write deadlines remain short for every other route.
 func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -34,15 +43,17 @@ func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 
 // NewRouter wires middleware and routes. cfg.CorsAllowedOrigins must already
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
-// imageStore is nil when object storage is not configured. readiness serves
+// objectStore is nil when object storage is not configured. readiness serves
 // GET /ready; GET /health is liveness only and checks no dependency.
-func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, imageStore images.ObjectReader, readiness *health.Readiness) http.Handler {
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, reportsSvc *annualreports.Service, objectStore images.ObjectReader, readiness *health.Readiness) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	coursesHandlers := courses.NewHandlers(coursesSvc)
 	aboutHandlers := aboutpage.NewHandlers(aboutSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
-	imagesHandlers := images.NewHandlers(imageStore)
+	reportsHandlers := annualreports.NewHandlers(reportsSvc, files.NewURLBuilder(cfg.PublicFilesBaseURL), cfg.UploadTempDir)
+	imagesHandlers := images.NewHandlers(objectStore)
+	filesHandlers := files.NewHandlers(objectStore, reportsSvc)
 
 	r := chi.NewRouter()
 
@@ -75,6 +86,10 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 	// (e.g. https://api.persefona.cz/images) so built cover URLs resolve here.
 	r.Get("/images/*", imagesHandlers.Get)
 
+	// Public documents (annual report PDFs). PUBLIC_FILES_BASE_URL must
+	// point at this route (e.g. https://api.persefona.cz/files).
+	r.Get("/files/*", filesHandlers.Get)
+
 	r.Route("/v1", func(r chi.Router) {
 		r.Route("/auth/staff", func(r chi.Router) {
 			r.Use(auth.NoStore)
@@ -101,6 +116,8 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 
 		r.Get("/about-page", aboutHandlers.GetPublic)
 
+		r.Get("/annual-reports", reportsHandlers.ListPublished)
+
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(auth.NoStore)
 			r.Use(authMiddleware.Authenticate)
@@ -113,7 +130,7 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Delete("/{id}", articlesHandlers.Delete)
 				r.Post("/{id}/publish", articlesHandlers.Publish)
 				r.Post("/{id}/unpublish", articlesHandlers.Unpublish)
-				r.With(uploadTimeout(120*time.Second)).Put("/{id}/cover", articlesHandlers.UploadCover)
+				r.With(uploadTimeout(imageUploadTimeout)).Put("/{id}/cover", articlesHandlers.UploadCover)
 				r.Delete("/{id}/cover", articlesHandlers.RemoveCover)
 			})
 
@@ -131,8 +148,19 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 			r.Route("/about-page", func(r chi.Router) {
 				r.Get("/", aboutHandlers.GetAdmin)
 				r.Patch("/", aboutHandlers.Update)
-				r.With(uploadTimeout(120*time.Second)).Put("/image", aboutHandlers.UploadPhoto)
+				r.With(uploadTimeout(imageUploadTimeout)).Put("/image", aboutHandlers.UploadPhoto)
 				r.Delete("/image", aboutHandlers.RemovePhoto)
+			})
+
+			r.Route("/annual-reports", func(r chi.Router) {
+				r.Get("/", reportsHandlers.List)
+				r.Post("/", reportsHandlers.Create)
+				r.Get("/{id}", reportsHandlers.Get)
+				r.Patch("/{id}", reportsHandlers.Update)
+				r.Delete("/{id}", reportsHandlers.Delete)
+				r.Post("/{id}/publish", reportsHandlers.Publish)
+				r.Post("/{id}/unpublish", reportsHandlers.Unpublish)
+				r.With(uploadTimeout(pdfUploadTimeout)).Put("/{id}/file", reportsHandlers.UploadFile)
 			})
 		})
 	})

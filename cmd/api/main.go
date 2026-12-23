@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Juliemelich/persefona-api/internal/aboutpage"
+	"github.com/Juliemelich/persefona-api/internal/annualreports"
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/auth"
@@ -92,9 +93,10 @@ func startServer() {
 	articlesSvc := articles.NewService(db, auditSvc)
 	coursesSvc := courses.NewService(db, auditSvc)
 	aboutSvc := aboutpage.NewService(db, auditSvc)
+	reportsSvc := annualreports.NewService(db, auditSvc)
 
 	// Object storage is optional: without any S3_* variable the API runs and
-	// cover uploads and images answer 503. Partial configuration fails closed.
+	// uploads, images and files answer 503. Partial configuration fails closed.
 	// LoadConfig has already loaded .env into the environment.
 	var imageStore images.ObjectReader
 	var bucketProbe health.Probe
@@ -104,10 +106,11 @@ func startServer() {
 		slog.Error("invalid object storage configuration", slog.Any("error", err))
 		os.Exit(1)
 	case coverStore == nil:
-		slog.Warn("S3 storage is not configured; image uploads and images are unavailable")
+		slog.Warn("S3 storage is not configured; uploads, images and files are unavailable")
 	default:
 		articlesSvc.WithCoverStore(coverStore)
 		aboutSvc.WithPhotoStore(coverStore)
+		reportsSvc.WithFileStore(coverStore)
 		imageStore = coverStore
 		bucketProbe = coverStore.CheckBucket
 	}
@@ -126,7 +129,7 @@ func startServer() {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, coursesSvc, aboutSvc, imageStore, readiness),
+		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, coursesSvc, aboutSvc, reportsSvc, imageStore, readiness),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
