@@ -292,3 +292,56 @@ func TestParseAllowedOrigins(t *testing.T) {
 		}
 	}
 }
+
+func TestFromEnvAllowsMissingPublicFilesBaseURL(t *testing.T) {
+	cfg, err := FromEnv(lookup(validEnv()))
+	if err != nil {
+		t.Fatalf("local startup without files must work, got %v", err)
+	}
+	if cfg.PublicFilesBaseURL != "" || cfg.UploadTempDir != "" {
+		t.Fatalf("expected empty files base URL and temp dir, got %q, %q", cfg.PublicFilesBaseURL, cfg.UploadTempDir)
+	}
+}
+
+func TestFromEnvLoadsPublicFilesBaseURL(t *testing.T) {
+	env := validEnv()
+	env["PUBLIC_FILES_BASE_URL"] = " http://localhost:3001/files/ "
+	cfg, err := FromEnv(lookup(env))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.PublicFilesBaseURL != "http://localhost:3001/files" {
+		t.Fatalf("unexpected base URL %q", cfg.PublicFilesBaseURL)
+	}
+}
+
+func TestFromEnvRejectsInvalidPublicFilesBaseURL(t *testing.T) {
+	for _, in := range []string{"http://files.example.com", "https://api.example.com/files?x=1", "https://u:p@api.example.com/files"} {
+		env := validEnv()
+		env["PUBLIC_FILES_BASE_URL"] = in
+		_, err := FromEnv(lookup(env))
+		if !errors.Is(err, ErrInvalidFilesBaseURL) || !strings.Contains(err.Error(), "PUBLIC_FILES_BASE_URL") {
+			t.Fatalf("%q: expected ErrInvalidFilesBaseURL mentioning the variable, got %v", in, err)
+		}
+		if strings.Contains(err.Error(), "example.com") {
+			t.Fatalf("error must not contain the input: %v", err)
+		}
+	}
+}
+
+func TestFromEnvUploadTempDir(t *testing.T) {
+	env := validEnv()
+	env["UPLOAD_TEMP_DIR"] = " /var/tmp/persefona/ "
+	cfg, err := FromEnv(lookup(env))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.UploadTempDir != "/var/tmp/persefona" {
+		t.Fatalf("unexpected temp dir %q", cfg.UploadTempDir)
+	}
+
+	env["UPLOAD_TEMP_DIR"] = "tmp/uploads"
+	if _, err := FromEnv(lookup(env)); !errors.Is(err, ErrInvalidUploadTempDir) {
+		t.Fatalf("expected ErrInvalidUploadTempDir for a relative path, got %v", err)
+	}
+}

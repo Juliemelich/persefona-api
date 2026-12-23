@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -19,9 +20,12 @@ const MinSecretLength = 32
 var (
 	ErrInvalidOrigin        = errors.New("invalid CORS origin")
 	ErrInvalidImagesBaseURL = errors.New("invalid public images base URL")
+	ErrInvalidFilesBaseURL  = errors.New("invalid public files base URL")
+	ErrInvalidUploadTempDir = errors.New("invalid upload temporary directory")
 )
 
-// imagesBasePath is the optional path prefix of PUBLIC_IMAGES_BASE_URL: zero
+// imagesBasePath is the optional path prefix of PUBLIC_IMAGES_BASE_URL and
+// PUBLIC_FILES_BASE_URL: zero
 // or more non-empty segments of unreserved URL characters, excluding the dot
 // segments "." and "..".
 var imagesBasePath = regexp.MustCompile(
@@ -46,6 +50,13 @@ type Config struct {
 	// PublicImagesBaseURL is the absolute base URL that public image URLs are
 	// built from, without a trailing slash. It is empty when not configured.
 	PublicImagesBaseURL string
+	// PublicFilesBaseURL is the absolute base URL that public document (PDF)
+	// URLs are built from, without a trailing slash. It is empty when not
+	// configured.
+	PublicFilesBaseURL string
+	// UploadTempDir is the directory for temporary files of streamed PDF
+	// uploads. Empty means os.TempDir().
+	UploadTempDir string
 }
 
 // LoadConfig loads configuration from the environment (and .env, if present)
@@ -148,6 +159,23 @@ func FromEnv(getenv func(string) string) (*Config, error) {
 		cfg.PublicImagesBaseURL = base
 	}
 
+	// Optional like PUBLIC_IMAGES_BASE_URL; annual reports with a file then
+	// fail closed when their URL is built.
+	if filesBase := getenv("PUBLIC_FILES_BASE_URL"); strings.TrimSpace(filesBase) != "" {
+		base, err := ParsePublicFilesBaseURL(filesBase)
+		if err != nil {
+			return nil, fmt.Errorf("PUBLIC_FILES_BASE_URL: %w", err)
+		}
+		cfg.PublicFilesBaseURL = base
+	}
+
+	if dir := strings.TrimSpace(getenv("UPLOAD_TEMP_DIR")); dir != "" {
+		if !filepath.IsAbs(dir) {
+			return nil, fmt.Errorf("UPLOAD_TEMP_DIR: %w: must be an absolute path", ErrInvalidUploadTempDir)
+		}
+		cfg.UploadTempDir = filepath.Clean(dir)
+	}
+
 	return cfg, nil
 }
 
@@ -158,41 +186,51 @@ func FromEnv(getenv func(string) string) (*Config, error) {
 // fragments, wildcards and dot path segments are rejected. Errors never include
 // the input, which may contain credentials or a signed query token.
 func ParsePublicImagesBaseURL(raw string) (string, error) {
+	return parsePublicBaseURL(raw, ErrInvalidImagesBaseURL)
+}
+
+// ParsePublicFilesBaseURL validates the documents base URL with exactly the
+// rules of ParsePublicImagesBaseURL.
+func ParsePublicFilesBaseURL(raw string) (string, error) {
+	return parsePublicBaseURL(raw, ErrInvalidFilesBaseURL)
+}
+
+func parsePublicBaseURL(raw string, errInvalid error) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", fmt.Errorf("%w: empty", ErrInvalidImagesBaseURL)
+		return "", fmt.Errorf("%w: empty", errInvalid)
 	}
 	if strings.Contains(raw, "*") {
-		return "", fmt.Errorf("%w: wildcards are not allowed", ErrInvalidImagesBaseURL)
+		return "", fmt.Errorf("%w: wildcards are not allowed", errInvalid)
 	}
 
 	u, err := url.Parse(raw)
 	if err != nil {
-		return "", fmt.Errorf("%w: malformed URL", ErrInvalidImagesBaseURL)
+		return "", fmt.Errorf("%w: malformed URL", errInvalid)
 	}
 	if u.Host == "" || u.Hostname() == "" || u.Opaque != "" {
-		return "", fmt.Errorf("%w: must be an absolute URL with a host", ErrInvalidImagesBaseURL)
+		return "", fmt.Errorf("%w: must be an absolute URL with a host", errInvalid)
 	}
 	if u.User != nil {
-		return "", fmt.Errorf("%w: userinfo is not allowed", ErrInvalidImagesBaseURL)
+		return "", fmt.Errorf("%w: userinfo is not allowed", errInvalid)
 	}
 	if u.RawQuery != "" || u.ForceQuery {
-		return "", fmt.Errorf("%w: query is not allowed", ErrInvalidImagesBaseURL)
+		return "", fmt.Errorf("%w: query is not allowed", errInvalid)
 	}
 	if u.Fragment != "" || strings.Contains(raw, "#") {
-		return "", fmt.Errorf("%w: fragment is not allowed", ErrInvalidImagesBaseURL)
+		return "", fmt.Errorf("%w: fragment is not allowed", errInvalid)
 	}
 	switch u.Scheme {
 	case "https":
 	case "http":
 		if !isLoopbackHost(u.Hostname()) {
-			return "", fmt.Errorf("%w: http is only allowed for loopback hosts", ErrInvalidImagesBaseURL)
+			return "", fmt.Errorf("%w: http is only allowed for loopback hosts", errInvalid)
 		}
 	default:
-		return "", fmt.Errorf("%w: scheme must be https (or http for loopback)", ErrInvalidImagesBaseURL)
+		return "", fmt.Errorf("%w: scheme must be https (or http for loopback)", errInvalid)
 	}
 	if u.RawPath != "" || !imagesBasePath.MatchString(u.Path) {
-		return "", fmt.Errorf("%w: invalid path", ErrInvalidImagesBaseURL)
+		return "", fmt.Errorf("%w: invalid path", errInvalid)
 	}
 
 	return u.Scheme + "://" + strings.ToLower(u.Host) + strings.TrimSuffix(u.Path, "/"), nil
