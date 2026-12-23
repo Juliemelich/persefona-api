@@ -148,3 +148,48 @@ func TestURLBuilderRejectsInvalidKey(t *testing.T) {
 		t.Errorf("expected ErrInvalidKey, got %v", err)
 	}
 }
+
+const samplePageKey = "pages/about/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a"
+
+func TestIsPublicVariantKeyAllowsOnlyGeneratedPagePhotoVariants(t *testing.T) {
+	for _, key := range []string{samplePageKey + "/md.jpg", samplePageKey + "/lg.jpg"} {
+		if !IsPublicVariantKey(key) {
+			t.Errorf("%q: expected allowed", key)
+		}
+	}
+	for _, key := range []string{
+		samplePageKey,
+		samplePageKey + "/card.jpg",
+		samplePageKey + "/detail.jpg",
+		samplePageKey + "/original.jpg",
+		samplePageKey + "/md.png",
+		sampleKey + "/md.jpg",
+		sampleKey + "/lg.jpg",
+		"pages/education/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/md.jpg",
+		"pages/about/0B8F2C1E-6D0A-4C3E-9A51-7F1D2E3C4B5A/md.jpg",
+		"pages/about/not-a-uuid/md.jpg",
+		"pages/about/../about/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/md.jpg",
+		"/" + samplePageKey + "/md.jpg",
+		samplePageKey + "/md.jpg\n",
+	} {
+		if IsPublicVariantKey(key) {
+			t.Errorf("%q: expected rejected", key)
+		}
+	}
+}
+
+func TestNewPagePhotoBaseKeyIsUniqueAndValid(t *testing.T) {
+	a, b := NewPagePhotoBaseKey(PageAbout), NewPagePhotoBaseKey(PageAbout)
+	if a == b {
+		t.Fatal("expected a fresh key per upload")
+	}
+	for _, v := range PagePhotoVariants {
+		key, err := VariantKey(a, v)
+		if err != nil {
+			t.Fatalf("%s: unexpected error %v", v, err)
+		}
+		if !IsPublicVariantKey(key) {
+			t.Errorf("%q: generated key must be served", key)
+		}
+	}
+}
