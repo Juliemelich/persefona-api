@@ -8,7 +8,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
-	_ "image/png" // registers the PNG decoder
+	"image/png"
 
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp" // registers the WebP decoder
@@ -22,6 +22,14 @@ const (
 
 	// JPEGQuality is the quality of every generated variant.
 	JPEGQuality = 82
+
+	// MaxLogoUploadBytes is the largest accepted logo source file (5 MiB).
+	MaxLogoUploadBytes = 5 << 20
+
+	// LogoMaxWidth and LogoMaxHeight bound the logo variant: four times the
+	// 190×96 px logo box of the website.
+	LogoMaxWidth  = 760
+	LogoMaxHeight = 384
 
 	// Variants are cropped to this aspect ratio (16:10).
 	aspectWidth  = 16
@@ -139,6 +147,62 @@ func processPagePhoto(src []byte) (map[Variant][]byte, error) {
 	lg := scaleToWidth(img, pagePhotoWidths[VariantLg])
 	md := scaleToWidth(lg, pagePhotoWidths[VariantMd])
 	return encodeVariants(map[Variant]image.Image{VariantLg: lg, VariantMd: md})
+}
+
+// ProcessLogoContext is the logo profile (logos of funders): the same
+// validation and orientation as photos, but at most MaxLogoUploadBytes, no
+// crop and transparency kept. The single variant fits within
+// LogoMaxWidth×LogoMaxHeight with the source aspect ratio, a smaller source
+// keeps its size, and it is a freshly encoded PNG with an alpha channel, so no
+// source metadata is carried over. It waits for the shared processing slot.
+func ProcessLogoContext(ctx context.Context, src []byte) ([]byte, error) {
+	if len(src) > MaxLogoUploadBytes {
+		return nil, ErrImageTooLarge
+	}
+	var out []byte
+	var err error
+	err = sharedProcessingGate.run(ctx, func() error {
+		out, err = processLogo(src)
+		return err
+	})
+	return out, err
+}
+
+func processLogo(src []byte) ([]byte, error) {
+	img, err := decodeSource(src)
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	enc := png.Encoder{CompressionLevel: png.BestCompression}
+	if err := enc.Encode(&buf, fitWithAlpha(img, LogoMaxWidth, LogoMaxHeight)); err != nil {
+		return nil, fmt.Errorf("encode logo variant: %w", err)
+	}
+	return buf.Bytes(), nil
+}
+
+// fitWithAlpha resamples src to fit within maxWidth×maxHeight, keeping its
+// aspect ratio and transparency and never enlarging it. Both source
+// dimensions are at most MaxDimension, so the products cannot overflow.
+func fitWithAlpha(src image.Image, maxWidth, maxHeight int) *image.NRGBA {
+	b := src.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w > maxWidth || h > maxHeight {
+		if w*maxHeight > h*maxWidth {
+			h = max((h*maxWidth+w/2)/w, 1)
+			w = maxWidth
+		} else {
+			w = max((w*maxHeight+h/2)/h, 1)
+			h = maxHeight
+		}
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
+	if w == b.Dx() && h == b.Dy() {
+		draw.Draw(dst, dst.Bounds(), src, b.Min, draw.Src)
+		return dst
+	}
+	draw.CatmullRom.Scale(dst, dst.Bounds(), src, b, draw.Src, nil)
+	return dst
 }
 
 // decodeSource validates src by decoding its actual bytes (never the file

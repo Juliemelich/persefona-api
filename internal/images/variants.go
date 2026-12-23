@@ -12,8 +12,9 @@
 // are PUBLIC_IMAGES_BASE_URL + "/" + variant key.
 //
 // Profiles: cover (article covers, card and detail cropped to 16:10) under
-// articles/<id>/<uuid>, and page_photo (photos of website pages, md and lg
-// with the source aspect ratio) under pages/<page>/<uuid>.
+// articles/<id>/<uuid>, page_photo (photos of website pages, md and lg with
+// the source aspect ratio) under pages/<page>/<uuid>, and logo (funder logos,
+// one PNG variant logo.png with transparency) under funders/<id>/<uuid>.
 package images
 
 import (
@@ -39,6 +40,8 @@ const (
 	VariantMd Variant = "md"
 	// VariantLg is the page_photo rendition up to 1920 px wide.
 	VariantLg Variant = "lg"
+	// VariantLogo is the only rendition of a funder logo, a PNG.
+	VariantLogo Variant = "logo"
 )
 
 // PagePhotoVariants are the stored renditions of a page photo.
@@ -47,7 +50,10 @@ var PagePhotoVariants = []Variant{VariantMd, VariantLg}
 // PageAbout is the page segment of the "Kdo jsme" photo keys.
 const PageAbout = "about"
 
-const variantExtension = ".jpg"
+const (
+	variantExtension     = ".jpg"
+	logoVariantExtension = ".png"
+)
 
 var (
 	ErrBaseURLNotConfigured = errors.New("public images base URL is not configured")
@@ -63,11 +69,13 @@ const uuidPattern = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 // publicVariantKeys is the allowlist of the public image route, one pattern
 // per profile prefix, so no other bucket object is ever served: article
-// covers (articles/<id>/<uuid>/card|detail.jpg) and the "Kdo jsme" photo
-// (pages/about/<uuid>/md|lg.jpg).
+// covers (articles/<id>/<uuid>/card|detail.jpg), the "Kdo jsme" photo
+// (pages/about/<uuid>/md|lg.jpg) and funder logos
+// (funders/<id>/<uuid>/logo.png).
 var publicVariantKeys = []*regexp.Regexp{
 	regexp.MustCompile(`\Aarticles/[1-9][0-9]{0,9}/` + uuidPattern + `/(card|detail)\.jpg\z`),
 	regexp.MustCompile(`\Apages/about/` + uuidPattern + `/(md|lg)\.jpg\z`),
+	regexp.MustCompile(`\Afunders/[1-9][0-9]{0,9}/` + uuidPattern + `/logo\.png\z`),
 }
 
 // NewCoverBaseKey returns a fresh base key for a cover upload of an article.
@@ -81,6 +89,21 @@ func NewCoverBaseKey(articleID int) string {
 // for example pages/about/<uuid> for PageAbout.
 func NewPagePhotoBaseKey(page string) string {
 	return "pages/" + page + "/" + uuid.NewString()
+}
+
+// NewFunderLogoBaseKey returns a fresh base key for a logo upload of a
+// funder; every upload gets a new random UUID, as for covers.
+func NewFunderLogoBaseKey(funderID int) string {
+	return fmt.Sprintf("funders/%d/%s", funderID, uuid.NewString())
+}
+
+// ContentTypeOf returns the content type of a public variant key: image/png
+// for logos, image/jpeg for every other generated variant.
+func ContentTypeOf(key string) string {
+	if strings.HasSuffix(key, logoVariantExtension) {
+		return "image/png"
+	}
+	return "image/jpeg"
 }
 
 // IsPublicVariantKey reports whether key is a generated variant key that the
@@ -97,15 +120,18 @@ func IsPublicVariantKey(key string) bool {
 // VariantKey returns the object key of variant v of the image stored under
 // baseKey.
 func VariantKey(baseKey string, v Variant) (string, error) {
+	ext := variantExtension
 	switch v {
 	case VariantCard, VariantDetail, VariantMd, VariantLg:
+	case VariantLogo:
+		ext = logoVariantExtension
 	default:
 		return "", fmt.Errorf("%w: %q", ErrUnknownVariant, v)
 	}
 	if err := validateKey(baseKey); err != nil {
 		return "", err
 	}
-	return baseKey + "/" + string(v) + variantExtension, nil
+	return baseKey + "/" + string(v) + ext, nil
 }
 
 // validateKey accepts relative keys of non-empty segments of URL-safe
