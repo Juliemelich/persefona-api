@@ -6,6 +6,7 @@
 2. Jakou retenci budou mít zálohy PostgreSQL a objektů a jak ověříme obnovu obou úložišť před spuštěním?
 3. Podmínka spuštění webu: každá sekce s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách, jak vyžaduje `persefona-webapp/docs/02-obsah-a-jazyk.md`; řeší ji úkol „Linka pomoci na mobilu“ (viz [04-stav-projektu.md](04-stav-projektu.md)).
 4. Produkční adresa veřejného webu pro admin (`PUBLIC_WEB_BASE_URL`, odkaz „Zobrazit na webu“ u Kdo jsme): kterou doménu web použije? Bez proměnné se odkaz v adminu nezobrazí.
+5. **Logy API u veřejných souborů a ochrana návštěvníků** (souvisí s lidmi pod dohledem). Ověřeno v kódu (prosinec 2026): router používá `chi` `middleware.Logger` (chi v5.5.0) pro každý požadavek včetně veřejných `GET /images/*` a `GET /files/*`. Řádek logu obsahuje ID požadavku (název hostitele + pořadové číslo), metodu, celou URL (`schéma://Host` + cesta s query, tedy i klíč souboru nebo obrázku), protokol, „from“ adresu přímého protějšku spojení (`r.RemoteAddr`, IP a port), stavový kód, počet bajtů a dobu zpracování; User-Agent, Referer ani cookies nezapisuje. API nepoužívá `RealIP` ani jiný middleware klientské IP, takže za proxy Railway je v tomto logu pravděpodobně adresa proxy, ne návštěvníka. IP návštěvníka ale nejspíš zaznamenávají HTTP logy edge proxy Railway (ověřit v nastavení projektu). Odděleně: login a refresh ukládají IP přímého protějšku do throttlu a k refresh tokenu (`created_by_ip`). Rozhodnout před spuštěním: (a) minimalizace u veřejných souborů a obrázků (nelogovat je, logovat bez IP, nebo se zkrácenou IP), (b) retence logů aplikace i HTTP logů na Railway a kdo k nim má přístup, (c) soulad s GDPR (právní základ, informace v zásadách ochrany osobních údajů). Podle toho případně upravit logování v API a zmínit to na stránce `/jak-skryt-navstevu`.
 
 ## Poznámka pro příští audit adminu (uzavřeno)
 
@@ -42,6 +43,7 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) a z návrhu f�
 ## Požadavky na budoucí obsah webu
 
 1. Stránka `/jak-skryt-navstevu` (dnes „Obsah teprve vznikne“) musí kromě historie prohlížeče zmínit i **mazání stažených souborů**. Chrome na Androidu PDF výročních zpráv vždy stáhne do složky Stažené, i když je API posílá k zobrazení v prohlížeči ([05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 4.6). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`, nejspíš s ověřením u klientky.
+2. Stránka `/jak-skryt-navstevu` musí upozornit i na **otevřené PDF výroční zprávy**. Karta na „Kdo jsme“ otevírá PDF ve stejném panelu (bez `target="_blank"`) a prohlížeč ho zobrazí vlastním prohlížečem PDF, mimo stránku webu. Tam nefunguje tlačítko Rychlý odchod ani trojí Escape. PDF navíc zůstává v historii prohlížeče jako samostatná položka (adresa `/files/annual-reports/…`). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`.
 
 ## Budoucí správa redaktorských účtů
 

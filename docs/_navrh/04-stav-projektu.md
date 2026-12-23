@@ -6,12 +6,12 @@ Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](
 
 ## Repozitáře
 
-Stav k 2026-12-23 (začátek úkolu 6): ve všech třech repech je lokální `main` na sloučeném úkolu 5 (`feat/courses-admin`) a pracovní strom byl čistý.
+Stav k 2026-12-23 (začátek úkolu 7): ve všech třech repech je lokální `main` na sloučeném úkolu 6 (`feat/about-page`) a pracovní strom byl čistý.
 
-- `persefona-api`: `main` na `fa5018d` (sloučený `feat/courses-admin`, úkol 5).
-- `persefona-webapp`: `main` na `0b1d4b0` (sloučený úkol 5).
-- `persefona-admin`: `main` na `df66afb` (sloučený úkol 5).
-- Větev `feat/about-page` (úkol 6) ve všech třech repech, jen lokálně, čeká na push a sloučení uživatelky v pořadí API → web → admin; viz níže.
+- `persefona-api`: `main` na `36fac6b` (sloučený `feat/about-page`, úkol 6).
+- `persefona-webapp`: `main` na `249bd79` (sloučený úkol 6).
+- `persefona-admin`: `main` na `38f271e` (sloučený úkol 6).
+- Větev `feat/annual-reports` (úkol 7) ve všech třech repech, jen lokálně, čeká na push a sloučení uživatelky v pořadí API → web → admin; viz níže.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
@@ -42,9 +42,18 @@ Varianty k posouzení (rozhodnutí před implementací):
 
 Do úkolu patří i detail článku: název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit názvu zkrátil na 120 znaků (úkol 5), na 320 × 568 px to samo nestačí. Ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a vyřešit ji stejnou variantou jako ostatní stránky (případně zkrátit limit názvu článku v API).
 
-## Úkol 6: Kdo jsme (`feat/about-page`)
+## Úkol 7: výroční zprávy (`feat/annual-reports`)
 
-Hotovo ve všech třech repech podle [05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 3; čeká na push a sloučení (API → web → admin).
+Hotovo ve všech třech repech podle [05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 1 a 4, s úpravami schválenými po částech A a B; čeká na push a sloučení (API → web → admin).
+
+- **API:** migrace `000008` (`annual_reports`). Balíček `internal/files`: streamovaná kontrola PDF (limit 30 MiB, dočasný soubor `0600`, sha256 cestou, signatura před zápisem zbytku, `%%EOF`, `startxref`, `/Encrypt` v traileru i ve slovníku xref proudu), brána se 2 sloty, klíče `annual-reports/<id>/<uuid>.pdf`. `GET /files/*` vydá jen soubor **publikované, nesmazané** zprávy (jinak 404) s hlavičkami podle kap. 4.6 (`inline`, neutrální název, `nosniff`, CSP, CORP, `ETag`, `304`). Pro koncepty je `GET /v1/admin/annual-reports/{id}/file` se session cookie a `Cache-Control: no-store`. Rok zprávy 1990 až aktuální rok. Endpointy a audit podle kap. 4.3–4.5 (`annual_report_deleted` s `{was_published}`), objekt se maže až po commitu. `PutStream` v úložišti. Nové proměnné `PUBLIC_FILES_BASE_URL` a volitelná `UPLOAD_TEMP_DIR` (`.env.example`, README, runbook Railway). Lokální `make seed-annual-reports` (2022–2024 jako koncepty s testovacím PDF, odmítne nelokální úložiště). Timeout nahrání 300 s podle kap. 4.6 (kap. 4.4 uvádí 120 s).
+- **Web:** typ a endpoint bez PREDBEZNE, loader `SectionState`; `placeholder-annual-reports.ts` smazaný. Bez zveřejněné zprávy se sekce nevykreslí, při chybě API nadpis s neutrální větou. Karta „Starší“ skrytá, popisek karty „Otevřít“, PDF se otevírá ve stejném panelu. Věta pod textem Kdo jsme i odkaz v patičce vedou na `/kdo-jsme#vyrocni-zpravy` (typ `SectionRoutes`, `id` sekce typované); věta se nevykreslí bez zveřejněné zprávy nebo při chybě API. Na `/vyrocni-zpravy` nic neodkazuje (stránka zůstává, v sitemap není).
+- **Admin:** položka Výroční zprávy v menu. Seznam (rok, stav, soubor s velikostí a odkazem „Otevřít PDF“, akce Publikovat / Stáhnout z webu / Smazat s potvrzením; Publikovat bez souboru neaktivní). Nová zpráva jen s rokem (vznikne koncept). Úprava: karta Zpráva (rok, Uložit jen při změně), karta Soubor PDF (kontrolní seznam, `UploadArea` s průběhem, nahrání hned po výběru, „Nahradit“), karta Zveřejnění (Publikovat neaktivní bez souboru s vysvětlením). „Otevřít PDF“ vede na admin adresu souboru; před otevřením nového panelu ověří session (obnoví prošlý access token). Všechny hlášky API k roku a souboru převedené do češtiny. Nápověda na stránce Kdo jsme upravená (věta se na webu ukáže jen se zveřejněnou zprávou).
+- Ověřeno: API `make lint`, `make test`, `make test-integration`, `make generate-docs` bez rozdílu; web `format`, `lint`, `check`, `build`, Vitest; admin `lint`, `check`, `build`, 427 testů Vitest. PDF z `/files/*` s CSP se zobrazí v Chromiu, Firefoxu (pdf.js) a v systémovém WebKitu (WKWebView). Playwright na 320, 375, 768 a 1280 px včetně klávesnice. Napojení admin → API → web → audit ověřené na zprávě 2021 (vytvoření, nahrání, publikace, zobrazení na webu, smazání; audit `annual_report_created`, `annual_report_file_uploaded`, `annual_report_published`, `annual_report_deleted`). Lokálně zůstaly jen seedové koncepty 2022–2024.
+
+## Úkol 6: Kdo jsme (`feat/about-page`, sloučeno do `main`)
+
+Hotovo ve všech třech repech podle [05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 3; sloučeno do `main` (API `36fac6b`, web `249bd79`, admin `38f271e`).
 
 - **API:** sanitizér přesunutý z `internal/articles` do `internal/richtext` (samostatný refactor commit) a druhý profil HTML pro Kdo jsme (`p`, `br`, `strong`, `em`, `a[href]`). Migrace `000007` s jediným řádkem `about_page` (text z webu, čísla 2020). Profil obrázku `page_photo` (md 960, lg 1920 px, poměr stran zachovaný, menší zdroj se nezvětšuje), klíče `pages/about/<uuid>/…` v allowlistu `/images/*`. Endpointy `GET /v1/about-page`, `GET` a `PATCH /v1/admin/about-page`, `PUT` a `DELETE /v1/admin/about-page/image`. V `PATCH` chybějící pole = beze změny, `null` maže jen `stats_year` (a jen bez čísel), `null` u ostatních polí je `400` „Must not be null.“; `PATCH` bez změny nic nezapíše ani neauditu. Audit `about_page_updated` (`changed_fields`), `about_page_photo_uploaded` (`{replaced, alt_changed}`), `about_page_photo_removed`. OpenAPI přegenerované, README a CLAUDE.md doplněné.
 - **Web:** `/kdo-jsme` čte text, čísla a fotku z API (`SectionState`); při chybě API se text, čísla i fotka nevykreslí, hero s linkou pomoci a CTA zůstanou. Fotka se `srcset` (md, lg), pevná věta o výročních zprávách v kódu. `STATISTICS` a TODO u fotky odstraněné. Test, že nový loader neimportuje ukázková data (allowlist v `placeholder-imports.test.ts`). CLAUDE.md webu, sekce „Data“: žádný fallback na ukázková data, dočasné výjimky jen podle allowlistu.
@@ -106,7 +115,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 ## Lokální spuštění a přihlášení
 
 - API `localhost:3001`, admin `localhost:5174`, web `localhost:5175` (pevný port, `--strictPort`), PostgreSQL `localhost:5434`, Valkey `localhost:6380`, Garage `localhost:9001`. Admin a web lokálně používají `PUBLIC_API_BASE_URL=http://localhost:3001`; lokální CORS pro admin je `http://localhost:5174`.
-- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin`, `make seed-articles` a `make seed-courses`, potom `make dev`. Migrace `000001`–`000007` zahrnují staff, audit, články/překlady, interní klíč obrázku, verzi relace účtu, kurzy a stránku Kdo jsme (`000007` je na větvi `feat/about-page`). Go příkazy běží přes `make` na toolchainu z `go.mod`. Port 9001 nesmí držet jiný kontejner (Devcare MinIO dnes běží na 9000 a 9101 a nekoliduje). Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
+- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin`, `make seed-articles`, `make seed-courses` a `make seed-annual-reports`, potom `make dev`. Migrace `000001`–`000008` zahrnují staff, audit, články/překlady, interní klíč obrázku, verzi relace účtu, kurzy, stránku Kdo jsme a výroční zprávy (`000008` je na větvi `feat/annual-reports`). Go příkazy běží přes `make` na toolchainu z `go.mod`. Port 9001 nesmí držet jiný kontejner (Devcare MinIO dnes běží na 9000 a 9101 a nekoliduje). Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
 - Access (`__Host-persefona_access`, `Path=/`) i refresh cookie (`__Secure-persefona_refresh`, `Path=/v1/auth`) jsou vydané API bez `Domain`, s `Secure`, `HttpOnly`, `SameSite=Lax`. Admin volá API s `credentials: 'include'`, mutace přidávají `X-Requested-With`. Špatné heslo a neexistující účet vracejí stejné `401`; Valkey blokuje dvojici normalizovaný e-mail + IP po pěti chybách v 15 minutách na 15 minut.
 - Při `401` klient sdílí jeden probíhající refresh, zopakuje původní požadavek nejvýš jednou a při neúspěchu přesměruje na `/login`. Testy pokrývají i opakovaný multipart upload. Bez ukládání tokenů nebo rozepsaného článku do webového úložiště.
 
@@ -120,10 +129,12 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 
 ## Odložené
 
+- Výroční zprávy: archivní stránka `/vyrocni-zpravy` (dnes „Obsah teprve vznikne“, nic na ni neodkazuje); hlubší kontrola PDF na škodlivý obsah (rozhodnutí v [03](03-otevrene-otazky.md)); odstranění metadat PDF (autor, název) API nedělá, admin na ně jen upozorňuje.
+- Logy API u veřejných `/images/*` a `/files/*` a GDPR: otázka před spuštěním v [03](03-otevrene-otazky.md).
 - Angličtina a automatický překlad jsou samostatná etapa; publikování je zatím na úrovni článku, ne jazyka.
 - Admin seznam nemá celkový počet z API; čte po 100 položkách pro každý stav. Při růstu zvážit běžné stránkování.
 - Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
-- Admin: varování před opuštěním stránky s neuloženými změnami (`beforeNavigate`) chybí u článků, kurzů i Kdo jsme (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
+- Admin: varování před opuštěním stránky s neuloženými změnami (`beforeNavigate`) chybí u článků, kurzů, Kdo jsme i výročních zpráv (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
 - Admin: úvodní stránka `/` má jen nadpis; přesměrování na články, nebo jednoduchý přehled (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
 - Admin: toasty nejsou vyzkoušené se skutečnou čtečkou obrazovky (VoiceOver, NVDA); ověřeno jen ARIA strukturou a klávesnicí v Playwright.
 - [Otevřené otázky](03-otevrene-otazky.md) evidují zbývající produkční otázky a možná rozšíření Aktualit. Kroky nasazení jsou v [postupu pro Railway](../../deploy/railway/README.md).

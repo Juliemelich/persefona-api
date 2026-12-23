@@ -430,3 +430,21 @@ func TestS3StoreCheckBucketHonorsContext(t *testing.T) {
 		t.Fatalf("CheckBucket ignored the deadline: %v", elapsed)
 	}
 }
+
+func TestS3StorePutStreamUploadsExactlySizeBytes(t *testing.T) {
+	store, fake := newTestStore(t)
+	ctx := context.Background()
+	key := "annual-reports/7/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a.pdf"
+	data := []byte("%PDF-1.7\nsynthetic\n%%EOF\n")
+
+	if err := store.PutStream(ctx, key, io.NewSectionReader(strings.NewReader(string(data)), 0, int64(len(data))), int64(len(data)), "application/pdf"); err != nil {
+		t.Fatalf("put stream: %v", err)
+	}
+	if string(fake.objects[key]) != string(data) || fake.types[key] != "application/pdf" {
+		t.Fatalf("unexpected stored object %q (%q)", fake.objects[key], fake.types[key])
+	}
+
+	if err := store.PutStream(ctx, key, strings.NewReader(""), 0, "application/pdf"); err == nil {
+		t.Fatal("expected an error for a non-positive size")
+	}
+}

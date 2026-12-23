@@ -90,6 +90,42 @@ components:
           example: "2026-01-02T03:04:05Z"
           type: string
       type: object
+    AdminAnnualReport:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        file_size_bytes:
+          example: 2457600
+          type: integer
+          x-nullable: true
+        file_url:
+          example: https://api.persefona.cz/files/annual-reports/7/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a.pdf
+          type: string
+          x-nullable: true
+        id:
+          example: "7"
+          type: string
+        published_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        status:
+          enum:
+          - draft
+          - published
+          example: draft
+          type: string
+        title:
+          example: Výroční zpráva 2024
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        year:
+          example: 2024
+          type: integer
+      type: object
     AdminArticle:
       properties:
         author_id:
@@ -221,6 +257,34 @@ components:
         updated_at:
           example: "2026-01-02T03:04:05Z"
           type: string
+      type: object
+    AnnualReport:
+      properties:
+        file_size_bytes:
+          example: 2457600
+          type: integer
+        file_url:
+          example: https://api.persefona.cz/files/annual-reports/7/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a.pdf
+          type: string
+        id:
+          example: "7"
+          type: string
+        published_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        title:
+          example: Výroční zpráva 2024
+          type: string
+        year:
+          example: 2024
+          type: integer
+      type: object
+    AnnualReportRequest:
+      properties:
+        year:
+          example: 2024
+          minimum: 1990
+          type: integer
       type: object
     Article:
       properties:
@@ -474,6 +538,11 @@ components:
         data:
           $ref: '#/components/schemas/AdminAboutPage'
       type: object
+    Response-AdminAnnualReport:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminAnnualReport'
+      type: object
     Response-AdminArticle:
       properties:
         data:
@@ -494,6 +563,14 @@ components:
         data:
           $ref: '#/components/schemas/Course'
       type: object
+    Response-array_AdminAnnualReport:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AdminAnnualReport'
+          type: array
+          uniqueItems: false
+      type: object
     Response-array_AdminArticle:
       properties:
         data:
@@ -507,6 +584,14 @@ components:
         data:
           items:
             $ref: '#/components/schemas/AdminCourse'
+          type: array
+          uniqueItems: false
+      type: object
+    Response-array_AnnualReport:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AnnualReport'
           type: array
           uniqueItems: false
       type: object
@@ -587,6 +672,73 @@ info:
   version: "1.0"
 openapi: 3.1.0
 paths:
+  /files/{key}:
+    get:
+      description: Streams a stored PDF inline (opened in the browser, not saved as
+        a download). The path is the key that file_url points to (PUBLIC_FILES_BASE_URL
+        is this route's base, e.g. https://api.persefona.cz/files). Only current files
+        of published, non-deleted annual reports (annual-reports/<id>/<uuid>.pdf)
+        are served; any other key, a replaced file and a draft or deleted report are
+        not found (staff open drafts through GET /v1/admin/annual-reports/{id}/file).
+        Responses carry Content-Disposition inline with a neutral file name (vyrocni-zprava-<year>.pdf),
+        X-Content-Type-Options nosniff, Content-Security-Policy default-src 'none';
+        frame-ancestors 'none', Cross-Origin-Resource-Policy same-site and are immutable
+        and cacheable for a year; the ETag is the SHA-256 of the file and a matching
+        If-None-Match returns 304.
+      parameters:
+      - description: File key, e.g. annual-reports/7/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a.pdf
+        in: path
+        name: key
+        required: true
+        schema:
+          type: string
+      - description: ETag of a cached copy
+        in: header
+        name: If-None-Match
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+          description: PDF bytes
+        "304":
+          description: Not modified
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: File not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: File storage unavailable
+      summary: Get file
+      tags:
+      - files
   /images/{key}:
     get:
       description: Streams a generated JPEG image variant. The path is the variant
@@ -892,6 +1044,548 @@ paths:
       summary: Upload about page photo (admin)
       tags:
       - admin-about-page
+  /v1/admin/annual-reports:
+    get:
+      description: Returns non-deleted drafts and published reports, newest year first,
+        without paging.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_AdminAnnualReport'
+          description: Annual reports retrieved
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: List annual reports (admin)
+      tags:
+      - admin-annual-reports
+    post:
+      description: Creates a draft for a year from 1990 to the current year that no
+        other non-deleted report has. The PDF is uploaded separately with PUT /v1/admin/annual-reports/{id}/file.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnualReportRequest'
+              description: Year of the report
+              summary: request
+        description: Year of the report
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAnnualReport'
+          description: Draft created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid request body, invalid year or year already taken
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Create annual report draft (admin)
+      tags:
+      - admin-annual-reports
+  /v1/admin/annual-reports/{id}:
+    delete:
+      description: Soft-deletes a draft or published report; its year becomes free.
+        The stored PDF is deleted after the change is committed and its URL stops
+        working.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Annual report ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "204":
+          description: Annual report deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid annual report ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Annual report not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Delete annual report (admin)
+      tags:
+      - admin-annual-reports
+    get:
+      description: Returns a non-deleted draft or published report. Missing and deleted
+        reports are not found.
+      parameters:
+      - description: Annual report ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAnnualReport'
+          description: Annual report retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid annual report ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Annual report not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Get annual report (admin)
+      tags:
+      - admin-annual-reports
+    patch:
+      description: Changes the year (1990 to the current year, unique among non-deleted
+        reports) of a draft or published report. Sending the current year changes
+        nothing.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Annual report ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnualReportRequest'
+              description: New year
+              summary: request
+        description: New year
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAnnualReport'
+          description: Annual report updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, request body or year, or year already taken
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Annual report not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Update annual report (admin)
+      tags:
+      - admin-annual-reports
+  /v1/admin/annual-reports/{id}/file:
+    get:
+      description: 'Streams the current PDF of a non-deleted draft or published report
+        with the session cookie, so staff can open a draft that GET /files/{key} does
+        not serve. Same headers as GET /files/{key} (inline with vyrocni-zprava-<year>.pdf,
+        nosniff, Content-Security-Policy, Cross-Origin-Resource-Policy), but Cache-Control:
+        no-store. A report without a file is not found.'
+      parameters:
+      - description: Annual report ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+          description: PDF bytes
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid annual report ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Annual report or file not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: File storage unavailable
+      security:
+      - CookieAuth: []
+      summary: Open annual report PDF (admin)
+      tags:
+      - admin-annual-reports
+    put:
+      description: 'Accepts one PDF of at most 30 MiB in the multipart field "file".
+        The file is streamed to a temporary file, never held in memory as a whole:
+        it must start with %PDF-1.x or %PDF-2.x (checked from the bytes, not the name
+        or declared type), have %%EOF and a valid startxref at its end and must not
+        be encrypted. A valid file is stored under a new URL and replaces any previous
+        file, also of a published report (the change is public at once). File errors
+        are 400 on file. At most two uploads are processed at a time; further uploads
+        wait.'
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Annual report ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              properties:
+                file:
+                  description: PDF, max 30 MiB, not encrypted
+                  format: binary
+                  type: string
+              required:
+              - file
+              type: object
+        description: PDF, max 30 MiB, not encrypted
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAnnualReport'
+          description: File uploaded
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, missing, invalid, encrypted or too large PDF, or
+            interrupted upload
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Annual report not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: File storage unavailable
+      security:
+      - CookieAuth: []
+      summary: Upload annual report PDF (admin)
+      tags:
+      - admin-annual-reports
+  /v1/admin/annual-reports/{id}/publish:
+    post:
+      description: Publishes a draft now. The report must have a PDF; otherwise 400
+        on file. The report then appears in the public list.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Annual report ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAnnualReport'
+          description: Annual report published
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID or no PDF uploaded
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Annual report not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Annual report is already published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Publish annual report (admin)
+      tags:
+      - admin-annual-reports
+  /v1/admin/annual-reports/{id}/unpublish:
+    post:
+      description: Sets published_at to null; the report disappears from the public
+        list. Its file stays stored and is still served at file_url.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Annual report ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAnnualReport'
+          description: Annual report unpublished
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid annual report ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Annual report not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Annual report is not published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Unpublish annual report (admin)
+      tags:
+      - admin-annual-reports
   /v1/admin/articles:
     get:
       description: 'Returns non-deleted drafts and published articles with their Czech
@@ -1964,6 +2658,27 @@ paths:
       summary: Reorder courses (admin)
       tags:
       - admin-courses
+  /v1/annual-reports:
+    get:
+      description: Returns published, non-deleted annual reports, newest year first,
+        without paging. An empty result is an empty array. title is "Výroční zpráva
+        {year}"; file_url opens the PDF inline (GET /files/{key}).
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_AnnualReport'
+          description: Annual reports retrieved
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: List published annual reports
+      tags:
+      - annual-reports
   /v1/articles:
     get:
       description: Returns published, non-deleted articles with their Czech translation,

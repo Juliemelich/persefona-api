@@ -72,6 +72,16 @@ var (
 	AboutPageUpdated       = Action{"about_page_updated"}
 	AboutPagePhotoUploaded = Action{"about_page_photo_uploaded"}
 	AboutPagePhotoRemoved  = Action{"about_page_photo_removed"}
+	// Annual report events record staff changes to an annual report
+	// (subject and entity annual_report). Metadata carries only the year,
+	// names of changed fields, flags and the file size, never file names or
+	// storage keys.
+	AnnualReportCreated      = Action{"annual_report_created"}
+	AnnualReportUpdated      = Action{"annual_report_updated"}
+	AnnualReportFileUploaded = Action{"annual_report_file_uploaded"}
+	AnnualReportPublished    = Action{"annual_report_published"}
+	AnnualReportUnpublished  = Action{"annual_report_unpublished"}
+	AnnualReportDeleted      = Action{"annual_report_deleted"}
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}
@@ -99,7 +109,8 @@ var (
 	AboutPage = Entity{"about_page"}
 	// Image is a stored image of a page. Images have no table of their own,
 	// so events on them carry no entity ID.
-	Image = Entity{"image"}
+	Image        = Entity{"image"}
+	AnnualReport = Entity{"annual_report"}
 )
 
 type SubjectType struct{ name string }
@@ -113,10 +124,11 @@ func (s SubjectType) Value() (driver.Value, error) { return s.name, nil }
 func (s *SubjectType) Scan(value any) error { return scanEnum(&s.name, value) }
 
 var (
-	SubjectStaff     = SubjectType{"staff"}
-	SubjectArticle   = SubjectType{"article"}
-	SubjectCourse    = SubjectType{"course"}
-	SubjectAboutPage = SubjectType{"about_page"}
+	SubjectStaff        = SubjectType{"staff"}
+	SubjectArticle      = SubjectType{"article"}
+	SubjectCourse       = SubjectType{"course"}
+	SubjectAboutPage    = SubjectType{"about_page"}
+	SubjectAnnualReport = SubjectType{"annual_report"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never

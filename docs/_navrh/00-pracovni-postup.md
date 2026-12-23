@@ -132,6 +132,7 @@ Ponechává se, jak je: `app.css` v adminu místo `routes/layout.css`, chi v5, c
 - Nové závislosti (npm, Go) jen se schválením v rámci úkolu.
 - Písma, ikony a další grafické zdroje jen s bezplatnou licencí, která umožňuje komerční použití a vlastní hostování (např. SIL OFL, MIT, Apache 2.0). Licenci ověř při přidání (`package.json` a `LICENSE` balíčku) a uveď ji v reportu.
 - Chybějící obsah (texty, kontakty, čísla) nevymýšlej. Použij existující placeholder nebo `TODO` podle `CLAUDE.md` repa.
+- Testovací data zakládej, měň a maž přes API nebo seed příkazy. Přímé zápisy do databáze (INSERT/UPDATE/DELETE přes SQL, i lokálně) jen po schválení: nejdřív navrhni přesné SQL a důvod. Audit se nikdy nemaže. Hromadná testovací data (např. 20 výročních zpráv) se zakládají skriptem nad API nebo rozšířeným seedem.
 
 ## Úkoly s nejasnostmi
 
