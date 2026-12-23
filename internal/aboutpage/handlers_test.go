@@ -234,6 +234,19 @@ func TestPatchPassesOnlySentFields(t *testing.T) {
 				t.Fatalf("unexpected %+v", p)
 			}
 		}},
+		"missing fields are not changed": {`{}`, func(t *testing.T, p *Patch) {
+			if p.TextHTML != nil || p.StatsYearSet || p.Stats != nil || p.PhotoAlt != nil || len(p.Nulls) != 0 {
+				t.Fatalf("unexpected %+v", p)
+			}
+		}},
+		"null is recorded for non-nullable fields": {`{"text_html":null,"stats": null ,"photo_alt":null,"stats_year":null}`, func(t *testing.T, p *Patch) {
+			if p.TextHTML != nil || p.Stats != nil || p.PhotoAlt != nil || !p.StatsYearSet || p.StatsYear != nil {
+				t.Fatalf("unexpected %+v", p)
+			}
+			if strings.Join(p.Nulls, ",") != "text_html,stats,photo_alt" {
+				t.Fatalf("unexpected nulls %v", p.Nulls)
+			}
+		}},
 		"unknown fields ignored": {`{"photo_alt":"a","photo_key":"x","id":2}`, func(t *testing.T, p *Patch) {
 			if p.PhotoAlt == nil || *p.PhotoAlt != "a" || p.TextHTML != nil || p.StatsYearSet {
 				t.Fatalf("unexpected %+v", p)

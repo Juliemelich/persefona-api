@@ -88,7 +88,7 @@ func (h *Handlers) GetAdmin(w http.ResponseWriter, r *http.Request) {
 // Update changes the sent fields of the page.
 //
 //	@Summary		Update about page (admin)
-//	@Description	Changes only the fields present in the body: text_html (sanitized with the "Kdo jsme" profile p, br, strong, em, a[href] with http, https or mailto; required, at most 20 000 characters of HTML and 6 000 of text), stats_year (1990 to next year, null clears it; required when there are figures), stats (sent whole, at most 8 items; value at most 12 characters of digits, spaces and , . % + – with at least one digit, a space between digits is stored as U+00A0; label at most 120 characters and unique) and photo_alt (at most 300 characters, required while there is a photo). All errors are reported at once. A body that changes nothing returns the page unchanged.
+//	@Description	Changes only the fields present in the body; a missing field is not changed. null clears only stats_year (allowed when the stored or sent stats are empty, otherwise 400); null in text_html, stats or photo_alt is a 400 error on that field ("Must not be null."). Fields: text_html (sanitized with the "Kdo jsme" profile p, br, strong, em, a[href] with http, https or mailto; required, at most 20 000 characters of HTML and 6 000 of text), stats_year (1990 to next year; required when there are figures), stats (sent whole, at most 8 items; value at most 12 characters of digits, spaces and , . % + – with at least one digit, a space between digits is stored as U+00A0; label at most 120 characters and unique) and photo_alt (at most 300 characters, required while there is a photo). All errors are reported at once. A body that changes nothing returns the page unchanged.
 //	@Tags			admin-about-page
 //	@Produce		json
 //	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"
@@ -119,8 +119,9 @@ func (h *Handlers) Update(w http.ResponseWriter, r *http.Request) {
 }
 
 // decodePatch reads exactly one JSON object of at most maxRequestBodyBytes.
-// Unknown fields are ignored, as for articles; a present stats_year, even
-// null, is a change.
+// Unknown fields are ignored, as for articles. A missing field is not
+// changed; a present stats_year, even null, is a change; a null text_html,
+// stats or photo_alt is recorded in Nulls and rejected by the validation.
 func decodePatch(w http.ResponseWriter, r *http.Request) (Patch, bool) {
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBodyBytes))
 	if err != nil {
@@ -138,6 +139,11 @@ func decodePatch(w http.ResponseWriter, r *http.Request) (Patch, bool) {
 
 	p := Patch{TextHTML: body.TextHTML, PhotoAlt: body.PhotoAlt, StatsYear: body.StatsYear}
 	_, p.StatsYearSet = fields["stats_year"]
+	for _, field := range []string{"text_html", "stats", "photo_alt"} {
+		if raw, ok := fields[field]; ok && bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+			p.Nulls = append(p.Nulls, field)
+		}
+	}
 	if body.Stats != nil {
 		stats := make([]Stat, 0, len(*body.Stats))
 		for _, s := range *body.Stats {

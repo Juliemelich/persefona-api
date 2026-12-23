@@ -36,15 +36,17 @@ type AboutPage struct {
 	UpdatedAt time.Time
 }
 
-// Patch holds the fields sent in one PATCH. A nil pointer means "not sent";
-// StatsYearSet distinguishes a sent null (clear the year) from an omitted
-// stats_year.
+// Patch holds the fields sent in one PATCH. A field missing from the body
+// stays unchanged (nil pointer). null clears a value only where the model
+// allows it: StatsYearSet with a nil StatsYear clears the year. A null
+// text_html, stats or photo_alt is listed in Nulls and is a field error.
 type Patch struct {
 	TextHTML     *string
 	StatsYearSet bool
 	StatsYear    *int
 	Stats        *[]Stat
 	PhotoAlt     *string
+	Nulls        []string
 }
 
 // ValidationError carries field errors rendered as a 400 validation response.

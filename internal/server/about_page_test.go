@@ -75,3 +75,21 @@ func TestPublicAboutPageNeedsNoSession(t *testing.T) {
 		t.Fatalf("got %d %s", res.StatusCode, res.Body)
 	}
 }
+
+func TestAdminAboutPagePatchRejectsNullFields(t *testing.T) {
+	h := newHarness(t)
+	session := adminSession(t, h)
+	ts := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	h.db.ExpectBegin()
+	h.db.ExpectQuery(regexp.QuoteMeta(`SELECT text_html, stats_year, stats, photo_key, photo_alt, created_at, updated_at FROM about_page WHERE id = $1 FOR UPDATE`)).
+		WithArgs(1).
+		WillReturnRows(sqlmock.NewRows([]string{"text_html", "stats_year", "stats", "photo_key", "photo_alt", "created_at", "updated_at"}).
+			AddRow("<p>Text</p>", 2020, []byte(`[{"value":"1","label":"a"}]`), nil, "", ts, ts))
+	h.db.ExpectRollback()
+
+	res := h.do(http.MethodPatch, "/v1/admin/about-page", `{"text_html":null,"stats":null,"photo_alt":null,"stats_year":null}`, withXRW, session)
+	want := `{"message":"Validation failed.","errors":[{"field":"text_html","message":"Must not be null."},{"field":"stats","message":"Must not be null."},{"field":"photo_alt","message":"Must not be null."},{"field":"stats_year","message":"Year is required when there are figures."}]}`
+	if res.StatusCode != http.StatusBadRequest || strings.TrimSpace(res.Body) != want {
+		t.Fatalf("got %d %s", res.StatusCode, res.Body)
+	}
+}

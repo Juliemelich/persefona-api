@@ -33,6 +33,7 @@ const (
 	statValueCharsMessage   = "Use only digits, spaces and the characters , . % + –."
 	statValueDigitMessage   = "Value must contain a digit."
 	statsYearNeededMessage  = "Year is required when there are figures."
+	nullMessage             = "Must not be null."
 )
 
 // apply validates p against the locked page, merges the sent fields into a
@@ -42,6 +43,10 @@ func apply(current *AboutPage, p Patch, maxYear int) (*AboutPage, error) {
 	errs := []domain.ValidationError{}
 	add := func(field, message string) {
 		errs = append(errs, domain.ValidationError{Field: field, Message: message})
+	}
+
+	for _, field := range p.Nulls {
+		add(field, nullMessage)
 	}
 
 	if p.TextHTML != nil {

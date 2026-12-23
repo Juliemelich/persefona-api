@@ -277,3 +277,46 @@ func TestValidatePhotoAlt(t *testing.T) {
 		})
 	}
 }
+
+func TestApplyRejectsNullForNonNullableFields(t *testing.T) {
+	_, err := apply(basePage(), Patch{
+		Nulls:    []string{"text_html", "stats", "photo_alt"},
+		Stats:    nil,
+		PhotoAlt: nil,
+	}, testMaxYear)
+	got := fieldErrors(t, err)
+	for _, field := range []string{"text_html", "stats", "photo_alt"} {
+		if got[field] != nullMessage {
+			t.Errorf("%s: got %q, want %q", field, got[field], nullMessage)
+		}
+	}
+	if len(got) != 3 {
+		t.Errorf("unexpected errors %v", got)
+	}
+
+	// A null is reported together with the other errors of the request.
+	_, err = apply(basePage(), Patch{Nulls: []string{"photo_alt"}, StatsYearSet: true, StatsYear: ptr(1800)}, testMaxYear)
+	got = fieldErrors(t, err)
+	if got["photo_alt"] != nullMessage || got["stats_year"] == "" {
+		t.Fatalf("expected both errors, got %v", got)
+	}
+}
+
+func TestApplyNullYearClearsOnlyWithoutFigures(t *testing.T) {
+	// Stored figures stay: clearing the year is rejected.
+	if _, err := apply(basePage(), Patch{StatsYearSet: true}, testMaxYear); fieldErrors(t, err)["stats_year"] != statsYearNeededMessage {
+		t.Fatalf("expected a stats_year error, got %v", err)
+	}
+	// Figures removed in the same request: the year is cleared.
+	next, err := apply(basePage(), Patch{StatsYearSet: true, Stats: &[]Stat{}}, testMaxYear)
+	if err != nil || next.StatsYear != nil || len(next.Stats) != 0 {
+		t.Fatalf("got %+v, %v", next, err)
+	}
+	// No stored figures: the year is cleared.
+	empty := basePage()
+	empty.Stats = []Stat{}
+	next, err = apply(empty, Patch{StatsYearSet: true}, testMaxYear)
+	if err != nil || next.StatsYear != nil {
+		t.Fatalf("got %+v, %v", next, err)
+	}
+}

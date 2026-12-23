@@ -38,9 +38,11 @@ type AdminAboutPage struct {
 } // @name AdminAboutPage
 
 // AboutPageRequest changes the "Kdo jsme" page. Only fields present in the
-// body change; an omitted (or null) text_html, stats or photo_alt is kept.
-// stats_year: null clears the year. stats is always sent whole and replaces
-// the stored list. text_html is sanitized with the "Kdo jsme" profile.
+// body change; a missing field is kept. null is allowed only for stats_year
+// and clears the year (only while there are no figures); null in text_html,
+// stats or photo_alt is a validation error on that field. stats is always
+// sent whole and replaces the stored list. text_html is sanitized with the
+// "Kdo jsme" profile.
 type AboutPageRequest struct {
 	TextHTML  *string          `json:"text_html" example:"<p>Persefona vznikla v roce 2007 v Brně.</p>"`
 	StatsYear *int             `json:"stats_year" extensions:"x-nullable" example:"2020"`
