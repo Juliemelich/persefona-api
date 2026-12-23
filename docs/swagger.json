@@ -383,7 +383,6 @@
                 "properties": {
                     "year": {
                         "example": 2024,
-                        "maximum": 2100,
                         "minimum": 1990,
                         "type": "integer"
                     }
@@ -948,7 +947,7 @@
     "paths": {
         "/files/{key}": {
             "get": {
-                "description": "Streams a stored PDF inline (opened in the browser, not saved as a download). The path is the key that file_url points to (PUBLIC_FILES_BASE_URL is this route's base, e.g. https://api.persefona.cz/files). Only current files of non-deleted annual reports (annual-reports/\u003cid\u003e/\u003cuuid\u003e.pdf) are served; any other key, a replaced file and a deleted report are not found. Responses carry Content-Disposition inline with a neutral file name (vyrocni-zprava-\u003cyear\u003e.pdf), X-Content-Type-Options nosniff, Content-Security-Policy default-src 'none'; frame-ancestors 'none', Cross-Origin-Resource-Policy same-site and are immutable and cacheable for a year; the ETag is the SHA-256 of the file and a matching If-None-Match returns 304.",
+                "description": "Streams a stored PDF inline (opened in the browser, not saved as a download). The path is the key that file_url points to (PUBLIC_FILES_BASE_URL is this route's base, e.g. https://api.persefona.cz/files). Only current files of published, non-deleted annual reports (annual-reports/\u003cid\u003e/\u003cuuid\u003e.pdf) are served; any other key, a replaced file and a draft or deleted report are not found (staff open drafts through GET /v1/admin/annual-reports/{id}/file). Responses carry Content-Disposition inline with a neutral file name (vyrocni-zprava-\u003cyear\u003e.pdf), X-Content-Type-Options nosniff, Content-Security-Policy default-src 'none'; frame-ancestors 'none', Cross-Origin-Resource-Policy same-site and are immutable and cacheable for a year; the ETag is the SHA-256 of the file and a matching If-None-Match returns 304.",
                 "parameters": [
                     {
                         "description": "File key, e.g. annual-reports/7/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a.pdf",
@@ -1531,7 +1530,7 @@
                 ]
             },
             "post": {
-                "description": "Creates a draft for a year (1990–2100) that no other non-deleted report has. The PDF is uploaded separately with PUT /v1/admin/annual-reports/{id}/file.",
+                "description": "Creates a draft for a year from 1990 to the current year that no other non-deleted report has. The PDF is uploaded separately with PUT /v1/admin/annual-reports/{id}/file.",
                 "parameters": [
                     {
                         "description": "Any non-empty value (CSRF protection)",
@@ -1783,7 +1782,7 @@
                 ]
             },
             "patch": {
-                "description": "Changes the year (1990–2100, unique among non-deleted reports) of a draft or published report. Sending the current year changes nothing.",
+                "description": "Changes the year (1990 to the current year, unique among non-deleted reports) of a draft or published report. Sending the current year changes nothing.",
                 "parameters": [
                     {
                         "description": "Any non-empty value (CSRF protection)",
@@ -1891,6 +1890,121 @@
             }
         },
         "/v1/admin/annual-reports/{id}/file": {
+            "get": {
+                "description": "Streams the current PDF of a non-deleted draft or published report with the session cookie, so staff can open a draft that GET /files/{key} does not serve. Same headers as GET /files/{key} (inline with vyrocni-zprava-\u003cyear\u003e.pdf, nosniff, Content-Security-Policy, Cross-Origin-Resource-Policy), but Cache-Control: no-store. A report without a file is not found.",
+                "parameters": [
+                    {
+                        "description": "Annual report ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "PDF bytes"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            },
+                            "application/pdf": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid annual report ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            },
+                            "application/pdf": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            },
+                            "application/pdf": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Annual report or file not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            },
+                            "application/pdf": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            },
+                            "application/pdf": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "File storage unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Open annual report PDF (admin)",
+                "tags": [
+                    "admin-annual-reports"
+                ]
+            },
             "put": {
                 "description": "Accepts one PDF of at most 30 MiB in the multipart field \"file\". The file is streamed to a temporary file, never held in memory as a whole: it must start with %PDF-1.x or %PDF-2.x (checked from the bytes, not the name or declared type), have %%EOF and a valid startxref at its end and must not be encrypted. A valid file is stored under a new URL and replaces any previous file, also of a published report (the change is public at once). File errors are 400 on file. At most two uploads are processed at a time; further uploads wait.",
                 "parameters": [
