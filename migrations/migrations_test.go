@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 7 {
-		t.Fatalf("expected 7 migrations, got %d", len(keys))
+	if len(keys) != 8 {
+		t.Fatalf("expected 8 migrations, got %d", len(keys))
 	}
 }
 
@@ -287,5 +287,41 @@ func TestAboutPageMigrationMatchesConfirmedModel(t *testing.T) {
 	down := readMigration(t, "000007_create_about_page.down.sql")
 	if want := "drop table if exists about_page;"; down != want {
 		t.Errorf("unexpected about page down migration %q", down)
+	}
+}
+
+func TestAnnualReportsMigrationMatchesConfirmedModel(t *testing.T) {
+	up := readMigration(t, "000008_create_annual_reports.up.sql")
+	for _, want := range []string{
+		"create table annual_reports (",
+		"id int generated always as identity primary key",
+		"author_id int not null references staff (id) on delete restrict",
+		"year int not null check (year between 1990 and 2100)",
+		"file_key text,",
+		"file_size_bytes bigint check (file_size_bytes > 0)",
+		"file_sha256 text,",
+		"published_at timestamp with time zone,",
+		"created_at timestamp with time zone not null default now()",
+		"updated_at timestamp with time zone not null default now()",
+		"deleted_at timestamp with time zone,",
+		"constraint ck_annual_reports_file check ((file_key is null) = (file_size_bytes is null))",
+		"constraint ck_annual_reports_published_has_file check (published_at is null or file_key is not null)",
+		"create unique index uq_annual_reports_year on annual_reports (year) where deleted_at is null",
+		"create index idx_annual_reports_public on annual_reports (year desc) where published_at is not null and deleted_at is null",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("annual reports up migration is missing %q", want)
+		}
+	}
+	// No stored title or original file name, and no sample data.
+	for _, forbidden := range []string{"title", "file_name", "filename", "insert into", "alter table", "drop "} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("annual reports up migration must not contain %q", forbidden)
+		}
+	}
+
+	down := readMigration(t, "000008_create_annual_reports.down.sql")
+	if want := "drop table if exists annual_reports;"; down != want {
+		t.Errorf("unexpected annual reports down migration %q", down)
 	}
 }
