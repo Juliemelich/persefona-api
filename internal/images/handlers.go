@@ -38,12 +38,12 @@ func NewHandlers(store ObjectReader) *Handlers {
 // Get streams a public image variant from object storage.
 //
 //	@Summary		Get image variant
-//	@Description	Streams a generated JPEG image variant. The path is the variant key that cover_image_url or photo_url points to (PUBLIC_IMAGES_BASE_URL is this route's base, e.g. https://api.persefona.cz/images). Only generated article cover variants (articles/<id>/<uuid>/card|detail.jpg) and "Kdo jsme" photo variants (pages/about/<uuid>/md|lg.jpg) are served; any other key is not found. Responses are immutable and cacheable for a year; a matching If-None-Match returns 304.
+//	@Description	Streams a generated image variant. The path is the variant key that cover_image_url, photo_url or funder_logo_url points to (PUBLIC_IMAGES_BASE_URL is this route's base, e.g. https://api.persefona.cz/images). Only generated article cover variants (articles/<id>/<uuid>/card|detail.jpg) and "Kdo jsme" photo variants (pages/about/<uuid>/md|lg.jpg), served as image/jpeg, and funder logos (funders/<id>/<uuid>/logo.png), served as image/png, are served; any other key is not found. Responses are immutable and cacheable for a year; a matching If-None-Match returns 304.
 //	@Tags			images
-//	@Produce		jpeg,json
+//	@Produce		jpeg,png,json
 //	@Param			key				path		string					true	"Variant key, e.g. articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg"
 //	@Param			If-None-Match	header		string					false	"ETag of a cached copy"
-//	@Success		200				{string}	string					"JPEG image bytes"
+//	@Success		200				{string}	string					"JPEG or PNG image bytes"
 //	@Success		304				"Not modified"
 //	@Failure		404				{object}	domain.ErrorResponse	"Image not found"
 //	@Failure		503				{object}	domain.ErrorResponse	"Image storage unavailable"
@@ -73,9 +73,9 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 	defer obj.Body.Close()
 
 	header := w.Header()
-	// Only generated JPEG variants pass the key allowlist, so the stored
-	// content type is not trusted.
-	header.Set("Content-Type", "image/jpeg")
+	// Only generated variants pass the key allowlist, so the stored content
+	// type is not trusted: the type follows from the key.
+	header.Set("Content-Type", ContentTypeOf(key))
 	header.Set("Cache-Control", immutableCacheControl)
 	header.Set("X-Content-Type-Options", "nosniff")
 	etag := ""

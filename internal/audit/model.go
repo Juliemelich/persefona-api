@@ -82,6 +82,30 @@ var (
 	AnnualReportPublished    = Action{"annual_report_published"}
 	AnnualReportUnpublished  = Action{"annual_report_unpublished"}
 	AnnualReportDeleted      = Action{"annual_report_deleted"}
+	// Funder events record staff changes to a funder (subject funder). The
+	// logo events touch the image entity, which has no table and so no
+	// entity ID, and carry only flags.
+	FunderCreated      = Action{"funder_created"}
+	FunderUpdated      = Action{"funder_updated"}
+	FunderDeleted      = Action{"funder_deleted"}
+	FunderLogoUploaded = Action{"funder_logo_uploaded"}
+	FunderLogoRemoved  = Action{"funder_logo_removed"}
+	// Project events record staff changes to a project (subject and entity
+	// project). project_deleted carries the years the project was removed
+	// from.
+	ProjectCreated = Action{"project_created"}
+	ProjectUpdated = Action{"project_updated"}
+	ProjectDeleted = Action{"project_deleted"}
+	// Support year events record staff changes to a support year (subject and
+	// entity support_year). support_year_projects_changed is one event per
+	// change of the projects of a year, with the numeric project IDs added,
+	// removed and in their new order.
+	SupportYearCreated         = Action{"support_year_created"}
+	SupportYearUpdated         = Action{"support_year_updated"}
+	SupportYearPublished       = Action{"support_year_published"}
+	SupportYearUnpublished     = Action{"support_year_unpublished"}
+	SupportYearDeleted         = Action{"support_year_deleted"}
+	SupportYearProjectsChanged = Action{"support_year_projects_changed"}
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}
@@ -111,6 +135,9 @@ var (
 	// so events on them carry no entity ID.
 	Image        = Entity{"image"}
 	AnnualReport = Entity{"annual_report"}
+	Funder       = Entity{"funder"}
+	Project      = Entity{"project"}
+	SupportYear  = Entity{"support_year"}
 )
 
 type SubjectType struct{ name string }
@@ -129,6 +156,9 @@ var (
 	SubjectCourse       = SubjectType{"course"}
 	SubjectAboutPage    = SubjectType{"about_page"}
 	SubjectAnnualReport = SubjectType{"annual_report"}
+	SubjectFunder       = SubjectType{"funder"}
+	SubjectProject      = SubjectType{"project"}
+	SubjectSupportYear  = SubjectType{"support_year"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never

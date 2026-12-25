@@ -25,6 +25,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/server"
 	"github.com/Juliemelich/persefona-api/internal/staff"
 	"github.com/Juliemelich/persefona-api/internal/storage"
+	"github.com/Juliemelich/persefona-api/internal/support"
 	"github.com/Juliemelich/persefona-api/internal/valkey"
 )
 
@@ -94,6 +95,7 @@ func startServer() {
 	coursesSvc := courses.NewService(db, auditSvc)
 	aboutSvc := aboutpage.NewService(db, auditSvc)
 	reportsSvc := annualreports.NewService(db, auditSvc)
+	supportSvc := support.NewService(db, auditSvc)
 
 	// Object storage is optional: without any S3_* variable the API runs and
 	// uploads, images and files answer 503. Partial configuration fails closed.
@@ -111,6 +113,7 @@ func startServer() {
 		articlesSvc.WithCoverStore(coverStore)
 		aboutSvc.WithPhotoStore(coverStore)
 		reportsSvc.WithFileStore(coverStore)
+		supportSvc.WithLogoStore(coverStore)
 		imageStore = coverStore
 		bucketProbe = coverStore.CheckBucket
 	}
@@ -129,7 +132,7 @@ func startServer() {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, coursesSvc, aboutSvc, reportsSvc, imageStore, readiness),
+		Handler:           server.NewRouter(cfg, authSvc, articlesSvc, coursesSvc, aboutSvc, reportsSvc, supportSvc, imageStore, readiness),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

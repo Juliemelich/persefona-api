@@ -193,3 +193,47 @@ func TestNewPagePhotoBaseKeyIsUniqueAndValid(t *testing.T) {
 		}
 	}
 }
+
+const sampleLogoKey = "funders/3/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a"
+
+func TestIsPublicVariantKeyAllowsOnlyGeneratedLogoVariants(t *testing.T) {
+	if !IsPublicVariantKey(sampleLogoKey + "/logo.png") {
+		t.Errorf("logo variant must be allowed")
+	}
+	for _, key := range []string{
+		sampleLogoKey,
+		sampleLogoKey + "/logo.jpg",
+		sampleLogoKey + "/logo.svg",
+		sampleLogoKey + "/md.jpg",
+		sampleLogoKey + "/original.png",
+		sampleKey + "/logo.png",
+		samplePageKey + "/logo.png",
+		"funders/0/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/logo.png",
+		"funders/abc/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/logo.png",
+		"funders/3/0B8F2C1E-6D0A-4C3E-9A51-7F1D2E3C4B5A/logo.png",
+		"funders/3/../3/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/logo.png",
+		"/" + sampleLogoKey + "/logo.png",
+		sampleLogoKey + "/logo.png\n",
+	} {
+		if IsPublicVariantKey(key) {
+			t.Errorf("%q: expected rejected", key)
+		}
+	}
+}
+
+func TestNewFunderLogoBaseKeyIsUniqueAndValid(t *testing.T) {
+	a, b := NewFunderLogoBaseKey(3), NewFunderLogoBaseKey(3)
+	if a == b {
+		t.Fatal("expected a fresh key per upload")
+	}
+	key, err := VariantKey(a, VariantLogo)
+	if err != nil {
+		t.Fatalf("unexpected error %v", err)
+	}
+	if !IsPublicVariantKey(key) || ContentTypeOf(key) != "image/png" {
+		t.Errorf("%q: generated logo key must be served as PNG", key)
+	}
+	if ContentTypeOf(sampleKey+"/card.jpg") != "image/jpeg" {
+		t.Error("cover variants stay JPEG")
+	}
+}

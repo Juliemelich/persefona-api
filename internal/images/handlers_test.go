@@ -145,3 +145,15 @@ func TestImageHandlerErrorsAreSafe(t *testing.T) {
 		}
 	}
 }
+
+func TestImageHandlerServesLogosAsPNG(t *testing.T) {
+	key := "funders/3/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/logo.png"
+	store := &fakeReader{objects: map[string]string{key: "png-bytes"}}
+	rec := serveImage(NewHandlers(store), "/images/"+key, nil)
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/png" {
+		t.Fatalf("expected 200 image/png, got %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Error("expected nosniff")
+	}
+}

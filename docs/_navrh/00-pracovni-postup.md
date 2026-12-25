@@ -97,6 +97,7 @@ Vědomé odchylky od vzorů:
 - API: sdílený helper pro chybové odpovědi místo kopií v každém balíčku (`renderInternalError` v `articles` i `courses`);
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
 - API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit;
+- admin: chybí favicon. Prohlížeč žádá `/favicon.ico` a dostane 404 (chyba v konzoli na každé stránce); doplnit ikonu Persefony, stejnou jako na webu.
 - admin: úvodní stránka `/` (sem vede přihlášení) má jen nadpis „Administrace“. Možnosti: přesměrovat na články, nebo jednoduchý přehled.
 - admin: varování při opuštění stránky s neuloženými změnami (`beforeNavigate`) pro články, kurzy i Kdo jsme;
 - admin: „Pro koho je“ a „Co si odnesete“ ve formuláři kurzu jako víceřádková pole (položka smí mít až 1000 znaků);
