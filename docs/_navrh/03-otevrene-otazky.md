@@ -33,7 +33,7 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) a z návrhu f�
 3. Mediální výstupy: chce je organizace na webu? Do rozhodnutí je sekce skrytá (Q7).
 4. Fotky poradny (Kdo jsme) a z kurzů (Vzdělávání): dodá je organizace, kdy, s jakými souhlasy a jak často se budou měnit (Q8, K3)? Fotka poradny aspoň 1320 × 880 px, na šířku, bez rozpoznatelných klientů a návštěvníků.
 5. Kurzy (K6): anotace, program, „pro koho je“, „co si odnesete“, věta o lektorkách a obory (dnešní texty kromě názvů a rozsahu jsou ukázka). Názvy se slovem „oběť“: jsou vázané na akreditaci MPSV? Pokud ano, zůstanou (Q9). Platí akreditace MPSV pro všechny kurzy (popis sekce „Akreditované moduly MPSV“)?
-6. Rok založení: docs/02 uvádí 2005, web `FOUNDED_YEAR` 2007. Který platí (K7)?
+6. Rok založení: docs/02 uvádí 2005, web `FOUNDED_YEAR` 2007. Který platí (K7)? Roky podpory proto API přijímá už od 2005, aby šly zadat i starší granty; po rozhodnutí se dolní hranice nemusí měnit.
 7. Registrující úřad sociální služby a akreditace pro text na `/kdo-jsme` (K7).
 8. Kontakt pro vzdělávání: e-mail (`EDUCATION_CONTACT.email`) a doba pro objednávky kurzů (`EDUCATION_CONTACT.hours`, dnes „každý pracovní den 9–17 h“ převzaté ze stávajícího textu) jsou neověřené.
 9. Statistiky na Kdo jsme (K2): za který rok a jaká čísla (4, nejvýš 8)? Dnes jsou na webu čísla z výroční zprávy 2020.
