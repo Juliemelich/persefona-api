@@ -100,10 +100,10 @@ type AdminSupportYearProject struct {
 
 // SupportYearRequest creates or changes a support year. On create year is
 // required; on PATCH only fields present in the body change. year runs from
-// 2007 to next year and is unique among non-deleted years; intro is plain
+// 2005 to next year and is unique among non-deleted years; intro is plain
 // text of at most 1000 characters.
 type SupportYearRequest struct {
-	Year  *int    `json:"year" minimum:"2007" example:"2026"`
+	Year  *int    `json:"year" minimum:"2005" example:"2026"`
 	Intro *string `json:"intro" maxLength:"1000" example:"V roce 2026 naši práci podpořili:"`
 } // @name SupportYearRequest
 

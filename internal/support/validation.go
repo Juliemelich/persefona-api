@@ -24,7 +24,7 @@ const (
 	msgPeriod              = "End date must not be before the start date."
 	msgFunderNotFound      = "Funder not found."
 	msgYearRequired        = "Year is required."
-	msgYearRange           = "Year must be between 2007 and next year."
+	msgYearRange           = "Year must be between 2005 and next year."
 	msgYearDuplicate       = "This year already exists."
 	msgProjectIDsRequired  = "Project list is required."
 	msgTooManyFormat       = "Must not contain more than %d items."

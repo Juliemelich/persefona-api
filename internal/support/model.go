@@ -24,9 +24,10 @@ var (
 	ErrStorageUnavailable = errors.New("image storage is unavailable")
 )
 
-// Year limits of support years: from the founding of the organisation to
+// Year limits of support years: from 2005 (the earlier of the two founding
+// years in question K7, so older grants can be entered) to
 // next year, so the coming year can be prepared as a draft in advance.
-const MinYear = 2007
+const MinYear = 2005
 
 // Date limits of project periods, matching the years of the section.
 var (

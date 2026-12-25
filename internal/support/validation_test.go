@@ -131,12 +131,12 @@ func TestParseProjectRequestLimitsDatesAndFunder(t *testing.T) {
 
 func TestParseYearRequest(t *testing.T) {
 	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
-	for _, year := range []int{2007, 2026, 2027} {
+	for _, year := range []int{2005, 2007, 2026, 2027} {
 		if _, err := ParseYearRequest(domain.SupportYearRequest{Year: ptr(year)}, nil, true, now); err != nil {
 			t.Errorf("%d: expected valid, got %v", year, err)
 		}
 	}
-	for _, year := range []int{2006, 2028, 1990} {
+	for _, year := range []int{2004, 2028, 1990} {
 		got := fieldErrors(t, func() error {
 			_, err := ParseYearRequest(domain.SupportYearRequest{Year: ptr(year)}, nil, true, now)
 			return err

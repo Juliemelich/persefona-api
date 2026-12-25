@@ -67,7 +67,7 @@ func (h *Handlers) GetYear(w http.ResponseWriter, r *http.Request) {
 // CreateYear stores a new draft year.
 //
 //	@Summary		Create support year (admin)
-//	@Description	Creates a draft year without projects. year is required, from 2007 to next year and unique among non-deleted years; intro is plain text of at most 1000 characters. Projects are set with PUT /v1/admin/support-years/{id}/projects.
+//	@Description	Creates a draft year without projects. year is required, from 2005 to next year and unique among non-deleted years; intro is plain text of at most 1000 characters. Projects are set with PUT /v1/admin/support-years/{id}/projects.
 //	@Tags			admin-support
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"
@@ -105,7 +105,7 @@ func (h *Handlers) CreateYear(w http.ResponseWriter, r *http.Request) {
 // UpdateYear changes a support year.
 //
 //	@Summary		Update support year (admin)
-//	@Description	Changes only the fields present in the body (year, intro), neither of which may be null. The new year must be from 2007 to next year and free among non-deleted years.
+//	@Description	Changes only the fields present in the body (year, intro), neither of which may be null. The new year must be from 2005 to next year and free among non-deleted years.
 //	@Tags			admin-support
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"

@@ -886,7 +886,7 @@ components:
           type: string
         year:
           example: 2026
-          minimum: 2007
+          minimum: 2005
           type: integer
       type: object
     ValidationError:
@@ -3632,7 +3632,7 @@ paths:
       tags:
       - admin-support
     post:
-      description: Creates a draft year without projects. year is required, from 2007
+      description: Creates a draft year without projects. year is required, from 2005
         to next year and unique among non-deleted years; intro is plain text of at
         most 1000 characters. Projects are set with PUT /v1/admin/support-years/{id}/projects.
       parameters:
@@ -3790,7 +3790,7 @@ paths:
       - admin-support
     patch:
       description: Changes only the fields present in the body (year, intro), neither
-        of which may be null. The new year must be from 2007 to next year and free
+        of which may be null. The new year must be from 2005 to next year and free
         among non-deleted years.
       parameters:
       - description: Any non-empty value (CSRF protection)
