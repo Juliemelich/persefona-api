@@ -24,9 +24,28 @@ func NewService(db *sql.DB, auditSvc audit.Logger) *Service {
 	return &Service{db: db, repo: NewRepository(), auditSvc: auditSvc, now: time.Now}
 }
 
-// Get returns the page. It always exists: the migration inserts its row.
-func (s *Service) Get(ctx context.Context) (*AboutPage, error) {
-	return s.repo.Get(ctx, s.db)
+// GetAdmin returns the page with its translations. The page always exists:
+// the migration inserts its row.
+func (s *Service) GetAdmin(ctx context.Context) (*AboutPage, error) {
+	return s.loadAdmin(ctx, s.db)
+}
+
+func (s *Service) loadAdmin(ctx context.Context, q database.Querier) (*AboutPage, error) {
+	p, err := s.repo.Get(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	return s.withTranslations(ctx, q, p)
+}
+
+// withTranslations adds the stored translations to p.
+func (s *Service) withTranslations(ctx context.Context, q database.Querier, p *AboutPage) (*AboutPage, error) {
+	translations, err := s.repo.ListTranslations(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	p.Translations = translations
+	return p, nil
 }
 
 // Update changes the sent fields under a row lock and logs
@@ -45,7 +64,7 @@ func (s *Service) Update(ctx context.Context, actorID int, p Patch) (*AboutPage,
 		}
 		changed := changedFields(current, next)
 		if len(changed) == 0 {
-			return current, nil
+			return s.withTranslations(ctx, tx, current)
 		}
 
 		if err := s.repo.UpdateContent(ctx, tx, next); err != nil {
@@ -56,12 +75,12 @@ func (s *Service) Update(ctx context.Context, actorID int, p Patch) (*AboutPage,
 		}); err != nil {
 			return nil, err
 		}
-		return s.repo.Get(ctx, tx)
+		return s.loadAdmin(ctx, tx)
 	})
 }
 
 // logEvent writes an event of the page (subject about_page, ID 1). The page
-// entity carries ID 1; the image entity has no table and no ID.
+// entity carries ID 1; the image and translation entities have no ID.
 func (s *Service) logEvent(ctx context.Context, q database.Querier, actorID int, action audit.Action, entity audit.Entity, metadata audit.Metadata) error {
 	subjectID := ID
 	var entityID *int

@@ -51,13 +51,10 @@ func apply(current *AboutPage, p Patch, maxYear int) (*AboutPage, error) {
 
 	if p.TextHTML != nil {
 		text := richtext.SanitizeAboutHTML(strings.TrimSpace(*p.TextHTML))
-		switch {
-		case !richtext.HasText(text):
+		if !richtext.HasText(text) {
 			add("text_html", textRequiredMessage)
-		case utf8.RuneCountInString(text) > maxTextHTMLLength:
-			add("text_html", fmt.Sprintf("Must not exceed %d characters of HTML.", maxTextHTMLLength))
-		case utf8.RuneCountInString(strings.TrimSpace(richtext.PlainText(text))) > maxVisibleTextChars:
-			add("text_html", fmt.Sprintf("Must not exceed %d characters.", maxVisibleTextChars))
+		} else if message := textLengthError(text); message != "" {
+			add("text_html", message)
 		}
 		next.TextHTML = text
 	}
@@ -92,6 +89,18 @@ func apply(current *AboutPage, p Patch, maxYear int) (*AboutPage, error) {
 		return nil, &ValidationError{Errors: errs}
 	}
 	return &next, nil
+}
+
+// textLengthError checks the length limits of a sanitized text, Czech or
+// translated; "" means it fits.
+func textLengthError(text string) string {
+	switch {
+	case utf8.RuneCountInString(text) > maxTextHTMLLength:
+		return fmt.Sprintf("Must not exceed %d characters of HTML.", maxTextHTMLLength)
+	case utf8.RuneCountInString(strings.TrimSpace(richtext.PlainText(text))) > maxVisibleTextChars:
+		return fmt.Sprintf("Must not exceed %d characters.", maxVisibleTextChars)
+	}
+	return ""
 }
 
 // prepareStats trims and checks every figure, keeping the order. A too long

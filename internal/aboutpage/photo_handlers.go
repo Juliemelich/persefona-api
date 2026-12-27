@@ -27,7 +27,7 @@ var errUploadTooLarge = errors.New("upload is too large")
 // UploadPhoto replaces the photo of the page.
 //
 //	@Summary		Upload about page photo (admin)
-//	@Description	Accepts one JPEG, PNG or WebP image (detected from the file bytes, not the name or declared type) of at most 10 MiB and 8000×8000 pixels in the multipart field "file", and optionally its alt text (at most 300 characters) in the field "alt". The photo needs a non-blank alt text: the one sent or the one stored before; otherwise 400 on photo_alt. Stores freshly encoded JPEG variants without source metadata and without cropping (md up to 960 px and lg up to 1920 px wide, aspect ratio kept, never enlarged) under new URLs and replaces any previous photo.
+//	@Description	Accepts one JPEG, PNG or WebP image (detected from the file bytes, not the name or declared type) of at most 10 MiB and 8000×8000 pixels in the multipart field "file", and optionally its alt text (at most 300 characters) in the field "alt". The photo needs a non-blank alt text: the one sent or the one stored before; otherwise 400 on photo_alt. Stores freshly encoded JPEG variants without source metadata and without cropping (md up to 960 px and lg up to 1920 px wide, aspect ratio kept, never enlarged) under new URLs and replaces any previous photo. The alt text of every translation is cleared, because it described the previous photo.
 //	@Tags			admin-about-page
 //	@Accept			multipart/form-data
 //	@Produce		json

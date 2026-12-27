@@ -26,6 +26,7 @@ const (
 	updateSQL    = `UPDATE about_page SET text_html = \$2, stats_year = \$3, stats = \$4, photo_alt = \$5, updated_at = NOW\(\) WHERE id = \$1`
 	setPhotoSQL  = `UPDATE about_page SET photo_key = \$2, photo_alt = COALESCE\(\$3, photo_alt\), updated_at = NOW\(\) WHERE id = \$1`
 	auditInsert  = `INSERT INTO audit_logs`
+	clearAltsSQL = `UPDATE about_page_translations SET photo_alt = '', updated_at = NOW\(\) WHERE about_page_id = \$1 AND photo_alt <> '' RETURNING language`
 	pageColumns  = "text_html,stats_year,stats,photo_key,photo_alt,created_at,updated_at"
 	testFixedNow = 2026
 )
@@ -151,6 +152,7 @@ func TestUpdateLogsChangedFieldsInTheSameTransaction(t *testing.T) {
 	mock.ExpectExec(updateSQL).WithArgs(ID, "<p>Text</p>", 2021, "[{\"value\":\"1\u00a0000\",\"label\":\"a\"}]", "").WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, m)
 	mock.ExpectQuery(selectSQL).WithArgs(ID).WillReturnRows(defaultRow().rows())
+	expectTranslations(mock)
 	mock.ExpectCommit()
 
 	_, err := svc.Update(context.Background(), testActorID, Patch{StatsYearSet: true, StatsYear: ptr(2021), Stats: &[]Stat{{Value: "1 000", Label: "a"}}})
@@ -179,6 +181,7 @@ func TestUpdateWithoutChangesWritesNothing(t *testing.T) {
 	svc, mock := newMockService(t)
 	mock.ExpectBegin()
 	mock.ExpectQuery(lockSQL).WithArgs(ID).WillReturnRows(defaultRow().rows())
+	expectTranslations(mock)
 	mock.ExpectCommit()
 
 	p, err := svc.Update(context.Background(), testActorID, Patch{TextHTML: ptr(" <p>Text</p> "), Stats: &[]Stat{{Value: "458", Label: "lidí"}}})
@@ -232,7 +235,12 @@ func TestSetPhotoUploadsVariantsAndLogsFlags(t *testing.T) {
 		return ok && strings.HasPrefix(s, "pages/about/") && s != old
 	}}, "Nový").WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, m)
+	// The English alt text described the previous photo.
+	alt := &auditMatch{action: "translation_updated", entity: "translation", entityID: nil}
+	mock.ExpectQuery(clearAltsSQL).WithArgs(ID).WillReturnRows(sqlmock.NewRows([]string{"language"}).AddRow("en"))
+	expectAudit(mock, alt)
 	mock.ExpectQuery(selectSQL).WithArgs(ID).WillReturnRows(current.rows())
+	expectTranslations(mock)
 	mock.ExpectCommit()
 
 	if _, err := svc.SetPhoto(context.Background(), testActorID, testPNG(t), ptr("  Nový ")); err != nil {
@@ -240,6 +248,9 @@ func TestSetPhotoUploadsVariantsAndLogsFlags(t *testing.T) {
 	}
 	if m.metadata["replaced"] != true || m.metadata["alt_changed"] != true || len(m.metadata) != 2 {
 		t.Fatalf("unexpected metadata %v", m.metadata)
+	}
+	if fields, _ := alt.metadata["changed_fields"].([]any); alt.metadata["language"] != "en" || len(fields) != 1 || fields[0] != "photo_alt" || len(alt.metadata) != 2 {
+		t.Fatalf("unexpected translation metadata %v", alt.metadata)
 	}
 	if len(store.objects) != 2 {
 		t.Fatalf("expected md and lg, got %d objects", len(store.objects))
@@ -292,6 +303,7 @@ func TestRemovePhotoWithoutPhotoIsNoOp(t *testing.T) {
 	svc.WithPhotoStore(store)
 	mock.ExpectBegin()
 	mock.ExpectQuery(lockSQL).WithArgs(ID).WillReturnRows(defaultRow().rows())
+	expectTranslations(mock)
 	mock.ExpectCommit()
 
 	p, err := svc.RemovePhoto(context.Background(), testActorID)
@@ -316,6 +328,7 @@ func TestRemovePhotoKeepsAltAndDeletesAfterCommit(t *testing.T) {
 	mock.ExpectExec(setPhotoSQL).WithArgs(ID, nil, nil).WillReturnResult(sqlmock.NewResult(0, 1))
 	expectAudit(mock, m)
 	mock.ExpectQuery(selectSQL).WithArgs(ID).WillReturnRows(after.rows())
+	expectTranslations(mock)
 	mock.ExpectCommit()
 
 	p, err := svc.RemovePhoto(context.Background(), testActorID)

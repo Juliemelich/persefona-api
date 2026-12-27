@@ -15,6 +15,10 @@ var adminAboutPageRoutes = []struct{ method, path string }{
 	{http.MethodPatch, "/v1/admin/about-page"},
 	{http.MethodPut, "/v1/admin/about-page/image"},
 	{http.MethodDelete, "/v1/admin/about-page/image"},
+	{http.MethodPut, "/v1/admin/about-page/translations/en"},
+	{http.MethodDelete, "/v1/admin/about-page/translations/en"},
+	{http.MethodPost, "/v1/admin/about-page/translations/en/publish"},
+	{http.MethodPost, "/v1/admin/about-page/translations/en/unpublish"},
 }
 
 func TestAdminAboutPageRequiresAuthentication(t *testing.T) {
@@ -42,14 +46,18 @@ func TestAdminAboutPageMutationsRequireXRequestedWith(t *testing.T) {
 func TestAdminAboutPageReachesHandlersWhenAuthenticated(t *testing.T) {
 	h := newHarness(t)
 	session := adminSession(t, h)
-	// Rejected by the handlers before any database access: an invalid body
-	// and a missing image storage.
+	// Rejected by the handlers before any database access: an invalid body,
+	// a missing image storage and an unsupported language.
 	for _, tc := range []struct {
 		method, path, body string
 		status             int
 	}{
 		{http.MethodPatch, "/v1/admin/about-page", `[]`, http.StatusBadRequest},
 		{http.MethodDelete, "/v1/admin/about-page/image", ``, http.StatusServiceUnavailable},
+		{http.MethodPut, "/v1/admin/about-page/translations/en", `[]`, http.StatusBadRequest},
+		{http.MethodDelete, "/v1/admin/about-page/translations/cs", ``, http.StatusBadRequest},
+		{http.MethodPost, "/v1/admin/about-page/translations/de/publish", ``, http.StatusBadRequest},
+		{http.MethodPost, "/v1/admin/about-page/translations/de/unpublish", ``, http.StatusBadRequest},
 	} {
 		res := h.do(tc.method, tc.path, tc.body, withXRW, session)
 		if res.StatusCode != tc.status {
@@ -91,5 +99,25 @@ func TestAdminAboutPagePatchRejectsNullFields(t *testing.T) {
 	want := `{"message":"Validation failed.","errors":[{"field":"text_html","message":"Must not be null."},{"field":"stats","message":"Must not be null."},{"field":"photo_alt","message":"Must not be null."},{"field":"stats_year","message":"Year is required when there are figures."}]}`
 	if res.StatusCode != http.StatusBadRequest || strings.TrimSpace(res.Body) != want {
 		t.Fatalf("got %d %s", res.StatusCode, res.Body)
+	}
+}
+
+func TestPublicAboutPageInEnglishNeverFallsBackToCzech(t *testing.T) {
+	h := newHarness(t)
+	ts := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	h.db.ExpectQuery(regexp.QuoteMeta(`FROM about_page WHERE id = $1`)).
+		WithArgs(1).
+		WillReturnRows(sqlmock.NewRows([]string{"text_html", "stats_year", "stats", "photo_key", "photo_alt", "created_at", "updated_at"}).
+			AddRow("<p>Text</p>", nil, []byte("[]"), nil, "Alt", ts, ts))
+	h.db.ExpectQuery(regexp.QuoteMeta(`FROM about_page_translations WHERE about_page_id = $1 AND language = $2`)).
+		WithArgs(1, "en").
+		WillReturnRows(sqlmock.NewRows([]string{"language"}))
+
+	res := h.do(http.MethodGet, "/v1/about-page?lang=en", "")
+	if res.StatusCode != http.StatusNotFound || strings.TrimSpace(res.Body) != `{"message":"Translation not available."}` {
+		t.Fatalf("got %d %s", res.StatusCode, res.Body)
+	}
+	if res := h.do(http.MethodGet, "/v1/about-page?lang=de", ""); res.StatusCode != http.StatusBadRequest {
+		t.Fatalf("unknown language: got %d %s", res.StatusCode, res.Body)
 	}
 }

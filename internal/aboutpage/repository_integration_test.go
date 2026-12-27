@@ -111,6 +111,8 @@ func TestServiceLifecycleAgainstPostgres(t *testing.T) {
 		t.Fatalf("snapshot: %v", err)
 	}
 
+	setAsideTranslations(t, db)
+
 	run := strconv.FormatInt(time.Now().UnixNano(), 36)
 	var actorID int
 	if err := db.QueryRowContext(ctx, `INSERT INTO staff (full_name, email, password) VALUES ('Synthetic', $1, 'x') RETURNING id`,
@@ -142,7 +144,7 @@ func TestServiceLifecycleAgainstPostgres(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("update: %v", err)
 	}
-	p, err := svc.Get(ctx)
+	p, err := svc.GetAdmin(ctx)
 	if err != nil || p.Stats[0].Value != "12\u00a0345" || *p.StatsYear != 2024 {
 		t.Fatalf("unexpected page after update %+v, %v", p, err)
 	}
@@ -159,7 +161,7 @@ func TestServiceLifecycleAgainstPostgres(t *testing.T) {
 	if _, err := svc.RemovePhoto(ctx, actorID); err != nil {
 		t.Fatalf("remove: %v", err)
 	}
-	p, err = svc.Get(ctx)
+	p, err = svc.GetAdmin(ctx)
 	if err != nil || p.PhotoKey != nil || p.PhotoAlt != "Synthetic alt" || len(store.objects) != 0 {
 		t.Fatalf("after remove: %+v, %v, %d objects", p, err, len(store.objects))
 	}

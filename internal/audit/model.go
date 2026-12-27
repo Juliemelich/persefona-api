@@ -72,6 +72,14 @@ var (
 	AboutPageUpdated       = Action{"about_page_updated"}
 	AboutPagePhotoUploaded = Action{"about_page_photo_uploaded"}
 	AboutPagePhotoRemoved  = Action{"about_page_photo_removed"}
+	// Translation events record staff changes to a translation of a record.
+	// The subject is the translated record; the translation entity carries no
+	// entity ID. Metadata holds the language and, for translation_updated,
+	// the names of changed fields, never the texts.
+	TranslationUpdated     = Action{"translation_updated"}
+	TranslationPublished   = Action{"translation_published"}
+	TranslationUnpublished = Action{"translation_unpublished"}
+	TranslationDeleted     = Action{"translation_deleted"}
 	// Annual report events record staff changes to an annual report
 	// (subject and entity annual_report). Metadata carries only the year,
 	// names of changed fields, flags and the file size, never file names or
@@ -138,6 +146,9 @@ var (
 	Funder       = Entity{"funder"}
 	Project      = Entity{"project"}
 	SupportYear  = Entity{"support_year"}
+	// Translation is one language of a record. Its row is keyed by the record
+	// and the language, so events on it carry no entity ID.
+	Translation = Entity{"translation"}
 )
 
 type SubjectType struct{ name string }

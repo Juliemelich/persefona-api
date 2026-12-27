@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 9 {
-		t.Fatalf("expected 9 migrations, got %d", len(keys))
+	if len(keys) != 10 {
+		t.Fatalf("expected 10 migrations, got %d", len(keys))
 	}
 }
 
@@ -377,5 +377,37 @@ func TestSupportTablesMigrationMatchesConfirmedModel(t *testing.T) {
 	want := "drop table if exists support_year_projects; drop table if exists support_years; drop table if exists projects; drop table if exists funders;"
 	if down != want {
 		t.Errorf("unexpected support tables down migration %q", down)
+	}
+}
+
+func TestAboutPageTranslationsMigrationMatchesConfirmedModel(t *testing.T) {
+	up := readMigration(t, "000010_create_about_page_translations.up.sql")
+	for _, want := range []string{
+		"create table about_page_translations (",
+		"about_page_id int not null references about_page (id) on delete cascade",
+		"language text not null check (language in ('en'))",
+		"text_html text not null default ''",
+		"stats_labels jsonb not null default '[]' check (jsonb_typeof(stats_labels) = 'array')",
+		"photo_alt text not null default ''",
+		"source_hash text not null,",
+		"published_at timestamp with time zone,",
+		"created_at timestamp with time zone not null default now()",
+		"updated_at timestamp with time zone not null default now()",
+		"primary key (about_page_id, language)",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("about page translations up migration is missing %q", want)
+		}
+	}
+	// The Czech page stays as it is and no translated text is shipped.
+	for _, forbidden := range []string{"insert into", "alter table", "update ", "drop "} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("about page translations up migration must not contain %q", forbidden)
+		}
+	}
+
+	down := readMigration(t, "000010_create_about_page_translations.down.sql")
+	if want := "drop table if exists about_page_translations;"; down != want {
+		t.Errorf("unexpected about page translations down migration %q", down)
 	}
 }

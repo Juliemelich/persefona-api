@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // ID is the primary key of the single about_page row and the audit subject
@@ -26,6 +27,7 @@ type Stat struct {
 
 // AboutPage is the stored page. PhotoKey is the internal storage base key
 // and is never returned to clients. StatsYear may be set without Stats.
+// Translations is filled only for staff.
 type AboutPage struct {
 	TextHTML  string
 	StatsYear *int
@@ -34,6 +36,8 @@ type AboutPage struct {
 	PhotoAlt  string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+
+	Translations map[translation.Language]*Translation
 }
 
 // Patch holds the fields sent in one PATCH. A field missing from the body

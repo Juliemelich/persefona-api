@@ -154,6 +154,10 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Patch("/", aboutHandlers.Update)
 				r.With(uploadTimeout(imageUploadTimeout)).Put("/image", aboutHandlers.UploadPhoto)
 				r.Delete("/image", aboutHandlers.RemovePhoto)
+				r.Put("/translations/{lang}", aboutHandlers.UpdateTranslation)
+				r.Delete("/translations/{lang}", aboutHandlers.DeleteTranslation)
+				r.Post("/translations/{lang}/publish", aboutHandlers.PublishTranslation)
+				r.Post("/translations/{lang}/unpublish", aboutHandlers.UnpublishTranslation)
 			})
 
 			r.Route("/annual-reports", func(r chi.Router) {
