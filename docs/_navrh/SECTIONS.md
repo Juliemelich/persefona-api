@@ -34,7 +34,7 @@ Cesty k souborům webu jsou relativní k `persefona-webapp/src/`, cesty k API k 
 | `home.meta` | `routes/+page.svelte` (`<svelte:head>`) | titulek stránky, `SITE_DESCRIPTION` | krátký text | kód + const (`SITE_DESCRIPTION`) | `SITE_DESCRIPTION` jen tady | běžná | žádné (vyhledávače text nad 160 znaků usekávají) | S | Fáze 2 |
 | `home.hero` | `lib/components/Hero.svelte` | horní řádek témat, H1, perex, tlačítko „Chci se poradit“, odkaz „Jak poznám násilí?“, řádek „bezplatně ◆ anonymně ◆ od 16 let ◆ v Brně a JMK“ | krátký text, odkaz | kód | témata v horním řádku = patička „Pomoc“; „od 16 let“ i v kartě terapie na `/jak-pomahame` | jazyková (TODO v kódu: klient potvrdí „v blízkém vztahu“ místo „domácí“) | **vysoké**: šířka H1 (`max-w-136`/`xl:max-w-160`) je kontrastní požadavek, kontrast textu je změřený proti závoji nad fotkou. Delší nadpis přejde přes 3 řádky a posune kartu s linkou; text mimo hustou část závoje nemusí splnit 4,5:1 | S (doporučuji spíš nechat v kódu) | Ne (kód) |
 | `home.hero.photo` | `Hero.svelte` + `static/images/poradenstvi.jpg` | fotka v pozadí hera, dekorativní (`alt=""`) | obrázek | statický soubor | ne | právní (licence fotky převzaté ze starého webu podle docs/02) | **vysoké**: závoje v `app.css` jsou změřené proti nejsvětlejšímu místu této fotky; jiná fotka může shodit kontrast H1 pod AA | S (doporučuji statický soubor, viz kap. 6) | Ne (kód) |
-| `home.hero.helpline_card` | `Hero.svelte` (snippet `helpline`) | otevírací doba, dva vstupy s popiskem a telefonem („Ubližuje mi někdo blízký“ / „Nezvládám vztek“), tlačítko „Napsat online“ | krátký text, odkaz | kód (popisky) + const (`HELPLINE`, `AGGRESSION_SUPPORT`) | telefony a doba v CrisisBar, patičce a herech všech tmavých stránek; popisky skoro shodné s `home.entry_points` a záložkami na `/jak-pomahame` | **bezpečnostní** | střední: popisky jsou ve sloupcích vedle sebe a čísla se zarovnávají dolů; dlouhý popisek zalomí sloupec, ale rozložení drží. Telefon je `text-2xl`, na 320 px těsně | S (doporučuji nechat v kódu) | Ne (kód) |
+| `home.hero.helpline_card` | `Hero.svelte` (snippet `helpline`) | otevírací doba, dva vstupy s popiskem a telefonem („Ubližuje mi někdo blízký“ / „Nezvládám vztek“), tlačítko „Napsat online“ | krátký text, odkaz | kód (popisky) + const (`HELPLINE`, `AGGRESSION_SUPPORT`) | první telefon a doba v CrisisBar, telefony v patičce; popisky skoro shodné s `home.entry_points` a záložkami na `/jak-pomahame` | **bezpečnostní** | střední: popisky jsou ve sloupcích vedle sebe a čísla se zarovnávají dolů; dlouhý popisek zalomí sloupec, ale rozložení drží. Telefon je `text-2xl`, na 320 px těsně | S (doporučuji nechat v kódu) | Ne (kód) |
 | `home.entry_points` | `routes/+page.svelte` + `lib/components/EntryCard.svelte` | nadpis „S čím se na nás můžete obrátit?“ a 4 karty (titulek, popis, cíl, varianta `support`/`change`) | seznam položek s poli (`title`, `description`, `href`, `variant`) | const (`entry-points.ts`) | titulky ≈ názvy prázdných stránek situací a záložky `/jak-pomahame`; text posuvníku v heru opakuje nadpis | **bezpečnostní + jazyková**: první osoba, žádné nálepky; 4. karta vede na `/jak-pomahame?sluzba=vztek` (jediný povolený parametr v URL) | nízké: mřížka 2 sloupce, karty se natahují. Pořadí je kotva `#co-se-vam-deje` | K (docs/02 výslovně: zatím v kódu, prochází revizí) | Ne (kód) |
 | `home.entry_points.fallback` | `routes/+page.svelte` | „Nic z toho neodpovídá vaší situaci? Napište nám nebo zavolejte…“ s telefonem a dobou | krátký text, odkaz | kód + const | telefon jako výše | bezpečnostní | nízké (telefon `whitespace-nowrap`) | S (nechat v kódu) | Ne (kód) |
 | `home.process_steps` | `lib/components/ProcessSteps.svelte` | „Jak to u nás probíhá“, 3 kroky (titulek, popis) | seznam položek s poli (`title`, `description`, `description_with_service_choice`) | const (`process-steps.ts`) | jen na úvodu (varianta pro `/jak-pomahame` se dnes nepoužívá) | jazyková | nízké: 3 sloupce od `md`; víc kroků mřížka unese | K (docs/02: zatím v kódu) | Ne (kód) |
@@ -46,7 +46,7 @@ Cesty k souborům webu jsou relativní k `persefona-webapp/src/`, cesty k API k 
 | ID | Komponenta | Co obsahuje | Typ | Zdroj dnes | Opakuje se | Citlivost | Riziko rozložení | Návrh | Editovatelné? |
 |---|---|---|---|---|---|---|---|---|---|
 | `help.meta` | stránka (`<svelte:head>`) | titulek, popis | krátký text | kód | ne | běžná | žádné | S | Fáze 2 |
-| `help.hero` | stránka | horní řádek, H1 s kurzívou, perex, řádek s linkou pomoci | krátký text, odkaz | kód + const (`HELPLINE`) | řádek s linkou pomoci na všech tmavých herech | **bezpečnostní** (linka musí být v heru, stránka nemá CrisisBar) | **vysoké**: dekorativní kosočtverec v `HelpGroupTabs.svelte` navazuje na hero podle změřené výšky hera (431/461/486 px). Delší H1 nebo perex změní výšku a motiv se rozpojí; komentář v komponentě říká „remeasure“ | S | Ne (kód) |
+| `help.hero` | stránka | horní řádek, H1 s kurzívou, perex | krátký text | kód | — | — | **vysoké**: dekorativní kosočtverec v `HelpGroupTabs.svelte` navazuje na hero podle změřené výšky hera (359/389/414 px). Delší H1 nebo perex změní výšku a motiv se rozpojí; komentář v komponentě říká „remeasure“ | S | Ne (kód) |
 | `help.tabs` | `lib/components/HelpGroupTabs.svelte` | instrukce „Vyberte svou situaci…“, 2 záložky (horní řádek s počtem služeb, titulek, nápověda) | krátký text | kód (`GROUPS`) | titulky ≈ `home.entry_points` a karta s linkou v heru úvodu | **bezpečnostní**: výběr se nesmí zapisovat do URL (kromě příchozího `?sluzba=vztek`) | střední: dvě záložky na polovinu šířky; dlouhý titulek zvětší výšku. Počet „4 služby“ / „2 programy“ je text a nesedí, když se změní počet karet | S (doporučuji nechat v kódu) | Ne (kód) |
 | `help.violence.services` | stránka (`SUPPORT_SERVICES`) + `lib/components/ServiceCard.svelte` | 4 karty služeb (titulek, horní štítek, popis, štítky) | seznam položek s poli (`title`, `eyebrow`, `description`, `tags[]`) | kód | popisy služeb volně opakuje `kdo-jsme.about` | **právní** (štítek „Akreditace MSP ČR“ s TODO ověřit); jazyková | nízké: mřížka 2 sloupce; dlouhý `eyebrow` se v rohu karty zalomí vedle čísla. Štítky jsou klíčem `{#each}`, dva stejné štítky v jedné kartě = chyba duplicitního klíče | K | Fáze 2 |
 | `help.violence.strip` | stránka | oranžový pruh „Nevíte, která služba je pro vás?…“, tlačítko, telefon | krátký text, odkaz | kód + const | telefon jako výše | bezpečnostní | nízké | S | Ne (kód) |
@@ -59,7 +59,7 @@ Cesty k souborům webu jsou relativní k `persefona-webapp/src/`, cesty k API k 
 | ID | Komponenta | Co obsahuje | Typ | Zdroj dnes | Opakuje se | Citlivost | Riziko rozložení | Návrh | Editovatelné? |
 |---|---|---|---|---|---|---|---|---|---|
 | `about.meta` | stránka | titulek, popis (s `FOUNDED_YEAR`) | krátký text | kód + const | rok založení v heru, textu a kartě archivu | běžná | žádné | S | Fáze 2 |
-| `about.hero` | stránka | horní řádek, H1 s kurzívou, perex s `FOUNDED_YEAR`, řádek s linkou pomoci | krátký text, odkaz | kód + const | linka pomoci jako výše | bezpečnostní | střední: fotka pod herem je vytažená záporným okrajem přes jeho spodní hranu; delší text jen posune vše dolů | S | Ne (kód) |
+| `about.hero` | stránka | horní řádek, H1 s kurzívou, perex s `FOUNDED_YEAR` | krátký text | kód + const | — | — | střední: fotka pod herem je vytažená záporným okrajem přes jeho spodní hranu; delší text jen posune vše dolů | S | Ne (kód) |
 | `about.photo` | stránka | slot na fotku poradny (dnes čárkovaný rámeček „dodá klient“) | obrázek + alt | kód (TODO) | podobný slot na `/vzdelavani` | jazyková (alt podle skutečného záběru); soukromí (žádné rozpoznatelné osoby) | střední: pevná výška 240/340/440 px, doporučený formát 1320×880; jiný poměr stran se musí ořezat (`object-cover`) | S (obrázek stránky, vzor aboutpage) | Ano – fáze 1 |
 | `about.text` | stránka | 4 odstavce o organizaci ve dvou sloupcích; poslední říká „Jsme zapsaný spolek.“ a odkazuje na výroční zprávy; registrující úřad a akreditace jsou jen jako `TODO` v kódu, na stránce se nezobrazují (úkol 2, viz `04-stav-projektu.md`) | formátovaný text (odstavce, tučné, odkaz) | kód | obsah služeb opakuje `/jak-pomahame` | **právní** (registrace sociální služby, akreditace) | nízké: `md:columns-2`, odstavce se nedělí (`break-inside-avoid`); velmi dlouhý odstavec udělá nevyvážené sloupce | S | Ano – fáze 1 |
 | `about.stats` | stránka (`STATISTICS`) + `lib/components/Stat.svelte` | nadpis „Data za rok 2020“, 4 čísla s popisky | krátký text + seznam položek (`value`, `label`) | kód | ne | **právní/věcná** (čísla musí odpovídat výroční zprávě a roku v nadpisu) | střední: hodnota `text-5xl` ve 4 sloupcích od `lg`; dlouhá hodnota (např. „12 345 678“) přeteče sloupec. Rok v nadpisu je samostatný text, musí se měnit spolu s čísly | S (čísla jako opakovatelná pole stránky) | Ano – fáze 1 |
@@ -72,7 +72,7 @@ Cesty k souborům webu jsou relativní k `persefona-webapp/src/`, cesty k API k 
 | ID | Komponenta | Co obsahuje | Typ | Zdroj dnes | Opakuje se | Citlivost | Riziko rozložení | Návrh | Editovatelné? |
 |---|---|---|---|---|---|---|---|---|---|
 | `news.meta` | stránka | titulek, popis | krátký text | kód | ne | běžná | žádné | S | Fáze 2 |
-| `news.hero` | stránka | horní řádek, H1 s kurzívou, perex, řádek s linkou pomoci | krátký text, odkaz | kód + const | linka pomoci jako výše | bezpečnostní | nízké | S | Ne (kód) |
+| `news.hero` | stránka | horní řádek, H1 s kurzívou, perex | krátký text | kód | — | — | nízké | S | Ne (kód) |
 | `news.featured` | `lib/components/FeaturedArticleCard.svelte` | hlavní článek: obrázek, štítek „Hlavní“, titulek, perex, datum, doba čtení | seznam (1 položka z kolekce) | API `GET /v1/articles` (bez `is_featured`, viz kap. 4.1) | článek je i na úvodu | běžná | střední: obrázek `object-cover` min. 420 px vysoký vedle textu; dlouhý perex kartu prodlouží, obrázek se roztáhne a ořízne | K (existuje) | Existuje |
 | `news.grid` | stránka + `ArticleCard.svelte` (`grid`) | ostatní články, bez stránkování | seznam položek | API | — | běžná | nízké: obrázek s pevnou výškou 186 px | K (existuje) | Existuje |
 | `news.media` | `lib/components/MediaList.svelte` | „Mluvíme o tom i jinde“, řádky výstupů v médiích; sekce je volitelná | seznam položek s poli (viz kap. 4.6) | PREDBEZNE `GET /v1/media` | ne | jazyková (titulky přebírané doslova od redakcí mohou obsahovat „oběť domácího násilí“) | střední: od `md` pevné sloupce 150/auto/130/130 px; dlouhý název média se zalomí. **Klíč `{#each}` je `title`**: dva výstupy se stejným titulkem vyvolají chybu duplicitního klíče | K | Fáze 2 |
@@ -82,7 +82,7 @@ Cesty k souborům webu jsou relativní k `persefona-webapp/src/`, cesty k API k 
 
 | ID | Komponenta | Co obsahuje | Typ | Zdroj dnes | Opakuje se | Citlivost | Riziko rozložení | Návrh | Editovatelné? |
 |---|---|---|---|---|---|---|---|---|---|
-| `article.header` | stránka | „Zpět na aktuality“, datum, doba čtení, titulek, řádek s linkou pomoci | krátký text (z článku) | API `GET /v1/articles/{slug}` | — | bezpečnostní (linka) | nízké: titulek `text-balance`, dlouhé slovo bez mezer může přetéct na 320 px (bez `break-words`) | K (existuje) | Existuje |
+| `article.header` | stránka | „Zpět na aktuality“, datum, doba čtení, titulek | krátký text (z článku) | API `GET /v1/articles/{slug}` | — | — | nízké: titulek `text-balance`, dlouhé slovo bez mezer může přetéct na 320 px (bez `break-words`) | K (existuje) | Existuje |
 | `article.body` | `lib/components/ArticleDetailBody.svelte` | titulní obrázek, perex, `content_html` | obrázek + alt, formátovaný text | API | — | HTML kontrakt (sanitizace v API) | nízké: obrázek pevná výška 240/340/440 px, `object-cover` | K (existuje) | Existuje |
 | `article.advice_box` | `ArticleDetailBody.svelte` | „Zažíváte něco podobného? Ozvěte se, probereme to s vámi.“, tlačítko, telefon | krátký text, odkaz | kód + const | podobné výzvy na dalších stránkách | bezpečnostní | nízké | S (společný text detailu) | Ne (kód) |
 
@@ -91,7 +91,7 @@ Cesty k souborům webu jsou relativní k `persefona-webapp/src/`, cesty k API k 
 | ID | Komponenta | Co obsahuje | Typ | Zdroj dnes | Opakuje se | Citlivost | Riziko rozložení | Návrh | Editovatelné? |
 |---|---|---|---|---|---|---|---|---|---|
 | `edu.meta` | stránka | titulek, popis | krátký text | kód | ne | běžná | žádné | S | Fáze 2 |
-| `edu.hero` | stránka | horní řádek, H1 s kurzívou, perex, 3 štítky (`HERO_TAGS`), řádek s linkou pomoci | krátký text, seznam štítků | kód + const | „Akreditace MPSV“ i v `meta` každého kurzu a v popisu sekce kurzů | **právní** (akreditace); bezpečnostní (linka, ne kontakt na kurzy) | nízké. Štítky jsou klíčem `{#each}` (duplicitní štítek = chyba) | S | Ne (kód) |
+| `edu.hero` | stránka | horní řádek, H1 s kurzívou, perex, 3 štítky (`HERO_TAGS`) | krátký text, seznam štítků | kód + const | „Akreditace MPSV“ i v `meta` každého kurzu a v popisu sekce kurzů | **právní** (akreditace) | nízké. Štítky jsou klíčem `{#each}` (duplicitní štítek = chyba) | S | Ne (kód) |
 | `edu.photo` | stránka | slot na fotku z kurzu (čárkovaný rámeček) | obrázek + alt | kód (TODO) | podobný slot na `/kdo-jsme` | soukromí (účastníci nerozpoznatelní bez souhlasu) | střední: pevná výška 240/340/400 px, doporučeno 1320×800 | S (obrázek stránky) | Fáze 2 |
 | `edu.about` | stránka | 3 odstavce o vzdělávání ve dvou sloupcích | formátovaný text (odstavce) | kód | ne | běžná | nízké | S | Fáze 2 |
 | `edu.courses` | stránka + `lib/components/CourseCard.svelte` | nadpis „Jednodenní kurzy“, popis „Akreditované moduly MPSV, 8 vyučovacích hodin. Klikněte pro detail.“, mřížka karet | krátký text + seznam položek (kap. 5) | API `GET /v1/courses` | — | právní (akreditace) | střední: nadpis a popis jsou natvrdo, **přestanou platit**, když admin přidá dvoudenní kurz nebo jiný rozsah | K (kurzy) + S (nadpis, popis) | Ano – fáze 1 |
@@ -105,7 +105,7 @@ Cesty k souborům webu jsou relativní k `persefona-webapp/src/`, cesty k API k 
 
 | ID | Komponenta | Co obsahuje | Typ | Zdroj dnes | Opakuje se | Citlivost | Riziko rozložení | Návrh | Editovatelné? |
 |---|---|---|---|---|---|---|---|---|---|
-| `course.header` | stránka | „Zpět na kurzy“, obor, titulek, štítky `meta`, řádek s linkou pomoci | krátký text, seznam | API `GET /v1/courses/{slug}` | stejná hlavička v modalu | bezpečnostní (linka) | nízké. `meta` je klíčem `{#each}` | K | Ano – fáze 1 |
+| `course.header` | stránka | „Zpět na kurzy“, obor, titulek, štítky `meta` | krátký text, seznam | API `GET /v1/courses/{slug}` | stejná hlavička v modalu | — | nízké. `meta` je klíčem `{#each}` | K | Ano – fáze 1 |
 | `course.lead` | `CourseDetailBody.svelte` | anotace `detail_lead` (zároveň meta description, ořez na 160 znaků) | krátký text (prostý) | API | — | běžná | nízké | K | Ano – fáze 1 |
 | `course.for_whom_outcome` | `CourseDetailBody.svelte` | „Pro koho je“ a „Co si odnesete“, dva seznamy vedle sebe | seznam krátkých textů | API | — | jazyková | nízké. **Položky jsou klíčem `{#each}`**: dvě stejné položky = chyba | K | Ano – fáze 1 |
 | `course.program` | `CourseDetailBody.svelte` | „Obsah kurzu“, bloky (`no`, `title`, `text`) | seznam položek s poli | API | — | běžná | nízké: číslo bloku ve sloupci 3 rem; delší `no` (víc než ~4 znaky) se zalomí. **`no` je klíčem `{#each}`** | K | Ano – fáze 1 |
@@ -141,14 +141,13 @@ Stránky jen s nadpisem, popisem a větou „Obsah této stránky teprve vznikne
 
 ### 3.1 Rozvržení (`routes/+layout.svelte`)
 
-Odkaz „Přejít na hlavní obsah“, pak `CrisisBar` (jen na světlých stránkách), `Navbar`, obsah, `Footer`. Tmavý hlavičkový pruh mají cesty v `DARK_HEADER_ROUTES` (`/`, `/jak-pomahame`, `/kdo-jsme`, `/vzdelavani`, `/aktuality`) a podstromy `/vzdelavani/`, `/aktuality/`. Ty CrisisBar **nevykreslují**, proto každá z nich nese linku pomoci ve vlastním heru. Prázdné stránky CrisisBar mají.
+Odkaz „Přejít na hlavní obsah“, pak `CrisisBar` (na všech stránkách, přilepený nahoře), `Navbar`, obsah, `Footer`. Tmavý hlavičkový pruh mají cesty v `DARK_HEADER_ROUTES` (`/`, `/jak-pomahame`, `/kdo-jsme`, `/vzdelavani`, `/aktuality`) a podstromy `/vzdelavani/`, `/aktuality/`. Seznam určuje jen vzhled hlavičky, linka pomoci na něm nezávisí a hery ji nenesou.
 
 ### 3.2 Navigace (`lib/components/Navbar.svelte`, `MAIN_NAVIGATION` v `lib/const/site.ts`)
 
-- Logo (dočasně textové, `lib/components/Logo.svelte`; čeká se na SVG), 4 položky hlavní navigace, tlačítko „Potřebuji pomoc“ → `/jak-pomahame`, na tmavé hlavičce i `QuickExitButton`, mobilní menu.
+- Logo (dočasně textové, `lib/components/Logo.svelte`; čeká se na SVG), 4 položky hlavní navigace, tlačítko „Potřebuji pomoc“ → `/jak-pomahame`, mobilní menu. Rychlý odchod je v `CrisisBar` (3.4).
 - Zdroj: const. Odkazy typované jako `Routes`, překlep zachytí `npm run check`.
-- Citlivost: **bezpečnostní** (rychlý odchod v tmavé hlavičce musí být vidět i na mobilu).
-- Riziko: na tmavé hlavičce se položky vejdou až od `lg`; pátá položka nebo delší popisky by se nevešly vedle tlačítek.
+- Riziko: řádková navigace je na tmavé hlavičce až od `lg`; pátou položku a přepínač jazyka přeměří úkol 12 (06, kap. 3.4).
 - Návrh: needitovat (odkazy na stránky, které existují jen v kódu).
 - **Editovatelné:** Ne (kód).
 
@@ -162,7 +161,7 @@ Odkaz „Přejít na hlavní obsah“, pak `CrisisBar` (jen na světlých strán
 
 ### 3.4 CrisisBar a rychlý odchod
 
-- `lib/components/CrisisBar.svelte`: „Linka pomoci {HELPLINE.phones[0]} · {HELPLINE.hours}“ a `QuickExitButton`.
+- `lib/components/CrisisBar.svelte`: „Linka pomoci {HELPLINE.phones[0]} · {HELPLINE.hours}“ a `QuickExitButton`. Na každé stránce, přilepený nahoře i nad otevřeným dialogem kurzu; jediné místo linky pomoci pro celý web.
 - `lib/components/QuickExitButton.svelte` + inline skript v `app.html`: trojí Escape, `location.replace` na `https://www.pocasi.cz` (URL natvrdo v `app.html`, záložně `PUBLIC_QUICK_EXIT_URL`).
 - Citlivost: **bezpečnostní**. Musí fungovat před hydratací a nezávisle na API.
 - Návrh: **needitovat**. Text i cílová URL zůstávají v kódu.
@@ -175,7 +174,7 @@ Odkaz „Přejít na hlavní obsah“, pak `CrisisBar` (jen na světlých strán
 | `SITE_NAME`, `SITE_DESCRIPTION` | název, popis webu | titulky všech stránek, meta úvodu |
 | `FOUNDED_YEAR` | 2007 | `/kdo-jsme` (meta, hero, text, karta archivu) |
 | `CONTACT` | organizace, ulice, PSČ, město, IČ, datová schránka | patička |
-| `HELPLINE` | 2 telefony, 2 e-maily, `hours` „po–pá 9:00–17:00“ | CrisisBar, hero úvodu, hery tmavých stránek, výzvy, patička, chybová stránka (úkol 2, viz `04-stav-projektu.md`) (první telefon skoro všude, druhý a e-maily jen v patičce) |
+| `HELPLINE` | 2 telefony, 2 e-maily, `hours` „po–pá 9:00–17:00“ | CrisisBar, hero úvodu, výzvy, patička, chybová stránka (úkol 2, viz `04-stav-projektu.md`) (první telefon skoro všude, druhý a e-maily jen v patičce) |
 | `OPENING_HOURS` | strojová podoba doby (dny, od, do) | jen `lib/helpline-status.ts`, který web dnes nevykresluje (zmínka jen v komentáři `app.css`); TODO v kódu: editovat spolu s `HELPLINE.hours` |
 | `EDUCATION_CONTACT` | e-mail (TODO: neověřený), telefon (stejný jako 2. telefon linky), `hours` doba pro objednávky kurzů (TODO: neověřená) (úkol 2, viz `04-stav-projektu.md`) | `/vzdelavani` (výzva), detail kurzu (jen e-mail) |
 | `AGGRESSION_SUPPORT` | telefon, e-mail (e-mail se nikde nevykresluje) | hero úvodu, `/jak-pomahame` |
@@ -367,7 +366,7 @@ Původní návrh kategorií z analýzy. Platná rozhodnutí jsou ve sloupci Edit
 **Bezpečnost**
 
 - Kontakty z API: výpadek nebo chybná hodnota z adminu by vzala lidem v tísni číslo. Bez fallbacku na konstanty se kontakty nesmí přesunout do API; telefon potřebuje validaci formátu (`tel:` se skládá odstraněním mezer).
-- Linka pomoci je v herech tmavých stránek kódem každé stránky. Editovatelný hero nesmí dovolit řádek s linkou odstranit.
+- Linka pomoci je v `CrisisBar` v kořenovém rozvržení, nezávisle na obsahu stránek. Editovatelný hero ji nemůže odstranit ani odsunout.
 - `HelpGroupTabs` a vstupní body: URL smí nést jen `?sluzba=vztek`. Editovatelné cíle odkazů by to mohly obejít; cíle vybírat z pevného seznamu, ne psát.
 - Výzvy na `/vzdelavani` a v detailu kurzu vedou na kontakt pro objednávky, ne na linku pomoci. Kdyby byly editovatelné, hrozí záměna.
 - Modal kurzu: Escape bez `stopPropagation` (dnes správně, `stopPropagation` je jen u kliknutí do karty).
@@ -485,39 +484,9 @@ Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle
    - zastaralý komentář v `routes/aktuality/+page.server.ts`.
 2. **Úkol 3: základ vzhledu adminu** podle plánu v `00-pracovni-postup.md`, **hotovo** (větev `feat/admin-ui-foundation`), viz `04-stav-projektu.md`.
 3. **Úkol 4: návrh datového modelu a API pro fázi 1**: kurzy (úprava modelu podle Q4 b), převzetí `wip/admin-courses` podle kap. 5.3), Kdo jsme (singleton: text, statistiky, fotka), výroční zprávy (PDF), projekty a roky podpory (víceleté projekty podle Q5). Výstup je návrh ke schválení, ne implementace.
-4. **Implementace fáze 1** v pořadí: kurzy (úkol 5, **hotovo**, viz `04-stav-projektu.md`) → Kdo jsme (úkol 6, **hotovo**, sloučeno) → výroční zprávy (úkol 7, **hotovo**, sloučeno; sekce na Kdo jsme, odkazy z věty a patičky vedou na `/kdo-jsme#vyrocni-zpravy`, archiv `/vyrocni-zpravy` odložený) → projekty a roky podpory (úkol 8, **hotovo**, sloučeno, viz `04-stav-projektu.md`; roky 2005 až příští rok, publikovaný rok bez projektů se na webu nezobrazí, výzva „Chci podpořit“ je vidět vždy). **Obsahová část fáze 1 je tím hotová**; před spuštěním zbývají úkol „Linka pomoci na mobilu“ (bod 5), zpětné vazby a média (bod 7) a skutečný obsah od klientky (K1–K7 v `03-otevrene-otazky.md`). Pořadí změněno 2026-12-23: nejdřív se dokončí obsahové úkoly 6–8, linka pomoci na mobilu jde až po nich spolu s úkolem 9 „Podmínka spuštění“ (oba jsou podmínkou spuštění).
-5. **Úkol „Linka pomoci na mobilu“** (před spuštěním, po úkolech 6–8, spolu s úkolem 9 „Podmínka spuštění“): na mobilu není linka pomoci vidět bez posouvání na `/`, `/kdo-jsme`, `/vzdelavani` a na detailu kurzu (porušuje `docs/02` webu). Řeší se společně pro všechny stránky s tmavým herem. Podmínka spuštění.
-
-   Měření z úkolu 5 (Playwright, stránka nahoře, svislá pozice prvního odkazu `tel:` v px; viditelná výška okna 568, resp. 667 px):
-
-   | Stránka | 320 × 568 px | 375 × 667 px |
-   |---|---|---|
-   | `/` | 948–992, není vidět | 824–868, není vidět |
-   | `/kdo-jsme` | 569–613, není vidět | 505–549, vidět |
-   | `/vzdelavani` | 685–729, není vidět | 650–694, není vidět |
-   | detail kurzu, název 53 znaků („Oznamovací povinnost vyplývající z trestního zákoníku“) | 504–596, není vidět | 457–525, vidět |
-   | detail kurzu, název 120 znaků s dlouhými slovy | 781–873, není vidět | 669–737, není vidět |
-   | `/jak-pomahame` (pro srovnání) | 490–534, vidět | 417–461, vidět |
-   | `/aktuality` (světlá hlavička s CrisisBar) | 419–463, vidět | 413–457, vidět |
-
-   Měření z úkolu 9 (2026-12-27, produkční build, stejná metoda; na 768 px výška okna 1024 px, na 1280 px 800 px). Hodnoty úvodu jsou stejné s daty, bez dat i při vypnutém a zaseknutém API:
-
-   | Stránka | 320 × 568 px | 375 × 667 px | 768 × 1024 px | 1280 × 800 px |
-   |---|---|---|---|---|
-   | `/` | 948–992, není vidět | 824–868, není vidět | 750–794, vidět | 735–779, vidět |
-   | detail článku, název na limitu 300 znaků s dlouhým slovem | 768–812, není vidět | 714–758, není vidět | 579–623, vidět | 916–960, **není vidět** |
-
-   U článku s názvem na limitu je tedy linka pod okrajem i na počítači (1280 × 800 px); řešení jen pro mobil nestačí.
-
-   Varianty k posouzení (rozhodnutí před implementací):
-
-   - kompaktní linka nebo `CrisisBar` i na stránkách s tmavým herem, jen na mobilu;
-   - linka pomoci v hlavičce u tlačítka Rychlý odchod;
-   - přeskládání hera (linka nad nadpisem nebo hned pod ním).
-
-   Do úkolu patří i detail článku: název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit názvu zkrátil na 120 znaků (úkol 5), na 320 × 568 px to samo nestačí. Ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a vyřešit ji stejnou variantou jako ostatní stránky (případně zkrátit limit názvu článku v API).
-
+4. **Implementace fáze 1** v pořadí: kurzy (úkol 5, **hotovo**, viz `04-stav-projektu.md`) → Kdo jsme (úkol 6, **hotovo**, sloučeno) → výroční zprávy (úkol 7, **hotovo**, sloučeno; sekce na Kdo jsme, odkazy z věty a patičky vedou na `/kdo-jsme#vyrocni-zpravy`, archiv `/vyrocni-zpravy` odložený) → projekty a roky podpory (úkol 8, **hotovo**, sloučeno, viz `04-stav-projektu.md`; roky 2005 až příští rok, publikovaný rok bez projektů se na webu nezobrazí, výzva „Chci podpořit“ je vidět vždy). **Obsahová část fáze 1 je tím hotová**; před spuštěním zbývají zpětné vazby a média (bod 7) a skutečný obsah od klientky (K1–K7 v `03-otevrene-otazky.md`). Pořadí změněno 2026-12-23: nejdřív se dokončí obsahové úkoly 6–8, linka pomoci na mobilu jde až po nich spolu s úkolem 9 „Podmínka spuštění“ (oba jsou podmínkou spuštění).
+5. **Úkol L „Linka pomoci na mobilu“, hotovo** (větev `fix/mobile-helpline`, čeká na sloučení), viz `04-stav-projektu.md`. Vybraná varianta A: `CrisisBar` na všech stránkách, přilepený nahoře, jediné místo linky pomoci; hery ji nenesou. Telefon je na 320 × 568, 375 × 667, 768 × 1024 i 1280 × 800 px 6–50 px od horního okraje i s názvem článku na 300 a kurzu na 120 znaků. Předtím byl pod okrajem na úvodu, Kdo jsme, Vzdělávání a na detailech, u článku s nejdelším názvem i na 1280 × 800 px. Hlídá to `e2e/crisis-bar.test.ts` ve webu. Limit názvu článku v API se neměnil.
 6. **Fáze 2** (úkoly 11–19) podle [06-navrh-faze-2.md](06-navrh-faze-2.md), **schváleno 2026-12-27**, v pořadí 9 → Linka pomoci na mobilu → 11 až 19: základ angličtiny → kontakty a navigace → bezpečné psaní online → stránky a dokumenty → pojmy → služby → vzdělávání → mediální výstupy → zapnutí angličtiny.
-7. **Úkol 9 „Podmínka spuštění“, hotovo** (větev `fix/launch-placeholders`, čeká na sloučení), viz `04-stav-projektu.md`: Aktuality bez ukázkových dat (úvod, výpis, detail), smazaný stub `sponsors` (kap. 4.5), časový limit klienta API 3 s a souběžné načítání sekcí (06, kap. 1.4). Zpětné vazby a média odstraní z ukázek úkoly 17 a 18. Kdyby se web spouštěl dřív, musí se obě sekce skrýt.
+7. **Úkol 9 „Podmínka spuštění“, hotovo** (větev `fix/launch-placeholders`, sloučeno), viz `04-stav-projektu.md`: Aktuality bez ukázkových dat (úvod, výpis, detail), smazaný stub `sponsors` (kap. 4.5), časový limit klienta API 3 s a souběžné načítání sekcí (06, kap. 1.4). Zpětné vazby a média odstraní z ukázek úkoly 17 a 18. Kdyby se web spouštěl dřív, musí se obě sekce skrýt.
 
 **Podmínka spuštění:** před produkcí musí mít každá sekce s fallbackem na ukázková data (`PREDBEZNE`) data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) ani neschválené pracovní texty (pojmy, dokumenty, služby) se nesmí zobrazit veřejně. Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (bod 5) a zaseknuté API nesmí zdržet žádnou stránku s linkou pomoci (bod 7). Zapsáno i v `03-otevrene-otazky.md` a `04-stav-projektu.md`.

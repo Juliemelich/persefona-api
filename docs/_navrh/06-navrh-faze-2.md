@@ -153,7 +153,7 @@ CREATE TABLE about_page_translations (
 ### 2.6 Bezpečnostní prvky
 
 - **Rychlý odchod** je v `app.html` a funguje na všech cestách. Přeloží se jen popisek („Quick exit · Esc“) a text pro čtečky. Cíl i titulek „Počasí“ zůstávají stejné: jedna cesta kódem znamená méně míst, kde se může rozbít.
-- **CrisisBar a linka v heru** platí stejně. **Jestli se na lince domluví anglicky, musí potvrdit organizace** ([K18]); do té doby web anglickou pomoc po telefonu neslibuje.
+- **CrisisBar** platí stejně (od úkolu L jediné místo linky pomoci, hery ji nenesou). **Jestli se na lince domluví anglicky, musí potvrdit organizace** ([K18]); do té doby web anglickou pomoc po telefonu neslibuje.
 - **`/en/hide-your-visit` je podmínkou zapnutí angličtiny**, ne doplněk.
 - Odkazy na jen české stránky nesou „(in Czech)“.
 
@@ -260,6 +260,8 @@ Změřeno v Playwright na běžícím webu, položka a přepínač dočasně vlo
 Řešení (schváleno **[U24]** a)): řádková navigace na tmavé hlavičce až od `xl` (1280 px), na světlé od `lg` (1024 px); níž menu. „Potřebuji pomoc“ a „Rychlý odchod“ zůstávají na všech šířkách jako dnes. Přepínač jazyka je v řádku až od `xl`. Do mobilní hlavičky se nevejde: na 320 px je na jeden řádek potřeba 337 px a k dispozici jen 288 už dnes. Alternativa, vyhodit z hlavičky „Potřebuji pomoc“, by ubrala nejdůležitější tlačítko.
 
 Úkol **Linka pomoci na mobilu** mění stejnou hlavičku. Udělá se proto dřív (kap. 11), jinak by se hlavička přeměřovala dvakrát (schváleno **[U27]** a)).
+
+> **Poznámka po úkolu L (2026-12-27): úkol 12 má navigaci přeměřit, U24 nemusí být potřeba.** Rychlý odchod je teď v pruhu nad hlavičkou na všech stránkách, tabulka výše proto pro tmavou hlavičku neplatí. Měření z návrhu úkolu L (tmavá hlavička): čtyři položky mají na 1024 px volných 211 px a na 1280 px 467 px, pět položek 110 px na 1024 px, pět položek s přepínačem 283 px na 1280 px. Na 1024 px s přepínačem by zbývalo asi 33 px (odhad, neměřeno). Řádková navigace by tak na tmavé hlavičce mohla zůstat od `lg`.
 
 ### 3.5 Přenos obsahu a testy
 

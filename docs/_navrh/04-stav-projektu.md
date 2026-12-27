@@ -6,62 +6,42 @@ Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](
 
 ## Repozitáře
 
-Stav k 2026-12-27 (začátek úkolu 9): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
+Stav k 2026-12-27 (začátek úkolu L): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
 
-- `persefona-api`: `main` na `0cd6a4c` (sloučený návrh fáze 2, úkol 10).
-- `persefona-webapp`: `main` na `cf413d5` (sloučený úkol 8).
+- `persefona-api`: `main` na `aaee2e0` (sloučený úkol 9).
+- `persefona-webapp`: `main` na `bc611d4` (sloučený úkol 9).
 - `persefona-admin`: `main` na `0d63b1b` (sloučený úkol 8).
 - Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
-- Rozpracovaná větev `fix/launch-placeholders` (úkol 9) v `persefona-webapp` a `persefona-api` (jen dokumentace), lokálně; hotová, čeká na push a sloučení uživatelky. Další v pořadí je Linka pomoci na mobilu.
+- Rozpracovaná větev `fix/mobile-helpline` (úkol L) v `persefona-webapp` a `persefona-api` (jen dokumentace), lokálně; hotová, čeká na push a sloučení uživatelky. Další v pořadí je úkol 11 (základ angličtiny).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
-## Před spuštěním: Linka pomoci na mobilu (po úkolech 6–8, spolu s úkolem 9)
+## Úkol L: Linka pomoci na mobilu (`fix/mobile-helpline`)
 
-Pořadí změněno 2026-12-23: nejdřív se dokončí obsahové úkoly fáze 1 (6 Kdo jsme, 7 výroční zprávy, 8 projekty), tento úkol jde až po nich spolu s úkolem 9 „Podmínka spuštění“. Oba jsou podmínkou spuštění.
+Hotovo 2026-12-27, čeká na sloučení. Jen web, v API repu jen dokumentace. Podmínka spuštění „linka pomoci vidět bez posouvání“ je tím po sloučení splněná.
 
-Na mobilu není linka pomoci vidět bez posouvání na `/`, `/kdo-jsme`, `/vzdelavani` a na detailu kurzu, což porušuje `persefona-webapp/docs/02-obsah-a-jazyk.md`. Týká se všech stránek s tmavým herem; řeší se společně jedním úkolem. V úkolu 5 se hlavička detailu kurzu záměrně neměnila (limit názvu kurzu 120 znaků zůstává). Je to **podmínka spuštění** (viz Před produkcí).
+**Rozhodnutí:** varianta A, pruh `CrisisBar` na všech stránkách včetně chybových, přilepený nahoře i při posouvání. Zamítnuto: telefon v hlavičce (s pátou položkou a přepínačem se na 1280 px nevejde, chybí 72 px) a linka nad nadpisem v heru (kopie na každé stránce). Návrh ve Figmě není.
 
-Měření z úkolu 5 (Playwright, stránka nahoře, svislá pozice prvního odkazu `tel:` v px; viditelná výška okna 568, resp. 667 px):
-
-| Stránka | 320 × 568 px | 375 × 667 px |
-|---|---|---|
-| `/` | 948–992, není vidět | 824–868, není vidět |
-| `/kdo-jsme` | 569–613, není vidět | 505–549, vidět |
-| `/vzdelavani` | 685–729, není vidět | 650–694, není vidět |
-| detail kurzu, název 53 znaků („Oznamovací povinnost vyplývající z trestního zákoníku“) | 504–596, není vidět | 457–525, vidět |
-| detail kurzu, název 120 znaků s dlouhými slovy | 781–873, není vidět | 669–737, není vidět |
-| `/jak-pomahame` (pro srovnání) | 490–534, vidět | 417–461, vidět |
-| `/aktuality` (světlá hlavička s CrisisBar) | 419–463, vidět | 413–457, vidět |
-
-Měření z úkolu 9 (2026-12-27, produkční build, stejná metoda; na 768 px výška okna 1024 px, na 1280 px 800 px). Hodnoty úvodu jsou stejné s daty, bez dat i při vypnutém a zaseknutém API:
-
-| Stránka | 320 × 568 px | 375 × 667 px | 768 × 1024 px | 1280 × 800 px |
-|---|---|---|---|---|
-| `/` | 948–992, není vidět | 824–868, není vidět | 750–794, vidět | 735–779, vidět |
-| detail článku, název na limitu 300 znaků s dlouhým slovem | 768–812, není vidět | 714–758, není vidět | 579–623, vidět | 916–960, **není vidět** |
-
-U článku s názvem na limitu je tedy linka pod okrajem i na počítači (1280 × 800 px); řešení jen pro mobil nestačí.
-
-Varianty k posouzení (rozhodnutí před implementací):
-
-- kompaktní linka nebo `CrisisBar` i na stránkách s tmavým herem, jen na mobilu;
-- linka pomoci v hlavičce u tlačítka Rychlý odchod;
-- přeskládání hera (linka nad nadpisem nebo hned pod ním).
-
-Do úkolu patří i detail článku: název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit názvu zkrátil na 120 znaků (úkol 5), na 320 × 568 px to samo nestačí. Ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a vyřešit ji stejnou variantou jako ostatní stránky (případně zkrátit limit názvu článku v API).
+- **Pruh je jediné místo linky pomoci pro celý web.** Hery ji už nenesou. Na úvodu zůstává karta se dvěma telefony, protože rozlišuje dvě situace; na 1280 × 800 px jsou obě čísla dál vidět (743–787 px).
+- **Výška** 72 px do 639 px, od 640 px 56 px (`--crisis-bar-height` v `app.css`). Telefon i Rychlý odchod mají cíl 44 px a nelámou se ani na 320 px. „Zdarma a anonymně“ je v pruhu od 1024 px.
+- **Poloha telefonu** je na všech stránkách a rozměrech stejná: 6–50 px od horního okraje, nezávisle na délce názvů (článek 300, kurz 120 znaků).
+- **Kontrast:** číslo a text Rychlého odchodu 16,34:1, popisek a doba 10,79:1, okraj Rychlého odchodu 4,35:1 (dřív 2,66:1).
+- **Fokus a kotvy (WCAG 2.4.11):** `scroll-padding-top` stránky se počítá z výšky pruhu. Nové sekce s kotvou (např. pojmy v úkolu 15) vlastní `scroll-margin` nepotřebují.
+- **Dialog detailu kurzu** začíná pod pruhem; Rychlý odchod, telefon i trojí Escape fungují i s otevřeným dialogem. Klávesnice zůstává uvnitř dialogu, cestou ven je trojí Escape.
+- **Test** `e2e/crisis-bar.test.ts` (86 testů s `homepage.test.ts`, falešné API v `e2e/fake-api.mjs`, bez databáze): `npx playwright test`. V CI neběží.
+- **Navigace:** přesunem Rychlého odchodu do pruhu se v tmavé hlavičce uvolnilo 200 px, viz poznámka v [06](06-navrh-faze-2.md), kap. 3.4.
 
 ## Úkol 9: podmínka spuštění (`fix/launch-placeholders`)
 
-Hotovo 2026-12-27, čeká na sloučení. Jen web, v API repu jen dokumentace.
+Hotovo 2026-12-27, sloučeno. Jen web, v API repu jen dokumentace.
 
 - **Časový limit:** každý požadavek klienta API na webu končí po 3 s včetně čtení těla (`REQUEST_TIMEOUT_MS`). Vypršení se chová jako výpadek API: sekce s neutrální větou nebo bez vykreslení, detail článku a kurzu `503`.
 - **Souběžné načítání:** Kdo jsme, Vzdělávání, Aktuality a sitemap načítají sekce najednou. Změřeno na produkčním buildu proti API, které neodpovídá: stránky se načtou za 3,1–3,5 s, stránka bez dat z API hned.
 - **Aktuality jen z API:** `placeholder-articles.ts` je smazaný. Úvod: bez článků se blok novinek nevykreslí, při chybě nadpis a neutrální věta. `/aktuality`: „Zatím tu nic nového nemáme.“, při chybě „Seznam se teď nepodařilo načíst…“. Detail: `404` jen při skutečném `404` z API, jinak `503`. Dlouhá slova v článcích se zalamují.
 - **Stub `sponsors`** je smazaný (endpoint, typ, registrace).
 - **Zbývají ukázková data zpětných vazeb a mediálních výstupů** (jediné výjimky v `placeholder-imports.test.ts`), odstraní je úkoly 17 a 18. **Kdyby se web spouštěl před úkoly 17 a 18, musí se obě sekce skrýt**, jinak by se vymyšlené citace a výstupy zobrazily veřejně.
-- Linka pomoci je na úvodu, `/aktuality` i detailu ve všech stavech (data, prázdno, vypnuté i zaseknuté API). Na mobilu je na úvodu a u článku s velmi dlouhým názvem dál pod okrajem obrazovky; to řeší úkol „Linka pomoci na mobilu“.
+- Linka pomoci je na úvodu, `/aktuality` i detailu ve všech stavech (data, prázdno, vypnuté i zaseknuté API). Viditelnost na mobilu vyřešil úkol L.
 
 ## Úkol 10: návrh fáze 2 (`docs/phase-2-design`, sloučeno do `main`)
 
