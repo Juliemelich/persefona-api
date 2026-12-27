@@ -263,6 +263,8 @@ Změřeno v Playwright na běžícím webu, položka a přepínač dočasně vlo
 
 > **Poznámka po úkolu L (2026-12-27): úkol 12 má navigaci přeměřit, U24 nemusí být potřeba.** Rychlý odchod je teď v pruhu nad hlavičkou na všech stránkách, tabulka výše proto pro tmavou hlavičku neplatí. Měření z návrhu úkolu L (tmavá hlavička): čtyři položky mají na 1024 px volných 211 px a na 1280 px 467 px, pět položek 110 px na 1024 px, pět položek s přepínačem 283 px na 1280 px. Na 1024 px s přepínačem by zbývalo asi 33 px (odhad, neměřeno). Řádková navigace by tak na tmavé hlavičce mohla zůstat od `lg`.
 
+> **Poznámka po úkolu 11 (2026-12-27): přepínač jazyka mezi 1024 a 1279 px vyřeší úkol 12.** Přepínač je dnes v řádku hlavičky od 1280 px, níž v menu a na všech šířkách v patičce. Mezi 1024 a 1279 px (na světlé hlavičce už od 768 px) se ale místo menu ukazuje řádková navigace, takže je přepínač jen v patičce. Změřeno na `/kdo-jsme` (tmavá hlavička, čtyři položky bez přepínače): na 1024 px zbývá 211 px, přepínač by se tedy vešel. O umístění rozhodne úkol 12 spolu s přeměřením navigace s pátou položkou; má platit, že přepínač je na každé šířce buď v řádku, nebo v menu.
+
 ### 3.5 Přenos obsahu a testy
 
 Přenáší se jen kontakty z `site.ts`; hodiny, cestu, terénní služby a účet dodá organizace ([K12]). Testy: překryv a pořadí intervalů, skládání hodin v obou jazycích („po–čt 9:00–17:00, pá 9:00–12:00“), výpadek API (telefony a adresa zůstanou), `CONTACT` a účet jen na jednom místě, navigace na 1023, 1024, 1279 a 1280 px.
