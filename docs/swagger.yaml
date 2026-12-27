@@ -58,6 +58,30 @@ components:
           example: 2 859
           type: string
       type: object
+    AboutPageStatLabel:
+      properties:
+        label:
+          example: consultations in person, by phone, email and chat
+          type: string
+        source_label:
+          example: konzultací osobně, telefonem, e-mailem i chatem
+          type: string
+      type: object
+    AboutPageTranslationRequest:
+      properties:
+        photo_alt:
+          example: Counselling room
+          maxLength: 300
+          type: string
+        stats_labels:
+          items:
+            $ref: '#/components/schemas/AboutPageStatLabel'
+          type: array
+          uniqueItems: false
+        text_html:
+          example: <p>Persefona was founded in Brno in 2007.</p>
+          type: string
+      type: object
     AdminAboutPage:
       properties:
         created_at:
@@ -86,9 +110,52 @@ components:
         text_html:
           example: <p>Persefona vznikla v roce 2007 v Brně.</p>
           type: string
+        translations:
+          $ref: '#/components/schemas/AdminAboutPageTranslations'
         updated_at:
           example: "2026-01-02T03:04:05Z"
           type: string
+      type: object
+    AdminAboutPageTranslation:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        is_outdated:
+          example: false
+          type: boolean
+        photo_alt:
+          example: Counselling room
+          type: string
+        published_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        stats_labels:
+          items:
+            $ref: '#/components/schemas/AboutPageStatLabel'
+          type: array
+          uniqueItems: false
+        status:
+          enum:
+          - missing
+          - draft
+          - published
+          example: draft
+          type: string
+        text_html:
+          example: <p>Persefona was founded in Brno in 2007.</p>
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+      type: object
+    AdminAboutPageTranslations:
+      properties:
+        en:
+          $ref: '#/components/schemas/AdminAboutPageTranslation'
       type: object
     AdminAnnualReport:
       properties:
@@ -1089,7 +1156,20 @@ paths:
       description: 'Returns the "Kdo jsme" page: sanitized text_html, the figures
         with their year and the photo. The page always exists and is always public.
         Without figures stats is [] and stats_year null; without a photo photo_url,
-        photo_url_large and photo_alt are null.'
+        photo_url_large and photo_alt are null. With lang=en it returns the published
+        English translation: figures in English number format ("2,859"), without the
+        figures that have no translated label, and without the photo when its alt
+        text is not translated. A missing or unpublished translation is 404 "Translation
+        not available."; Czech is never returned in its place.'
+      parameters:
+      - description: Language, Czech by default
+        in: query
+        name: lang
+        schema:
+          enum:
+          - cs
+          - en
+          type: string
       responses:
         "200":
           content:
@@ -1097,6 +1177,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/Response-AboutPage'
           description: About page retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unsupported language
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation not available
         "500":
           content:
             application/json:
@@ -1109,7 +1201,10 @@ paths:
   /v1/admin/about-page:
     get:
       description: Returns the "Kdo jsme" page with the stored stats_year (also without
-        figures) and the stored photo_alt (also without a photo).
+        figures) and the stored photo_alt (also without a photo). translations.en
+        carries the English translation with its status (missing, draft, published);
+        is_outdated is true when the Czech text, a figure label or the alt text has
+        changed since the translation was last saved.
       responses:
         "200":
           content:
@@ -1255,7 +1350,8 @@ paths:
         the one stored before; otherwise 400 on photo_alt. Stores freshly encoded
         JPEG variants without source metadata and without cropping (md up to 960 px
         and lg up to 1920 px wide, aspect ratio kept, never enlarged) under new URLs
-        and replaces any previous photo.'
+        and replaces any previous photo. The alt text of every translation is cleared,
+        because it described the previous photo.'
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -1320,6 +1416,273 @@ paths:
       security:
       - CookieAuth: []
       summary: Upload about page photo (admin)
+      tags:
+      - admin-about-page
+  /v1/admin/about-page/translations/{lang}:
+    delete:
+      description: Permanently removes a draft or published translation. The Czech
+        page is not affected.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Language of the translation
+        in: path
+        name: lang
+        required: true
+        schema:
+          enum:
+          - en
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAboutPage'
+          description: Translation deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unsupported language
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Delete about page translation (admin)
+      tags:
+      - admin-about-page
+    put:
+      description: Stores the whole translation; without one, a draft is created.
+        All three fields are required ("Field is required." when missing or null),
+        but a draft may leave them empty. text_html uses the same HTML profile and
+        limits as the Czech text. stats_labels pairs a translated label (at most 120
+        characters, unique) with a figure by its Czech source_label, which must belong
+        to a current figure; a blank label means the figure is not translated. photo_alt
+        has at most 300 characters. Saving marks the translation as up to date with
+        the current Czech texts. A published translation must keep its text and must
+        not contain the marker [WORKING DRAFT] in any field ("Remove the working text
+        marker before publishing."). Saving unchanged content changes nothing.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Language of the translation
+        in: path
+        name: lang
+        required: true
+        schema:
+          enum:
+          - en
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AboutPageTranslationRequest'
+              description: Whole translation
+              summary: request
+        description: Whole translation
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAboutPage'
+          description: Translation saved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Unsupported language, invalid request body or field values
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Save about page translation (admin)
+      tags:
+      - admin-about-page
+  /v1/admin/about-page/translations/{lang}/publish:
+    post:
+      description: Makes the translation available at GET /v1/about-page?lang=…. It
+        must have a text and no field may contain the marker [WORKING DRAFT]. An outdated
+        translation can be published.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Language of the translation
+        in: path
+        name: lang
+        required: true
+        schema:
+          enum:
+          - en
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAboutPage'
+          description: Translation published
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Unsupported language, missing text or working text marker
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation is already published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Publish about page translation (admin)
+      tags:
+      - admin-about-page
+  /v1/admin/about-page/translations/{lang}/unpublish:
+    post:
+      description: Turns a published translation back into a draft. The Czech page
+        stays public.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Language of the translation
+        in: path
+        name: lang
+        required: true
+        schema:
+          enum:
+          - en
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminAboutPage'
+          description: Translation unpublished
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unsupported language
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation is not published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Unpublish about page translation (admin)
       tags:
       - admin-about-page
   /v1/admin/annual-reports:
@@ -4061,7 +4424,17 @@ paths:
     get:
       description: Returns published, non-deleted annual reports, newest year first,
         without paging. An empty result is an empty array. title is "Výroční zpráva
-        {year}"; file_url opens the PDF inline (GET /files/{key}).
+        {year}", with lang=en "Annual report {year}"; the reports themselves are the
+        same in every language (Czech PDFs). file_url opens the PDF inline (GET /files/{key}).
+      parameters:
+      - description: Language of the title, Czech by default
+        in: query
+        name: lang
+        schema:
+          enum:
+          - cs
+          - en
+          type: string
       responses:
         "200":
           content:
@@ -4069,6 +4442,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Response-array_AnnualReport'
           description: Annual reports retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unsupported language
         "500":
           content:
             application/json:
