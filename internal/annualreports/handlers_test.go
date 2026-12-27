@@ -183,6 +183,26 @@ func TestListPublishedShape(t *testing.T) {
 	}
 }
 
+func TestListPublishedInEnglishTranslatesOnlyTheTitle(t *testing.T) {
+	svc := &fakeService{reports: []*AnnualReport{published()}}
+	do := newRouter(svc, nil, "")
+	czech := do(http.MethodGet, "/v1/annual-reports", nil, "")
+	if res := do(http.MethodGet, "/v1/annual-reports?lang=cs", nil, ""); res.body != czech.body {
+		t.Fatalf("lang=cs must equal the default, got %s", res.body)
+	}
+	res := do(http.MethodGet, "/v1/annual-reports?lang=en", nil, "")
+	want := strings.ReplaceAll(czech.body, "Výroční zpráva 2024", "Annual report 2024")
+	if res.status != http.StatusOK || res.body != want || want == czech.body {
+		t.Fatalf("got %d %s", res.status, res.body)
+	}
+	for _, lang := range []string{"de", ""} {
+		res := do(http.MethodGet, "/v1/annual-reports?lang="+lang, nil, "")
+		if res.status != http.StatusBadRequest || strings.TrimSpace(res.body) != `{"message":"Unsupported language."}` {
+			t.Errorf("lang=%q: got %d %s", lang, res.status, res.body)
+		}
+	}
+}
+
 func TestListPublishedEmptyIsArray(t *testing.T) {
 	do := newRouter(&fakeService{reports: []*AnnualReport{}}, nil, "")
 	if res := do(http.MethodGet, "/v1/annual-reports", nil, ""); res.status != http.StatusOK || res.body != "{\"data\":[]}\n" {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 var (
@@ -48,6 +49,15 @@ type AnnualReport struct {
 
 // Title is the display title built from the year; it is not stored.
 func (r *AnnualReport) Title() string {
+	return r.TitleIn(translation.Czech)
+}
+
+// TitleIn is the title in lang. Only the title is translated: the PDF and
+// its download name stay Czech.
+func (r *AnnualReport) TitleIn(lang translation.Language) string {
+	if lang == translation.English {
+		return fmt.Sprintf("Annual report %d", r.Year)
+	}
 	return fmt.Sprintf("Výroční zpráva %d", r.Year)
 }
 
