@@ -1,12 +1,14 @@
 # Persefona — návrh fáze 2
 
-Stav: **návrh ke schválení** (2026-12-27), nic není implementované.
+Stav: schváleno 2026-12-27
+
+Rozhodnutí uživatelky jsou zapsaná u otázek v kap. 13.1 a promítnutá do textu. Zatím nic není implementované, pořadí úkolů je v kap. 11.
 
 Podklady k 2026-12-27: `persefona-api` `main` (`06c01c2`), `persefona-webapp` `main` (`cf413d5`), `persefona-admin` `main` (`0d63b1b`); [SECTIONS.md](SECTIONS.md), [05-navrh-faze-1.md](05-navrh-faze-1.md) (dál jen „05“), [03-otevrene-otazky.md](03-otevrene-otazky.md), `persefona-webapp/docs/02-obsah-a-jazyk.md` (dál „docs/02“). Vnější zdroje jsou uvedené u tvrzení; co se nepodařilo ověřit, je tak označené.
 
 Rozsah určila uživatelka: Vzdělávání, mediální výstupy, stránky a dokumenty, kontakty, chat, vysvětlení pojmů, služby a angličtina pro nosné stránky.
 
-Otázky jsou v kap. 13. Číslování navazuje na 05, aby se značky nepletly: **[U13]** a dál rozhoduje uživatelka, **[K8]** a dál organizace. Text popisuje doporučenou variantu.
+Otázky jsou v kap. 13. Číslování navazuje na 05, aby se značky nepletly: **[U13]** a dál rozhoduje uživatelka, **[K8]** a dál organizace. Text popisuje schválenou variantu; u otázek organizace platí, dokud organizace neodpoví.
 
 **Splněný požadavek organizace: statistiky na Kdo jsme.** Ověřeno v kódu (`internal/aboutpage/validation.go`, `kdo-jsme/+page.svelte`): 0 až 8 údajů v libovolném pořadí, u každého vlastní číslo (do 12 znaků) a vlastní popisek (do 120 znaků), rok 1990 až příští rok. Bez údajů se sekce nezobrazí. Ve fázi 2 se nic nemění, přibude jen překlad popisků (kap. 2.4).
 
@@ -31,7 +33,7 @@ Nový profil `richtext.SanitizeListHTML` je podmnožina článku: detail služby
 Pojmy, dokumenty, služby i pracovní překlady vzniknou jako koncepty k revizi. Dvě pojistky:
 
 1. Seedy (`make seed-pages`, `make seed-services`) běží jen lokálně a vkládají jen **koncepty**.
-2. Pracovní text obsahuje značku `[PRACOVNÍ TEXT]`, v angličtině `[WORKING DRAFT]`. API odmítne publikaci i uložení publikovaného záznamu, dokud značka v některém poli zůstává: `400`, „Remove the working text marker before publishing.“ (**[U26]**). Schválení organizací tak znamená vědomé odstranění značky.
+2. Pracovní text obsahuje značku `[PRACOVNÍ TEXT]`, v angličtině `[WORKING DRAFT]`. API odmítne publikaci i uložení publikovaného záznamu, dokud značka v některém poli zůstává: `400`, „Remove the working text marker before publishing.“ (schváleno **[U26]** a)). Schválení organizací tak znamená vědomé odstranění značky.
 
 **Podmínka spuštění** z 03 se rozšiřuje: veřejně nesmí být ani neschválené pracovní texty (pojmy, dokumenty, služby, angličtina).
 
@@ -47,6 +49,17 @@ Pojmy, dokumenty, služby i pracovní překlady vzniknou jako koncepty k revizi.
 | `/jak-poznam-nasili` | krátký text z kódu s telefonem a odkazem na Jak pomáháme, `noindex` | stejně, bez `noindex` |
 
 Služby, kontakty a pojmy čtou lidé v tísni. Žádný z těchto stavů proto nesmí skončit bez telefonu.
+
+### 1.4 Zaseknuté API nesmí zdržet stránku
+
+Klient API na webu (`src/lib/api/client.ts`) dnes nemá časový limit: když API spojení přijme a neodpoví, čeká celá stránka i s linkou pomoci. Od úkolu 9 platí:
+
+- **Limit 3 s** na každý požadavek (`AbortSignal.timeout(3000)` v `#request`), včetně čtení těla odpovědi. Hodnota je jedna konstanta.
+- **Vypršení = chyba API.** Sekce se chová podle tabulky výše a kap. 1.3 v 05: nadpis s neutrální větou, nebo se nevykreslí. Detail článku, kurzu a stránky vrátí `503` s linkou pomoci. Vypršení nikdy neznamená „nic tu není“.
+- **Sekce se načítají souběžně** (`Promise.all` nad nezávislými bloky, každý s vlastním `try`). Dnes je loadery čekají jednu po druhé, na Kdo jsme tři: limit by se sečetl až na 9 s. Souběžně se stránka načte nejpozději zhruba za 3 s. Platí i pro Vzdělávání, Aktuality a sitemap.
+- **Kořenové rozvržení API nevolá**, takže hlavička, patička, CrisisBar a Rychlý odchod na něm nezávisí. Stránky bez dat z API (Napsat online, Jak skrýt návštěvu) se načtou hned.
+- **Testy na loaderech** (`--project server`): API, které nikdy neodpoví → stav `error` do limitu; hlavičky přijdou, ale tělo se zasekne → totéž; zaseknutá jedna sekce → ostatní mají data; všechny zaseknuté → celý loader skončí v jednom limitu, ne v součtu; detail → `503`. S falešnými časovači nebo zkráceným limitem, aby testy nečekaly.
+- Pravidlo platí pro všechny nové loadery fáze 2.
 
 ---
 
@@ -67,12 +80,12 @@ Poslední dvě stránky nejsou mezi čtyřmi nosnými, ale bez nich by anglická
 
 ### 2.2 Adresy, přepínač, vyhledávače
 
-- **Adresy:** čeština beze změny a bez prefixu, angličtina `/en/…` s anglickými slugy (**[U15]**). České odkazy se nerozbijí. Mapa dvojic je jedna typovaná konstanta (`src/lib/i18n/routes.ts`), ze které čte přepínač, `hreflang` i sitemap.
+- **Adresy:** čeština beze změny a bez prefixu, angličtina `/en/…` s anglickými slugy (schváleno **[U15]** a)). České odkazy se nerozbijí. Mapa dvojic je jedna typovaná konstanta (`src/lib/i18n/routes.ts`), ze které čte přepínač, `hreflang` i sitemap.
 - **Žádné automatické přesměrování** podle jazyka prohlížeče a **žádná cookie** ani `localStorage` s volbou jazyka. Jazyk určuje jen adresa. Odpovídá to pravidlu, že návštěva nezanechává stopu.
 - **Přepínač:** textový odkaz „English“ / „Česky“ (bez vlajek) s `lang` a `hreflang`. Vede na protějšek stránky a dělá plné načtení (`data-sveltekit-reload`), aby se změnil i `<html lang>`.
-- **Stránka bez anglické verze** (**[U16]**): přepínač zůstává a vede na `/en`, s textem „English (home page)“. Dopředu tak říká, že nejde o překlad téže stránky. Podobně to má proFem, jen bez upozornění.
+- **Stránka bez anglické verze** (schváleno **[U16]** a)): přepínač zůstává a vede na `/en`, s textem „English (home page)“. Dopředu tak říká, že nejde o překlad téže stránky. Podobně to má proFem, jen bez upozornění.
 - **Umístění:** v hlavičce od 1280 px (měření v kap. 3.4), pod touto šířkou v menu; na všech šířkách v patičce.
-- **`<html lang>`:** dnes napevno `cs` v `app.html`. Navrhuji zástupný text `%lang%`, který doplní nový `src/hooks.server.ts` (`transformPageChunk`) podle cesty; funguje i při prerenderu větve `preview`. Český úsek na anglické stránce dostane `lang="cs"` (WCAG 3.1.1 a 3.1.2).
+- **`<html lang>`:** dnes napevno `cs` v `app.html`. Nahradí ho zástupný text `%lang%`, který doplní nový `src/hooks.server.ts` (`transformPageChunk`) podle cesty; funguje i při prerenderu větve `preview`. Český úsek na anglické stránce dostane `lang="cs"` (WCAG 3.1.1 a 3.1.2).
 - **`hreflang`:** v `<svelte:head>` jen u stránek, které mají obě verze: `cs`, `en` a `x-default` = čeština, absolutní adresy, vždy vzájemně a včetně sebe. Google bere značky v HTML a v sitemap jako rovnocenné, stačí jedny ([Google](https://developers.google.com/search/docs/specialty/international/localized-versions)). Každá verze má vlastní `canonical`. Sitemap doplní anglické adresy.
 - **Vypínač:** `PUBLIC_ENGLISH_ENABLED`. Bez něj `/en/…` vrací `404` a přepínač se nezobrazí. Angličtina se tak může stavět po částech a zapnout najednou.
 
@@ -80,13 +93,13 @@ Poslední dvě stránky nejsou mezi čtyřmi nosnými, ale bez nich by anglická
 
 | Možnost | Licence, stav | Hodnocení |
 |---|---|---|
-| **Vlastní typované slovníky** (doporučuji) | bez závislosti | `messages/cs.ts` a `messages/en.ts` typu `typeof cs`: chybějící překlad zachytí `npm run check`. Pár desítek řádků kódu, nic se neukládá, funguje v SSR i prerenderu. Nevýhoda: při 3. jazyku nebo překladu celého webu začne chybět nástroj pro překladatele |
+| **Vlastní typované slovníky** (schváleno) | bez závislosti | `messages/cs.ts` a `messages/en.ts` typu `typeof cs`: chybějící překlad zachytí `npm run check`. Pár desítek řádků kódu, nic se neukládá, funguje v SSR i prerenderu. Nevýhoda: při 3. jazyku nebo překladu celého webu začne chybět nástroj pro překladatele |
 | Paraglide JS 3.5.1 | MIT, aktivní | Kvalitní standardní volba s překladem adres. Návod dnes cílí na SvelteKit 3, web je na 2. Výchozí nastavení zapisuje **cookie** a při buildu stahuje pluginy z **cdn.jsdelivr.net**; obojí jde obejít, druhé je ověřené jen čtením zdrojáku ([návod](https://paraglidejs.com/sveltekit)) |
 | Wuchale 0.26.7 | MIT, před verzí 1.0 | zajímavé, ale nestabilní rozhraní |
 | sveltekit-i18n 3.8.1 | MIT, aktivní | běhové načítání slovníků, slabší typování klíčů |
 | svelte-i18n, typesafe-i18n | MIT | vydání z 2024, resp. nejistá podpora Svelte 5; nedoporučuji |
 
-Rozhodnutí je **[U14]**. U šesti stránek převažuje jednoduchost, nulová závislost a jistota, že nevzniká cookie.
+Schváleno **[U14]** a). U šesti stránek převažuje jednoduchost, nulová závislost a jistota, že nevzniká cookie.
 
 - **Stránky:** routy v `src/routes/en/…` jsou tenké a vykreslují stejné komponenty jako česká verze. Loadery sdílejí funkci s parametrem `locale`.
 - **Kontakty jen jednou:** telefony, e-maily, adresa a účet zůstávají v `site.ts`, slovník je nikdy neobsahuje. Test hlídá, že ve slovnících není telefon ani `@`.
@@ -96,7 +109,7 @@ Rozhodnutí je **[U14]**. U šesti stránek převažuje jednoduchost, nulová z�
 
 ### 2.4 Editovatelný obsah: datový model překladů
 
-Doporučená varianta (**[U13]** a)): **čeština zůstává v hlavní tabulce, překlad je řádek v tabulce `<entita>_translations`.**
+Schváleno **[U13]** a): **čeština zůstává v hlavní tabulce, překlad je řádek v tabulce `<entita>_translations`.**
 
 ```sql
 CREATE TABLE about_page_translations (
@@ -127,7 +140,7 @@ CREATE TABLE about_page_translations (
 | Kdo jsme: fotka | stejná; nahrání nové fotky anglický alt vymaže ve stejné transakci, bez altu se v EN nezobrazí |
 | Služby, texty kontaktů | překlad (kap. 3 a 7) |
 | Výroční zprávy | ukázat, název skládá API („Annual report 2024“), u karty „in Czech, PDF“ a `hreflang="cs"`; databáze se nemění |
-| Projekty a roky podpory | v EN vynechat a odkázat jednou větou na českou stránku (**[U17]**). Jde o desítky rychle stárnoucích textů, které angličtinu pro lidi v tísni neposouvají |
+| Projekty a roky podpory | v EN vynechat a odkázat jednou větou na českou stránku (schváleno **[U17]** a)). Jde o desítky rychle stárnoucích textů, které angličtinu pro lidi v tísni neposouvají |
 
 ### 2.5 API a admin
 
@@ -228,7 +241,7 @@ CREATE TABLE contacts_page (
 
 ### 3.3 Mapa
 
-Doporučuji **textový popis cesty a obyčejný odkaz na mapu** (**[U25]**). Vložená mapa třetí strany je vyloučená: předala by IP adresu při každém zobrazení. Odkaz pošle data až po kliknutí. Bude mít `rel="noreferrer"` a text „Otevřít mapu (jiný web)“; konkrétní mapovou službu a tvar adresy ověří implementace. Statický obrázek je možný později: vyžaduje licenci (OpenStreetMap s uvedením autorství), textovou alternativu a ruční aktualizaci. Větší přínos pro první kontakt má fotka vchodu (docs/02, [K12]).
+**Textový popis cesty a obyčejný odkaz na mapu** (schváleno **[U25]** a)). Vložená mapa třetí strany je vyloučená: předala by IP adresu při každém zobrazení. Odkaz pošle data až po kliknutí. Bude mít `rel="noreferrer"` a text „Otevřít mapu (jiný web)“; konkrétní mapovou službu a tvar adresy ověří implementace. Statický obrázek je možný později: vyžaduje licenci (OpenStreetMap s uvedením autorství), textovou alternativu a ruční aktualizaci. Větší přínos pro první kontakt má fotka vchodu (docs/02, [K12]).
 
 ### 3.4 Pátá položka navigace: měření
 
@@ -244,9 +257,9 @@ Změřeno v Playwright na běžícím webu, položka a přepínač dočasně vlo
 
 **Pátá položka se na tmavou hlavičku mezi 1024 a 1279 px nevejde.** Zmenšení mezer z 32 na 20 px nestačí, i bez přepínače by chybělo asi 41 px. Světlá hlavička se na 768 px zalamuje už dnes.
 
-Návrh (**[U24]** a)): řádková navigace na tmavé hlavičce až od `xl` (1280 px), na světlé od `lg` (1024 px); níž menu. „Potřebuji pomoc“ a „Rychlý odchod“ zůstávají na všech šířkách jako dnes. Přepínač jazyka je v řádku až od `xl`. Do mobilní hlavičky se nevejde: na 320 px je na jeden řádek potřeba 337 px a k dispozici jen 288 už dnes. Alternativa, vyhodit z hlavičky „Potřebuji pomoc“, by ubrala nejdůležitější tlačítko.
+Řešení (schváleno **[U24]** a)): řádková navigace na tmavé hlavičce až od `xl` (1280 px), na světlé od `lg` (1024 px); níž menu. „Potřebuji pomoc“ a „Rychlý odchod“ zůstávají na všech šířkách jako dnes. Přepínač jazyka je v řádku až od `xl`. Do mobilní hlavičky se nevejde: na 320 px je na jeden řádek potřeba 337 px a k dispozici jen 288 už dnes. Alternativa, vyhodit z hlavičky „Potřebuji pomoc“, by ubrala nejdůležitější tlačítko.
 
-Úkol **Linka pomoci na mobilu** mění stejnou hlavičku. Doporučuji ho udělat těsně před tímto, jinak se bude přeměřovat dvakrát (**[U27]**).
+Úkol **Linka pomoci na mobilu** mění stejnou hlavičku. Udělá se proto dřív (kap. 11), jinak by se hlavička přeměřovala dvakrát (schváleno **[U27]** a)).
 
 ### 3.5 Přenos obsahu a testy
 
@@ -274,7 +287,7 @@ Smartsupp nabízí samostatnou **Chat page** s vlastní adresou, podle ceníku v
 
 Co Chat page sama ukládá a načítá, se bez skutečného odkazu ověřit nedá. **Po dodání adresy se prohlédne v nástrojích prohlížeče a teprve pak se doplní do kódu.**
 
-**Stejný panel, ne nový** (**[U23]** a)): kdyby se chat otevřel v novém panelu, Rychlý odchod na webu Persefony by nahradil jen jeden z nich a chat by zůstal otevřený vedle. Ve stejném panelu stačí zavřít jeden. Cena: zpět na web se jde tlačítkem Zpět. Odkaz má `rel="noreferrer"`.
+**Stejný panel, ne nový** (schváleno **[U23]** a)): kdyby se chat otevřel v novém panelu, Rychlý odchod na webu Persefony by nahradil jen jeden z nich a chat by zůstal otevřený vedle. Ve stejném panelu stačí zavřít jeden. Cena: zpět na web se jde tlačítkem Zpět. Odkaz má `rel="noreferrer"`.
 
 ### 4.3 Pracovní text `/napsat-online`
 
@@ -372,10 +385,10 @@ CREATE TABLE placement_items (      -- kde se odkaz na stránku nebo PDF ukáže
 
 ### 5.3 Adresy a umístění
 
-- **Adresa `/informace/[page_slug]`** (**[U18]** a)). Jeden prefix pokryje dokumenty i stránky jako Dobrovolnictví a nemůže se srazit s cestami v kódu ani s `/en`. Adresa přímo v kořeni (`/stiznost`) je hezčí, ale vyžaduje seznam zakázaných slugů v API shodný s webem a každá neznámá adresa by znamenala dotaz do API. Nová dynamická cesta: větev `preview` potřebuje `entries`.
+- **Adresa `/informace/[page_slug]`** (schváleno **[U18]** a)). Jeden prefix pokryje dokumenty i stránky jako Dobrovolnictví a nemůže se srazit s cestami v kódu ani s `/en`. Adresa přímo v kořeni (`/stiznost`) je hezčí, ale vyžaduje seznam zakázaných slugů v API shodný s webem a každá neznámá adresa by znamenala dotaz do API. Nová dynamická cesta: větev `preview` potřebuje `entries`.
 - **Jak pomáháme:** pod záložkami sekce „Dokumenty“ (umístění `help`).
 - **Vzdělávání:** místo tří neodkazovaných názvů (umístění `education`), např. závazné podmínky jako stránka, přihláška jako PDF.
-- **Patička:** dva pevné odkazy v kódu, „Zásady zpracování osobních údajů“ a „Dokumenty“ → `/informace` se seznamem z umístění `legal` (**[U19]** a)). Seznam přímo v patičce by znamenal dotaz do API na každé stránce, a klient API dnes nemá časový limit: zaseknuté API by zdrželo i úvod s linkou pomoci.
+- **Patička:** dva pevné odkazy v kódu, „Zásady zpracování osobních údajů“ a „Dokumenty“ → `/informace` se seznamem z umístění `legal` (schváleno **[U19]** a)). Seznam přímo v patičce by znamenal dotaz do API na každé stránce a při jeho výpadku by zdržel i úvod s linkou pomoci (kap. 1.4).
 - Odkaz na zásady se do patičky přidá, až bude stránka publikovaná. Její zveřejnění je podmínkou spuštění.
 
 ### 5.4 Endpointy, audit, admin
@@ -405,7 +418,7 @@ Admin, skupina „Stránky a dokumenty“: **Stránky** (formulář s editorem �
 | `/prohlaseni-o-pristupnosti` | kód: popisuje stav webu, který se mění s kódem; povinnost ověřit [K11] |
 | `/podporte-nas` | zatím přesměrovat na `/kontakty#dary`; samostatná stránka s obsahem později |
 | `/projekty`, `/vyrocni-zpravy` | přesměrovat na sekce Kdo jsme, odkaz „Projekty“ v patičce změnit |
-| `/nasili-v-blizkem-vztahu`, `/sexualizovane-nasili`, `/pomoc-blizkym`, `/zvladani-vzteku` | kód. Do dodání obsahu je přesměrovat na `/jak-pomahame`, u vzteku na `?sluzba=vztek` (**[U20]**) |
+| `/nasili-v-blizkem-vztahu`, `/sexualizovane-nasili`, `/pomoc-blizkym`, `/zvladani-vzteku` | kód. Do dodání obsahu je přesměrovat na `/jak-pomahame`, u vzteku na `?sluzba=vztek` (schváleno **[U20]** a)) |
 
 Poslední řádek je důležitý: tyto stránky jsou v patičce ve skupině „Pomoc“ a na `/zvladani-vzteku` vede tlačítko „Chci to řešit“. Člověk v tísni tam dnes najde jen „Obsah této stránky teprve vznikne“.
 
@@ -419,16 +432,16 @@ Testy: jeden dokument na dvou stránkách a v umístění, náhrada souboru, kon
 
 ## 6. Vysvětlení pojmů
 
-**Forma: jedna stránka** `/jak-poznam-nasili` typu „stránka“ (**[U21]** a)).
+**Forma: jedna stránka** `/jak-poznam-nasili` typu „stránka“ (schváleno **[U21]** a)).
 
 | Možnost | Hodnocení |
 |---|---|
-| **stránka** (doporučuji) | souvislý text s nadpisy, koncept, revize v adminu a publikace jsou hotové z kap. 5; žádný nový typ obsahu |
+| **stránka** (schváleno) | souvislý text s nadpisy, koncept, revize v adminu a publikace jsou hotové z kap. 5; žádný nový typ obsahu |
 | kolekce pojmů | nová tabulka, obrazovka a pořadí pro asi deset položek, které se skoro nemění; svádí ke slovníku definic, kde docs/02 chce popis situací |
 | kód | nejpevnější kontrola, ale každá připomínka organizace by šla přes programátora |
 
 - **Adresa** zůstává; `/informace/jak-poznam-nasili` na ni přesměruje. Stránka má `CrisisBar`, nahoře obsah s odkazy na pojmy (kotvy doplňuje web, HTML kontrakt `id` nedovoluje) a na konci výzvu s telefonem z kódu. Kotva zůstává v historii prohlížeče, proto bude neutrální (`#cast-7`, ne `#sexualizovane-nasili`).
-- **Úvod:** nový blok nedoporučuji. Odkaz „Jak poznám násilí?“ je už v heru a další blok by soupeřil se vstupními kartami. Žádné vyskakovací okno.
+- **Úvod:** bez nového bloku. Odkaz „Jak poznám násilí?“ je už v heru a další blok by soupeřil se vstupními kartami. Žádné vyskakovací okno.
 - Pracovní texty jsou v příloze A. Vloží je lokální seed jako koncept, zreviduje a schválí organizace ([K14]).
 
 ---
@@ -461,7 +474,7 @@ CREATE TABLE services (
 
 Vzor `CourseDetailModal` (Escape bez `stopPropagation`, trojí Escape, past na fokus, návrat fokusu) se třemi vědomými rozdíly:
 
-1. **Bez vlastní adresy** (**[U22]** a)). Kurz při otevření mění adresu na `/vzdelavani/<slug>`. Záložky na Jak pomáháme naopak záměrně nezapisují nic, aby v historii nezůstalo, co si člověk četl. Detail služby se proto otevře přes `pushState` na **stejnou** adresu: Zpět na mobilu dialog zavře a název služby se do historie nedostane.
+1. **Bez vlastní adresy** (schváleno **[U22]** a)). Kurz při otevření mění adresu na `/vzdelavani/<slug>`. Záložky na Jak pomáháme naopak záměrně nezapisují nic, aby v historii nezůstalo, co si člověk četl. Detail služby se proto otevře přes `pushState` na **stejnou** adresu: Zpět na mobilu dialog zavře a název služby se do historie nedostane.
 2. **Rychlý odchod a linka uvnitř dialogu.** Dialog překrývá hlavičku a telefon nemá klávesu Escape, takže na mobilu by nebylo jak rychle odejít. Hlavička dialogu ponese `QuickExitButton` a telefon skupiny (u vzteku `AGGRESSION_SUPPORT`).
 3. **Bez JavaScriptu** je detail v kartě jako `<details>`; dialog je vylepšení. Na telefonu dialog přes celou obrazovku.
 
@@ -502,7 +515,7 @@ CREATE TABLE course_feedbacks (
 - **Veřejně** `GET /v1/course-feedbacks` → `{id, quote, role, course}`. Mimo `/v1/courses/{slug}`; slug `feedbacks` zůstává rezervovaný. Kurz je text, ne vazba (citace platí, i když kurz z nabídky zmizí).
 - **Souhlas:** bez potvrzení „Máme písemný souhlas se zveřejněním“ nejde publikovat, hlídá API i databáze. `consent_reference` je interní značka, podle které organizace souhlas dohledá u sebe („dotazník 2026/14“). **Jméno ani kontakt do systému nepatří** a na web se značka neposílá. Změna citace, profese nebo kurzu potvrzení zruší a záznam stáhne, protože souhlas platí ke konkrétnímu znění.
 - **Neidentifikovatelnost:** profese i kurz dohromady mohou člověka prozradit, zvlášť z malé skupiny. Kontrolní seznam v adminu: obecná profese („sociální pracovnice“, ne „vedoucí terénního týmu“), bez pracoviště, města a data, bez příběhu klienta, kurz s dost účastníky (hranici určí [K15]). `role` nejvýš 60 znaků, `quote` 400.
-- **Odvolání souhlasu:** smazání vyprázdní citaci, profesi, kurz i značku ve stejné transakci a zůstane jen technický řádek s auditem (**[U28]**). Běžný soft delete by text uchovával dál.
+- **Odvolání souhlasu:** smazání vyprázdní citaci, profesi, kurz i značku ve stejné transakci a zůstane jen technický řádek s auditem (schváleno **[U28]** a)). Běžný soft delete by text uchovával dál.
 - Žádný veřejný formulář ani sběr přes web.
 - Pořadí `PUT …/order`, audit `course_feedback_*` bez textů. Web ukáže nejvýš 6.
 
@@ -525,7 +538,7 @@ CREATE TABLE media_items (
 - `GET /v1/media` → `{id, outlet, title, date, kind, url}`, řazení `published_on DESC, id DESC`, bez ručního pořadí. Web klíčuje podle `id`, ne podle titulku.
 - Limity: médium 60, titulek 200, druh 30. `outlet` se kontroluje proti zápisu verzálkami jako obor kurzu. `url` povinná, jen `http` a `https`.
 - **Titulek se přebírá doslova**, i se slovem „oběť“ (docs/02 mluví o našem hlasu, ne o citacích). Admin to vysvětlí v nápovědě.
-- Odkaz se dnes otevírá v novém panelu. Doporučuji stejný panel, ze stejného důvodu jako chat, a `rel="noreferrer"`.
+- Odkaz se dnes otevírá v novém panelu. Změní se na stejný panel, ze stejného důvodu jako chat, a dostane `rel="noreferrer"`.
 - Sekce bez položek se nevykreslí. Audit `media_item_*`. `placeholder-media.ts` se maže, první skutečné položky dodá organizace ([K17]).
 
 ---
@@ -541,7 +554,7 @@ CREATE TABLE media_items (
 | `000014` | `education_page`, `course_feedbacks` | 17 |
 | `000015` | `media_items` | 18 |
 
-Existující tabulky se nemění. Nová proměnná `PUBLIC_ENGLISH_ENABLED` (web). Nové konstanty webu: `CHAT_URL`, `DONATION_ACCOUNT`. Žádná nová závislost, pokud platí [U14] a).
+Existující tabulky se nemění. Nová proměnná `PUBLIC_ENGLISH_ENABLED` (web). Nové konstanty webu: `CHAT_URL`, `DONATION_ACCOUNT`. Žádná nová závislost ([U14] a)).
 
 ---
 
@@ -549,9 +562,11 @@ Existující tabulky se nemění. Nová proměnná `PUBLIC_ENGLISH_ENABLED` (web
 
 Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admin, další úkol až po sloučení.
 
+**Schválené pořadí:** 9 → L → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19.
+
 | # | Úkol a větev | API | Web | Admin |
 |---|---|---|---|---|
-| 9 | **Podmínka spuštění** `fix/launch-placeholders` (zmenšený) | — | Aktuality bez ukázek (úvod, výpis, detail), smazat stub `sponsors` | — |
+| 9 | **Podmínka spuštění** `fix/launch-placeholders` (zmenšený) | — | Aktuality bez ukázek (úvod, výpis, detail), smazat stub `sponsors`, **časový limit klienta API a souběžné načítání sekcí** s testy loaderů (kap. 1.4) | — |
 | L | **Linka pomoci na mobilu** (existující úkol) | — | hlavička a hero | — |
 | 11 | **Základ angličtiny** `feat/i18n-foundation` | `internal/translation`, `lang`, překlad Kdo jsme | slovníky, `hooks.server.ts`, mapa adres, sdílené rozvržení v obou jazycích, `/en/about-us` za vypínačem | záložky jazyků, stav překladu (pilot Kdo jsme) |
 | 12 | **Kontakty a navigace** `feat/contacts-page` | singleton, profil „text se seznamy“ | `/kontakty`, pátá položka, `DONATION_ACCOUNT` | stránka Kontakty |
@@ -563,14 +578,14 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 | 18 | **Mediální výstupy** `feat/media-items` | kolekce | seznam z API | seznam a formulář |
 | 19 | **Angličtina: obsah a zapnutí** `feat/english-pages` | — | zbylých pět stránek, přepínač, `hreflang`, sitemap | — |
 
-**Proč v tomto pořadí** (**[U27]**):
+**Proč v tomto pořadí** (schváleno **[U27]** a)):
 
 - **Základ angličtiny před novými tabulkami.** Schéma na něm díky kap. 2.4 nezávisí, ale kontakty a služby pak vzniknou rovnou s překladem a texty nových stránek rovnou ve slovníku. Jinak by se úkoly 12, 13 a 16 otevíraly dvakrát.
 - **12 až 14 před 16 až 18**, protože nahrazují prázdné stránky, na které web vede.
 - **13 nezávisí na 12** a nečeká na Smartsupp; bez `CHAT_URL` funguje s e-mailem a telefonem.
 - **19 až nakonec**, překládá hotové texty.
 
-**Úkol 9 se zmenšuje:** zpětné vazby a média odstraní z ukázek úkoly 17 a 18. Kdyby se web spouštěl **dřív** než ony, musí úkol 9 obě sekce skrýt, jak počítal původní plán. Seznam výjimek v `placeholder-imports.test.ts` bude po úkolech 9, 17 a 18 prázdný.
+**Úkol 9 se mění:** přibyl časový limit klienta API (kap. 1.4), ubyly zpětné vazby a média. Zpětné vazby a média odstraní z ukázek úkoly 17 a 18. Kdyby se web spouštěl **dřív** než ony, musí úkol 9 obě sekce skrýt, jak počítal původní plán. Seznam výjimek v `placeholder-imports.test.ts` bude po úkolech 9, 17 a 18 prázdný.
 
 **Nejmenší rozsah pro spuštění:** 9, L, 12, 13 a 14 s publikovanými zásadami zpracování údajů, dále schválené služby (16, nebo potvrzení dnešních textů v kódu bez štítku akreditace). Ostatní se může bez náhrady skrýt a doplnit později.
 
@@ -585,9 +600,9 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 
 ---
 
-## 13. Otevřené otázky
+## 13. Otázky a rozhodnutí
 
-### 13.1 Rozhoduje uživatelka
+### 13.1 Rozhoduje uživatelka (rozhodnuto 2026-12-27)
 
 **U13. Model překladů.**
 - a) Čeština v hlavní tabulce, překlad v `<entita>_translations`.
@@ -596,35 +611,67 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 
 Doporučuji **a)**.
 
+**Rozhodnutí:** a).
+
 **U14. Texty v kódu.** a) vlastní typované slovníky · b) Paraglide JS (nová závislost, bez cookie a s lokálními pluginy). Doporučuji **a)**.
+
+**Rozhodnutí:** a). Žádná nová závislost.
 
 **U15. Anglické adresy.** a) `/en/about-us` · b) `/en/kdo-jsme` · c) samostatná doména. Doporučuji **a)**.
 
+**Rozhodnutí:** a).
+
 **U16. Přepínač na stránce bez angličtiny.** a) vede na `/en` a říká to · b) skrýt · c) česká stránka s anglickou lištou. Doporučuji **a)**.
+
+**Rozhodnutí:** a).
 
 **U17. Projekty a výroční zprávy v angličtině.** a) zprávy ukázat s označením „in Czech“, projekty vynechat s odkazem · b) obojí česky s označením · c) překládat i projekty. Doporučuji **a)**.
 
+**Rozhodnutí:** a).
+
 **U18. Adresa stránek.** a) `/informace/<slug>` · b) kořen `/<slug>` · c) `/dokumenty/<slug>`. Doporučuji **a)**.
+
+**Rozhodnutí:** a).
 
 **U19. Právní stránky v patičce.** a) dva pevné odkazy (zásady, Dokumenty) · b) celý seznam z API na každé stránce. Doporučuji **a)**.
 
+**Rozhodnutí:** a).
+
 **U20. Prázdné stránky situací do dodání obsahu.** a) přesměrovat na Jak pomáháme (dočasně, `307`) · b) odstranit z patičky · c) nechat. Doporučuji **a)**.
+
+**Rozhodnutí:** a), dočasné přesměrování `307`.
 
 **U21. Pojmy.** a) jedna stránka v adminu, na úvodu jen dnešní odkaz · b) kolekce · c) kód · d) a) a krátký blok na úvodu. Doporučuji **a)**.
 
+**Rozhodnutí:** a). Na úvodu jen dnešní odkaz.
+
 **U22. Detail služby.** a) dialog bez vlastní adresy · b) vlastní adresa jako u kurzů (jde sdílet, ale zůstane v historii). Doporučuji **a)**.
+
+**Rozhodnutí:** a).
 
 **U23. Chat.** a) stejný panel · b) nový panel. Doporučuji **a)**.
 
+**Rozhodnutí:** a).
+
 **U24. Navigace.** a) řádkové menu na tmavé hlavičce až od 1280 px, na světlé od 1024 px · b) vyřadit „Potřebuji pomoc“ · c) Kontakty jen v patičce. Doporučuji **a)**.
+
+**Rozhodnutí:** a).
 
 **U25. Kontakty.** a) editovat hodiny, poznámku, cestu a terénní služby, mapa jako odkaz ven · b) totéž a statický obrázek mapy · c) vše v kódu. Doporučuji **a)**.
 
+**Rozhodnutí:** a).
+
 **U26. Značka pracovního textu blokuje publikaci.** a) ano · b) jen upozornění v adminu. Doporučuji **a)**.
+
+**Rozhodnutí:** a).
 
 **U27. Pořadí.** a) podle kap. 11, Linka pomoci na mobilu před úkolem 12 · b) angličtina celá až po spuštění, základ (11) přesunout za 18: rychlejší spuštění, ale úkoly 12, 13 a 16 se budou otevírat znovu. Doporučuji **a)**; pokud je termín spuštění blízko, **b)**.
 
+**Rozhodnutí:** a). Pořadí 9 → L → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19 (kap. 11).
+
 **U28. Smazání zpětné vazby.** a) vyprázdnit texty · b) běžný soft delete. Doporučuji **a)**.
+
+**Rozhodnutí:** a).
 
 ### 13.2 Rozhoduje organizace
 
