@@ -229,9 +229,9 @@ Formát odpovědí webu je vždy `{ data: … }`, stejně jako v API.
 
 ### 4.5 Sponzoři
 
-- **Typ:** `types/sponsor.ts`: `Sponsor { id, name, logo_url, website_url|null, position }`.
-- **Web:** **nikde se nepoužívá** (jen stub `GET /v1/sponsors` v klientu). docs/02 sponzory uvádí mezi editovatelným obsahem.
-- **Endpoint:** `GET /v1/sponsors`. **API ho nemá.**
+- **Typ:** žádný; stub `sponsors` (typ, endpoint a registrace v klientu) je smazaný v úkolu 9.
+- **Web:** **nikde se nepoužívá**. docs/02 sponzory uvádí mezi editovatelným obsahem.
+- **Endpoint:** žádný, API ho nemá.
 - **Otevřené:** jsou „sponzoři“ samostatná kolekce, nebo je pokrývá `funder_*` u projektů?
 
 ### 4.6 Mediální výstupy
@@ -485,7 +485,7 @@ Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle
    - zastaralý komentář v `routes/aktuality/+page.server.ts`.
 2. **Úkol 3: základ vzhledu adminu** podle plánu v `00-pracovni-postup.md`, **hotovo** (větev `feat/admin-ui-foundation`), viz `04-stav-projektu.md`.
 3. **Úkol 4: návrh datového modelu a API pro fázi 1**: kurzy (úprava modelu podle Q4 b), převzetí `wip/admin-courses` podle kap. 5.3), Kdo jsme (singleton: text, statistiky, fotka), výroční zprávy (PDF), projekty a roky podpory (víceleté projekty podle Q5). Výstup je návrh ke schválení, ne implementace.
-4. **Implementace fáze 1** v pořadí: kurzy (úkol 5, **hotovo**, viz `04-stav-projektu.md`) → Kdo jsme (úkol 6, **hotovo**, sloučeno) → výroční zprávy (úkol 7, **hotovo**, sloučeno; sekce na Kdo jsme, odkazy z věty a patičky vedou na `/kdo-jsme#vyrocni-zpravy`, archiv `/vyrocni-zpravy` odložený) → projekty a roky podpory (úkol 8, **hotovo**, sloučeno, viz `04-stav-projektu.md`; roky 2005 až příští rok, publikovaný rok bez projektů se na webu nezobrazí, výzva „Chci podpořit“ je vidět vždy). **Obsahová část fáze 1 je tím hotová**; před spuštěním zbývají úkol „Linka pomoci na mobilu“ (bod 5) a úkol 9 „Podmínka spuštění“ a skutečný obsah od klientky (K1–K7 v `03-otevrene-otazky.md`). Pořadí změněno 2026-12-23: nejdřív se dokončí obsahové úkoly 6–8, linka pomoci na mobilu jde až po nich spolu s úkolem 9 „Podmínka spuštění“ (oba jsou podmínkou spuštění).
+4. **Implementace fáze 1** v pořadí: kurzy (úkol 5, **hotovo**, viz `04-stav-projektu.md`) → Kdo jsme (úkol 6, **hotovo**, sloučeno) → výroční zprávy (úkol 7, **hotovo**, sloučeno; sekce na Kdo jsme, odkazy z věty a patičky vedou na `/kdo-jsme#vyrocni-zpravy`, archiv `/vyrocni-zpravy` odložený) → projekty a roky podpory (úkol 8, **hotovo**, sloučeno, viz `04-stav-projektu.md`; roky 2005 až příští rok, publikovaný rok bez projektů se na webu nezobrazí, výzva „Chci podpořit“ je vidět vždy). **Obsahová část fáze 1 je tím hotová**; před spuštěním zbývají úkol „Linka pomoci na mobilu“ (bod 5), zpětné vazby a média (bod 7) a skutečný obsah od klientky (K1–K7 v `03-otevrene-otazky.md`). Pořadí změněno 2026-12-23: nejdřív se dokončí obsahové úkoly 6–8, linka pomoci na mobilu jde až po nich spolu s úkolem 9 „Podmínka spuštění“ (oba jsou podmínkou spuštění).
 5. **Úkol „Linka pomoci na mobilu“** (před spuštěním, po úkolech 6–8, spolu s úkolem 9 „Podmínka spuštění“): na mobilu není linka pomoci vidět bez posouvání na `/`, `/kdo-jsme`, `/vzdelavani` a na detailu kurzu (porušuje `docs/02` webu). Řeší se společně pro všechny stránky s tmavým herem. Podmínka spuštění.
 
    Měření z úkolu 5 (Playwright, stránka nahoře, svislá pozice prvního odkazu `tel:` v px; viditelná výška okna 568, resp. 667 px):
@@ -500,6 +500,15 @@ Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle
    | `/jak-pomahame` (pro srovnání) | 490–534, vidět | 417–461, vidět |
    | `/aktuality` (světlá hlavička s CrisisBar) | 419–463, vidět | 413–457, vidět |
 
+   Měření z úkolu 9 (2026-12-27, produkční build, stejná metoda; na 768 px výška okna 1024 px, na 1280 px 800 px). Hodnoty úvodu jsou stejné s daty, bez dat i při vypnutém a zaseknutém API:
+
+   | Stránka | 320 × 568 px | 375 × 667 px | 768 × 1024 px | 1280 × 800 px |
+   |---|---|---|---|---|
+   | `/` | 948–992, není vidět | 824–868, není vidět | 750–794, vidět | 735–779, vidět |
+   | detail článku, název na limitu 300 znaků s dlouhým slovem | 768–812, není vidět | 714–758, není vidět | 579–623, vidět | 916–960, **není vidět** |
+
+   U článku s názvem na limitu je tedy linka pod okrajem i na počítači (1280 × 800 px); řešení jen pro mobil nestačí.
+
    Varianty k posouzení (rozhodnutí před implementací):
 
    - kompaktní linka nebo `CrisisBar` i na stránkách s tmavým herem, jen na mobilu;
@@ -509,6 +518,6 @@ Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle
    Do úkolu patří i detail článku: název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit názvu zkrátil na 120 znaků (úkol 5), na 320 × 568 px to samo nestačí. Ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a vyřešit ji stejnou variantou jako ostatní stránky (případně zkrátit limit názvu článku v API).
 
 6. **Fáze 2** (úkoly 11–19) podle [06-navrh-faze-2.md](06-navrh-faze-2.md), **schváleno 2026-12-27**, v pořadí 9 → Linka pomoci na mobilu → 11 až 19: základ angličtiny → kontakty a navigace → bezpečné psaní online → stránky a dokumenty → pojmy → služby → vzdělávání → mediální výstupy → zapnutí angličtiny.
-7. **Úkol 9 „Podmínka spuštění“ se zmenšil:** zbývají Aktuality bez ukázek a smazání stubu `sponsors`. Nově do něj patří časový limit klienta API na webu a souběžné načítání sekcí (06, kap. 1.4). Zpětné vazby a média odstraní z ukázek úkoly 17 a 18. Kdyby se web spouštěl dřív, musí úkol 9 obě sekce skrýt.
+7. **Úkol 9 „Podmínka spuštění“, hotovo** (větev `fix/launch-placeholders`, čeká na sloučení), viz `04-stav-projektu.md`: Aktuality bez ukázkových dat (úvod, výpis, detail), smazaný stub `sponsors` (kap. 4.5), časový limit klienta API 3 s a souběžné načítání sekcí (06, kap. 1.4). Zpětné vazby a média odstraní z ukázek úkoly 17 a 18. Kdyby se web spouštěl dřív, musí se obě sekce skrýt.
 
 **Podmínka spuštění:** před produkcí musí mít každá sekce s fallbackem na ukázková data (`PREDBEZNE`) data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) ani neschválené pracovní texty (pojmy, dokumenty, služby) se nesmí zobrazit veřejně. Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (bod 5) a zaseknuté API nesmí zdržet žádnou stránku s linkou pomoci (bod 7). Zapsáno i v `03-otevrene-otazky.md` a `04-stav-projektu.md`.
