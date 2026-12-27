@@ -4,7 +4,7 @@
 
 1. Produkční úložiště je zvolené: Railway Bucket. Klient už podporuje virtual-hosted adresování; před nasazením zbývá ověřit na skutečném bucketu podpis, přístup a čtení, zápis i mazání objektů.
 2. Jakou retenci budou mít zálohy PostgreSQL a objektů a jak ověříme obnovu obou úložišť před spuštěním?
-3. Podmínka spuštění webu: každá sekce s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách, jak vyžaduje `persefona-webapp/docs/02-obsah-a-jazyk.md`; řeší ji úkol „Linka pomoci na mobilu“ (viz [04-stav-projektu.md](04-stav-projektu.md)).
+3. Podmínka spuštění webu: každá sekce s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Totéž platí pro neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina), viz [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 1.2. Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách, jak vyžaduje `persefona-webapp/docs/02-obsah-a-jazyk.md`; řeší ji úkol „Linka pomoci na mobilu“ (viz [04-stav-projektu.md](04-stav-projektu.md)). Zaseknuté API nesmí zdržet úvod ani žádnou stránku s linkou pomoci: klient API na webu musí mít časový limit (3 s, `AbortSignal.timeout`), po vypršení se sekce chová jako při chybě API a sekce se načítají souběžně, aby se limity nesčítaly. Ověřují to testy loaderů; řeší úkol 9 ([06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 1.4).
 4. Produkční adresa veřejného webu pro admin (`PUBLIC_WEB_BASE_URL`, odkaz „Zobrazit na webu“ u Kdo jsme): kterou doménu web použije? Bez proměnné se odkaz v adminu nezobrazí.
 5. **Logy API u veřejných souborů a ochrana návštěvníků** (souvisí s lidmi pod dohledem). Ověřeno v kódu (prosinec 2026): router používá `chi` `middleware.Logger` (chi v5.5.0) pro každý požadavek včetně veřejných `GET /images/*` a `GET /files/*`. Řádek logu obsahuje ID požadavku (název hostitele + pořadové číslo), metodu, celou URL (`schéma://Host` + cesta s query, tedy i klíč souboru nebo obrázku), protokol, „from“ adresu přímého protějšku spojení (`r.RemoteAddr`, IP a port), stavový kód, počet bajtů a dobu zpracování; User-Agent, Referer ani cookies nezapisuje. API nepoužívá `RealIP` ani jiný middleware klientské IP, takže za proxy Railway je v tomto logu pravděpodobně adresa proxy, ne návštěvníka. IP návštěvníka ale nejspíš zaznamenávají HTTP logy edge proxy Railway (ověřit v nastavení projektu). Odděleně: login a refresh ukládají IP přímého protějšku do throttlu a k refresh tokenu (`created_by_ip`). Rozhodnout před spuštěním: (a) minimalizace u veřejných souborů a obrázků (nelogovat je, logovat bez IP, nebo se zkrácenou IP), (b) retence logů aplikace i HTTP logů na Railway a kdo k nim má přístup, (c) soulad s GDPR (právní základ, informace v zásadách ochrany osobních údajů). Podle toho případně upravit logování v API a zmínit to na stránce `/jak-skryt-navstevu`.
 
@@ -16,21 +16,21 @@ Plný `npm audit` našel 23 nálezů, `npm audit --omit=dev` žádný. Samotné 
 
 1. Má redaktorka mít možnost ručně upravit slug, nebo stačí současné automatické generování?
 2. Kterou službu použijeme pro automatický překlad? Kdy překlad znovu vytvořit a jak přitom chránit ruční úpravy po změně českého originálu?
-3. Jak budou vypadat jazykové adresy veřejného webu a co má vidět návštěvník, když anglická verze ještě není dostupná?
+3. Jak budou vypadat jazykové adresy veřejného webu a co má vidět návštěvník, když anglická verze ještě není dostupná? (Rozhodnuto pro celý web 2026-12-27: `/en/…` a přepínač na anglický úvod, [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 2.2, U15 a U16. Aktuality zůstávají jen česky.)
 4. Jak rozšíříme publikační model, veřejné endpointy a kontrolu alternativního textu, aby se čeština a angličtina daly publikovat nezávisle?
 
 ## Odložené otázky k novým sekcím
 
-1. Zpětné vazby ke kurzům: jak organizace získá a doloží souhlas se zveřejněním citace? Kombinace profese a názvu kurzu může člověka identifikovat i bez jména. Do vyřešení nezavádět formulář, sběr ani publikaci zpětných vazeb.
+1. Zpětné vazby ke kurzům: jak organizace získá a doloží souhlas se zveřejněním citace? Kombinace profese a názvu kurzu může člověka identifikovat i bez jména. Do vyřešení nezavádět formulář, sběr ani publikaci zpětných vazeb. (Kolekce je ve fázi 2, návrh pravidel v [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 8.2; čeká na otázku 19.)
 2. Výroční zprávy: zda a jak před zveřejněním kontrolovat PDF na škodlivý obsah. Automatická kontrola není součástí aktuálního rozsahu; zprávy nahrávají pracovnice organizace a jde o jejich vlastní dokumenty.
 
 ## Otázky pro klientku
 
-Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) a z návrhu fáze 1 [05-navrh-faze-1.md](05-navrh-faze-1.md) (kap. 9.2, značky K1–K7).
+Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) z návrhu fáze 1 [05-navrh-faze-1.md](05-navrh-faze-1.md) (kap. 9.2, značky K1–K7) a z návrhu fáze 2 [06-navrh-faze-2.md](06-navrh-faze-2.md) (kap. 13.2, značky K8–K20).
 
 1. Otevírací doba: jak často se mění (svátky, provoz)? Podle toho zůstane v kódu, nebo bude později editovatelná (Q1).
 2. Víceleté projekty v „Podporují nás“: má se projekt zobrazit ve všech letech, kdy běží, nebo jen v roce zahájení (Q5, K1)? Model zvládne obojí.
-3. Mediální výstupy: chce je organizace na webu? Do rozhodnutí je sekce skrytá (Q7).
+3. Mediální výstupy: chce je organizace na webu? Do rozhodnutí je sekce skrytá (Q7). Kolekce je zařazená do fáze 2, zbývá otázka 21.
 4. Fotky poradny (Kdo jsme) a z kurzů (Vzdělávání): dodá je organizace, kdy, s jakými souhlasy a jak často se budou měnit (Q8, K3)? Fotka poradny aspoň 1320 × 880 px, na šířku, bez rozpoznatelných klientů a návštěvníků.
 5. Kurzy (K6): anotace, program, „pro koho je“, „co si odnesete“, věta o lektorkách a obory (dnešní texty kromě názvů a rozsahu jsou ukázka). Názvy se slovem „oběť“: jsou vázané na akreditaci MPSV? Pokud ano, zůstanou (Q9). Platí akreditace MPSV pro všechny kurzy (popis sekce „Akreditované moduly MPSV“)?
 6. Rok založení: docs/02 uvádí 2005, web `FOUNDED_YEAR` 2007. Který platí (K7)? Roky podpory proto API přijímá už od 2005, aby šly zadat i starší granty; po rozhodnutí se dolní hranice nemusí měnit.
@@ -39,11 +39,25 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) a z návrhu f�
 9. Statistiky na Kdo jsme (K2): za který rok a jaká čísla (4, nejvýš 8)? Dnes jsou na webu čísla z výroční zprávy 2020.
 10. Výroční zprávy (K4): od kterého roku je zveřejnit a dodat PDF. Jsou bez osobních údajů klientů a bez interních údajů ve vlastnostech souboru (autor, název)?
 11. Projekty a poskytovatelé po letech (K5): názvy, popisy, období realizace, poskytovatelé a jejich loga v PNG s průhledným pozadím. Vyžaduje některý poskytovatel (zejména EU) povinnou větu nebo určitou podobu loga?
+12. Chat a citlivé údaje (K8): zpracovatelská smlouva Smartsupp (čl. 2.2) uvádí, že služba není určená pro zvláštní kategorie osobních údajů. Smí ji poradna používat? Prosíme o posouzení pověřencem nebo právníkem **před spuštěním**; do té doby web chat nenabídne.
+13. Chat, provoz (K9): adresa samostatné stránky chatu (Chat page), tarif, kdo a kdy odpovídá, nastavení podle 06, kap. 4.4. Schválení textů `/napsat-online` a `/jak-skryt-navstevu`.
+14. Dokumenty (K10): texty GDPR, Podmínek poskytování služeb, Standardů, Smlouvy, Stížností a Provozního řádu a PDF, která se tisknou nebo podepisují.
+15. Právní stránky (K11): zásady zpracování osobních údajů včetně chatu a logů. Vztahuje se na organizaci povinnost prohlášení o přístupnosti?
+16. Kontakty (K12): úřední hodiny pro osobní návštěvu, jak se k nám dostat (i bezbariérově), terénní služby (jen oblast a způsob domluvy, ne místa a časy schůzek), číslo účtu pro dary, fotka vchodu.
+17. Služby (K13): texty karet a detailů, štítky, přesné znění akreditace (souvisí s otázkou 7).
+18. Pojmy (K14): revize pracovních textů „Jak poznám násilí“ (06, příloha A).
+19. Zpětné vazby (K15): jak organizace získává a dokládá písemný souhlas s konkrétním zněním a od kolika účastníků kurzu je možné citaci zveřejnit (návrh: aspoň 10)?
+20. Vzdělávání (K16): fotka z kurzu, potvrzení podmínek v „Jak kurzy probíhají“, závazné podmínky účasti, přihláška a storno podmínky.
+21. Mediální výstupy (K17): seznam s odkazy a kdo ho bude udržovat.
+22. Angličtina (K18): mluví někdo na lince a v poradně anglicky a kdy? Kdo zkontroluje překlad, slovník a právní pojmy?
+23. Obsah stránek situací (násilí v blízkém vztahu, sexualizované násilí, pomoc blízkým, zvládání vzteku), Podpořte nás a Dobrovolnictví (K19).
+24. Má web uvádět tísňová čísla 158 a 112 (K20)?
 
 ## Požadavky na budoucí obsah webu
 
 1. Stránka `/jak-skryt-navstevu` (dnes „Obsah teprve vznikne“) musí kromě historie prohlížeče zmínit i **mazání stažených souborů**. Chrome na Androidu PDF výročních zpráv vždy stáhne do složky Stažené, i když je API posílá k zobrazení v prohlížeči ([05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 4.6). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`, nejspíš s ověřením u klientky.
 2. Stránka `/jak-skryt-navstevu` musí upozornit i na **otevřené PDF výroční zprávy**. Karta na „Kdo jsme“ otevírá PDF ve stejném panelu (bez `target="_blank"`) a prohlížeč ho zobrazí vlastním prohlížečem PDF, mimo stránku webu. Tam nefunguje tlačítko Rychlý odchod ani trojí Escape. PDF navíc zůstává v historii prohlížeče jako samostatná položka (adresa `/files/annual-reports/…`). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`.
+3. Stránka `/jak-skryt-navstevu` musí zmínit i **chat**: běží na cizí stránce, kde Rychlý odchod nefunguje, a konverzace může zůstat uložená v prohlížeči ([06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 4.5).
 
 ## Budoucí správa redaktorských účtů
 
