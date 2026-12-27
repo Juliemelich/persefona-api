@@ -229,9 +229,9 @@ Formát odpovědí webu je vždy `{ data: … }`, stejně jako v API.
 
 ### 4.5 Sponzoři
 
-- **Typ:** `types/sponsor.ts`: `Sponsor { id, name, logo_url, website_url|null, position }`.
-- **Web:** **nikde se nepoužívá** (jen stub `GET /v1/sponsors` v klientu). docs/02 sponzory uvádí mezi editovatelným obsahem.
-- **Endpoint:** `GET /v1/sponsors`. **API ho nemá.**
+- **Typ:** žádný; stub `sponsors` (typ, endpoint a registrace v klientu) je smazaný v úkolu 9.
+- **Web:** **nikde se nepoužívá**. docs/02 sponzory uvádí mezi editovatelným obsahem.
+- **Endpoint:** žádný, API ho nemá.
 - **Otevřené:** jsou „sponzoři“ samostatná kolekce, nebo je pokrývá `funder_*` u projektů?
 
 ### 4.6 Mediální výstupy
@@ -499,6 +499,15 @@ Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle
    | detail kurzu, název 120 znaků s dlouhými slovy | 781–873, není vidět | 669–737, není vidět |
    | `/jak-pomahame` (pro srovnání) | 490–534, vidět | 417–461, vidět |
    | `/aktuality` (světlá hlavička s CrisisBar) | 419–463, vidět | 413–457, vidět |
+
+   Měření z úkolu 9 (2026-12-27, produkční build, stejná metoda; na 768 px výška okna 1024 px, na 1280 px 800 px). Hodnoty úvodu jsou stejné s daty, bez dat i při vypnutém a zaseknutém API:
+
+   | Stránka | 320 × 568 px | 375 × 667 px | 768 × 1024 px | 1280 × 800 px |
+   |---|---|---|---|---|
+   | `/` | 948–992, není vidět | 824–868, není vidět | 750–794, vidět | 735–779, vidět |
+   | detail článku, název na limitu 300 znaků s dlouhým slovem | 768–812, není vidět | 714–758, není vidět | 579–623, vidět | 916–960, **není vidět** |
+
+   U článku s názvem na limitu je tedy linka pod okrajem i na počítači (1280 × 800 px); řešení jen pro mobil nestačí.
 
    Varianty k posouzení (rozhodnutí před implementací):
 

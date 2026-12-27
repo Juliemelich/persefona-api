@@ -585,6 +585,8 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 - **13 nezávisí na 12** a nečeká na Smartsupp; bez `CHAT_URL` funguje s e-mailem a telefonem.
 - **19 až nakonec**, překládá hotové texty.
 
+**Úkol L, měření z úkolu 9** (svislá pozice linky pomoci, podrobně v [04-stav-projektu.md](04-stav-projektu.md)): na úvodu začíná na 320 × 568 px až na 948 px a na 375 × 667 px na 824 px, tedy pod okrajem. U článku s názvem na limitu 300 znaků je pod okrajem na mobilu i na 1280 × 800 px (916–960 px), řešení jen pro mobil proto nestačí.
+
 **Úkol 9 se mění:** přibyl časový limit klienta API (kap. 1.4), ubyly zpětné vazby a média. Zpětné vazby a média odstraní z ukázek úkoly 17 a 18. Kdyby se web spouštěl **dřív** než ony, musí úkol 9 obě sekce skrýt, jak počítal původní plán. Seznam výjimek v `placeholder-imports.test.ts` bude po úkolech 9, 17 a 18 prázdný.
 
 **Nejmenší rozsah pro spuštění:** 9, L, 12, 13 a 14 s publikovanými zásadami zpracování údajů, dále schválené služby (16, nebo potvrzení dnešních textů v kódu bez štítku akreditace). Ostatní se může bez náhrady skrýt a doplnit později.
