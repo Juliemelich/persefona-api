@@ -1,17 +1,18 @@
 # Persefona — stav projektu
 
-Aktualizováno: 2026-12-25
+Aktualizováno: 2026-12-27
 
 Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](00-pracovni-postup.md).
 
 ## Repozitáře
 
-Stav k 2026-12-23 (začátek úkolu 8): ve všech třech repech je lokální `main` na sloučeném úkolu 7 (`feat/annual-reports`) a pracovní strom byl čistý.
+Stav k 2026-12-27 (začátek úkolu 10): ve všech třech repech je lokální `main` shodný s `origin/main`, na sloučeném úkolu 8 (`feat/support-years`), a pracovní strom byl čistý.
 
-- `persefona-api`: `main` na `252680b` (sloučený `feat/annual-reports`, úkol 7).
-- `persefona-webapp`: `main` na `e996b96` (sloučený úkol 7).
-- `persefona-admin`: `main` na `b9ec896` (sloučený úkol 7).
-- Větev `feat/support-years` (úkol 8) ve všech třech repech, jen lokálně, čeká na push a sloučení uživatelky v pořadí API → web → admin; viz níže. Tím je obsahová část fáze 1 (úkoly 5–8) hotová.
+- `persefona-api`: `main` na `06c01c2` (sloučený úkol 8).
+- `persefona-webapp`: `main` na `cf413d5` (sloučený úkol 8).
+- `persefona-admin`: `main` na `0d63b1b` (sloučený úkol 8).
+- Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
+- Větev `docs/phase-2-design` (úkol 10) jen v `persefona-api`, lokálně, čeká na schválení návrhu, push a sloučení.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
@@ -42,9 +43,18 @@ Varianty k posouzení (rozhodnutí před implementací):
 
 Do úkolu patří i detail článku: název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit názvu zkrátil na 120 znaků (úkol 5), na 320 × 568 px to samo nestačí. Ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a vyřešit ji stejnou variantou jako ostatní stránky (případně zkrátit limit názvu článku v API).
 
-## Úkol 8: projekty a roky podpory (`feat/support-years`)
+## Úkol 10: návrh fáze 2 (`docs/phase-2-design`)
 
-Hotovo ve všech třech repech podle [05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 1 a 5, s úpravami schválenými po částech A a B; čeká na push a sloučení (API → web → admin).
+Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **čeká na schválení**; nic není implementované. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Otázky U13–U28 rozhoduje uživatelka (06, kap. 13.1), K8–K20 organizace ([03](03-otevrene-otazky.md), 12–24).
+
+- **Nejdřív vyřešit K8:** smlouva Smartsupp vylučuje zvláštní kategorie osobních údajů. Bez posouzení web chat nenabídne.
+- **Změřeno:** pátá položka navigace se na tmavou hlavičku mezi 1024 a 1279 px nevejde (chybí 89 px).
+- **Úkol 9 „Podmínka spuštění“ se zmenšil** na Aktuality bez ukázek a smazání stubu `sponsors`; zpětné vazby a média převezmou úkoly 17 a 18. Při dřívějším spuštění musí úkol 9 obě sekce skrýt.
+- **Splněný požadavek organizace:** statistiky na Kdo jsme mají volitelné popisky a čísla (0 až 8 údajů), ověřeno v kódu.
+
+## Úkol 8: projekty a roky podpory (`feat/support-years`, sloučeno do `main`)
+
+Hotovo ve všech třech repech podle [05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 1 a 5, s úpravami schválenými po částech A a B; sloučeno do `main` (API `06c01c2`, web `cf413d5`, admin `0d63b1b`).
 
 - **Rozhodnutí v úkolu:**
   - rok podpory smí být **2005 až příští rok**: 2005 je dřívější z obou možných let založení (otázka K7) a nesmí blokovat zadání starších grantů;
@@ -148,7 +158,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 ## Lokální spuštění a přihlášení
 
 - API `localhost:3001`, admin `localhost:5174`, web `localhost:5175` (pevný port, `--strictPort`), PostgreSQL `localhost:5434`, Valkey `localhost:6380`, Garage `localhost:9001`. Admin a web lokálně používají `PUBLIC_API_BASE_URL=http://localhost:3001`; lokální CORS pro admin je `http://localhost:5174`.
-- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin`, `make seed-articles`, `make seed-courses`, `make seed-annual-reports` a `make seed-support`, potom `make dev`. Migrace `000001`–`000009` zahrnují staff, audit, články/překlady, interní klíč obrázku, verzi relace účtu, kurzy, stránku Kdo jsme, výroční zprávy a projekty s roky podpory (`000009` je na větvi `feat/support-years`). Go příkazy běží přes `make` na toolchainu z `go.mod`. Port 9001 nesmí držet jiný kontejner (Devcare MinIO dnes běží na 9000 a 9101 a nekoliduje). Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
+- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin`, `make seed-articles`, `make seed-courses`, `make seed-annual-reports` a `make seed-support`, potom `make dev`. Migrace `000001`–`000009` zahrnují staff, audit, články/překlady, interní klíč obrázku, verzi relace účtu, kurzy, stránku Kdo jsme, výroční zprávy a projekty s roky podpory. Go příkazy běží přes `make` na toolchainu z `go.mod`. Port 9001 nesmí držet jiný kontejner (Devcare MinIO dnes běží na 9000 a 9101 a nekoliduje). Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
 - Access (`__Host-persefona_access`, `Path=/`) i refresh cookie (`__Secure-persefona_refresh`, `Path=/v1/auth`) jsou vydané API bez `Domain`, s `Secure`, `HttpOnly`, `SameSite=Lax`. Admin volá API s `credentials: 'include'`, mutace přidávají `X-Requested-With`. Špatné heslo a neexistující účet vracejí stejné `401`; Valkey blokuje dvojici normalizovaný e-mail + IP po pěti chybách v 15 minutách na 15 minut.
 - Při `401` klient sdílí jeden probíhající refresh, zopakuje původní požadavek nejvýš jednou a při neúspěchu přesměruje na `/login`. Testy pokrývají i opakovaný multipart upload. Bez ukládání tokenů nebo rozepsaného článku do webového úložiště.
 
@@ -157,7 +167,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Produkční topologie: `admin.persefona.cz` a `api.persefona.cz` přes HTTPS, soukromé PostgreSQL, Valkey a S3-kompatibilní úložiště. Cookie není sdílená na `persefona.cz`: prohlížeč ji přidává výhradně k požadavkům na API. Přesný produkční CORS allowlist je nutný pro požadavky z adminu.
 - Produkční migrace a kontrolu verze zajišťují `/bin/api migrate` a `/bin/api migrate status`; první účet založí `/bin/api bootstrap-admin`. Statický admin má produkční Dockerfile a nginx se SPA fallbackem (commit `c3de891`, ověřeno v lokálním Dockeru).
 - `/health` ověřuje, že HTTP server odpovídá. Pro Railway nastav `/ready`: kontroluje dostupnost PostgreSQL, Valkey a S3 bucketu souběžně s celkovým limitem 2 s. Odpověď nemá tělo (`200` nebo `503`); podrobnost je jen v logu. Ověřeno na izolovaných lokálních službách. Před nasazením otestovat zálohu a obnovu databáze i objektů.
-- **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše).
+- **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) ani neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše).
 - Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Aktuální fallback může po chybě API ukázat ukázkový článek, a u detailu to platí i po skutečné `404`, pokud slug odpovídá ukázce. Samotné zobrazení stránky tedy nedokazuje, že funguje produkční API.
 
 ## Odložené
@@ -165,7 +175,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Výroční zprávy: archivní stránka `/vyrocni-zpravy` (dnes „Obsah teprve vznikne“, nic na ni neodkazuje); hlubší kontrola PDF na škodlivý obsah (rozhodnutí v [03](03-otevrene-otazky.md)); odstranění metadat PDF (autor, název) API nedělá, admin na ně jen upozorňuje.
 - Projekty a roky podpory: skutečný obsah (projekty, poskytovatelé, loga, případné povinné texty publicity) dodá klientka ([K5](03-otevrene-otazky.md)); zda dávat víceletý projekt do všech let ([K1](03-otevrene-otazky.md)). Data z `make seed-support` jsou zástupná a do produkce nepatří.
 - Logy API u veřejných `/images/*` a `/files/*` a GDPR: otázka před spuštěním v [03](03-otevrene-otazky.md).
-- Angličtina a automatický překlad jsou samostatná etapa; publikování je zatím na úrovni článku, ne jazyka.
+- Angličtina nosných stránek je navržená ve fázi 2 ([06](06-navrh-faze-2.md), kap. 2). Angličtina Aktualit a automatický překlad jsou dál odložené.
 - Admin seznam nemá celkový počet z API; čte po 100 položkách pro každý stav. Při růstu zvážit běžné stránkování.
 - Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
 - Admin: varování před opuštěním stránky s neuloženými změnami (`beforeNavigate`) chybí u článků, kurzů, Kdo jsme, výročních zpráv i roků podpory, projektů a poskytovatelů (v detailu roku se neuložené složení projektů ztratí bez upozornění) (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
