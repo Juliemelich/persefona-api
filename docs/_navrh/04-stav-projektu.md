@@ -6,13 +6,13 @@ Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](
 
 ## Repozitáře
 
-Stav k 2026-12-27 (začátek úkolu 10): ve všech třech repech je lokální `main` shodný s `origin/main`, na sloučeném úkolu 8 (`feat/support-years`), a pracovní strom byl čistý.
+Stav k 2026-12-27 (začátek úkolu 9): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
 
-- `persefona-api`: `main` na `06c01c2` (sloučený úkol 8).
+- `persefona-api`: `main` na `0cd6a4c` (sloučený návrh fáze 2, úkol 10).
 - `persefona-webapp`: `main` na `cf413d5` (sloučený úkol 8).
 - `persefona-admin`: `main` na `0d63b1b` (sloučený úkol 8).
 - Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
-- Větev `docs/phase-2-design` (úkol 10) jen v `persefona-api`, lokálně; návrh je schválený, čeká na push a sloučení uživatelky. Další v pořadí je úkol 9.
+- Rozpracovaná větev `fix/launch-placeholders` (úkol 9) v `persefona-webapp` a `persefona-api` (jen dokumentace), lokálně; hotová, čeká na push a sloučení uživatelky. Další v pořadí je Linka pomoci na mobilu.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
@@ -43,14 +43,25 @@ Varianty k posouzení (rozhodnutí před implementací):
 
 Do úkolu patří i detail článku: název článku smí mít až 300 znaků a dlouhý název na mobilu odsune linku pomoci v hlavičce detailu pod okraj obrazovky. U kurzů se limit názvu zkrátil na 120 znaků (úkol 5), na 320 × 568 px to samo nestačí. Ověřit hlavičku detailu článku s názvem na limitu na 320 × 568 a 375 × 667 px a vyřešit ji stejnou variantou jako ostatní stránky (případně zkrátit limit názvu článku v API).
 
-## Úkol 10: návrh fáze 2 (`docs/phase-2-design`)
+## Úkol 9: podmínka spuštění (`fix/launch-placeholders`)
+
+Hotovo 2026-12-27, čeká na sloučení. Jen web, v API repu jen dokumentace.
+
+- **Časový limit:** každý požadavek klienta API na webu končí po 3 s včetně čtení těla (`REQUEST_TIMEOUT_MS`). Vypršení se chová jako výpadek API: sekce s neutrální větou nebo bez vykreslení, detail článku a kurzu `503`.
+- **Souběžné načítání:** Kdo jsme, Vzdělávání, Aktuality a sitemap načítají sekce najednou. Změřeno na produkčním buildu proti API, které neodpovídá: stránky se načtou za 3,1–3,5 s, stránka bez dat z API hned.
+- **Aktuality jen z API:** `placeholder-articles.ts` je smazaný. Úvod: bez článků se blok novinek nevykreslí, při chybě nadpis a neutrální věta. `/aktuality`: „Zatím tu nic nového nemáme.“, při chybě „Seznam se teď nepodařilo načíst…“. Detail: `404` jen při skutečném `404` z API, jinak `503`. Dlouhá slova v článcích se zalamují.
+- **Stub `sponsors`** je smazaný (endpoint, typ, registrace).
+- **Zbývají ukázková data zpětných vazeb a mediálních výstupů** (jediné výjimky v `placeholder-imports.test.ts`), odstraní je úkoly 17 a 18. **Kdyby se web spouštěl před úkoly 17 a 18, musí se obě sekce skrýt**, jinak by se vymyšlené citace a výstupy zobrazily veřejně.
+- Linka pomoci je na úvodu, `/aktuality` i detailu ve všech stavech (data, prázdno, vypnuté i zaseknuté API). Na mobilu je na úvodu a u článku s velmi dlouhým názvem dál pod okrajem obrazovky; to řeší úkol „Linka pomoci na mobilu“.
+
+## Úkol 10: návrh fáze 2 (`docs/phase-2-design`, sloučeno do `main`)
 
 Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; nic není implementované. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Rozhodnutí U13–U28 (všude varianta a)) jsou zapsaná v 06, kap. 13.1; otázky K8–K20 čekají na organizaci ([03](03-otevrene-otazky.md), 12–24).
 
 - **Pořadí úkolů:** 9 → Linka pomoci na mobilu → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19.
 - **Nejdřív vyřešit K8:** smlouva Smartsupp vylučuje zvláštní kategorie osobních údajů. Bez posouzení web chat nenabídne.
 - **Změřeno:** pátá položka navigace se na tmavou hlavičku mezi 1024 a 1279 px nevejde (chybí 89 px).
-- **Úkol 9 „Podmínka spuštění“ se zmenšil** na Aktuality bez ukázek a smazání stubu `sponsors` a přibyl v něm časový limit klienta API; zpětné vazby a média převezmou úkoly 17 a 18. Při dřívějším spuštění musí úkol 9 obě sekce skrýt.
+- **Úkol 9 „Podmínka spuštění“ se zmenšil** na Aktuality bez ukázek a smazání stubu `sponsors` a přibyl v něm časový limit klienta API; zpětné vazby a média převezmou úkoly 17 a 18. Při dřívějším spuštění se musí obě sekce skrýt.
 - **Splněný požadavek organizace:** statistiky na Kdo jsme mají volitelné popisky a čísla (0 až 8 údajů), ověřeno v kódu.
 
 ## Úkol 8: projekty a roky podpory (`feat/support-years`, sloučeno do `main`)
@@ -145,7 +156,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 ## Kurzy
 
 - API na `main`: tabulka kurzů (migrace `000006`) a veřejné endpointy `GET /v1/courses` a `GET /v1/courses/{slug}`; vracejí jen publikované, nesmazané kurzy v pořadí určeném v administraci. Admin endpointy a pořadí jsou na `main` od úkolu 5.
-- Web čte kurzy jen z API. Zpětné vazby ke kurzům jsou odložené, viz [otevřené otázky](03-otevrene-otazky.md): web je čte z `GET /v1/courses/feedbacks` (slug `feedbacks` je v API rezervovaný, požadavek vrátí 404) a lokálně ukazuje ukázková data; před produkcí je skryje úkol „Podmínka spuštění“.
+- Web čte kurzy jen z API. Zpětné vazby ke kurzům jsou odložené, viz [otevřené otázky](03-otevrene-otazky.md): web je čte z `GET /v1/courses/feedbacks` (slug `feedbacks` je v API rezervovaný, požadavek vrátí 404) a zobrazuje ukázková data; odstraní je úkol 17, při dřívějším spuštění se musí sekce skrýt.
 - Obsah kurzů pro produkci se zadá ručně v adminu. Texty z `make seed-courses` jsou zčásti ukázkové (anotace, program, pro koho, co si odnesete, lektorky) a do produkce nepatří; obory čekají na potvrzení klientky.
 
 ## Aktuality — funkční lokálně
@@ -168,8 +179,8 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Produkční topologie: `admin.persefona.cz` a `api.persefona.cz` přes HTTPS, soukromé PostgreSQL, Valkey a S3-kompatibilní úložiště. Cookie není sdílená na `persefona.cz`: prohlížeč ji přidává výhradně k požadavkům na API. Přesný produkční CORS allowlist je nutný pro požadavky z adminu.
 - Produkční migrace a kontrolu verze zajišťují `/bin/api migrate` a `/bin/api migrate status`; první účet založí `/bin/api bootstrap-admin`. Statický admin má produkční Dockerfile a nginx se SPA fallbackem (commit `c3de891`, ověřeno v lokálním Dockeru).
 - `/health` ověřuje, že HTTP server odpovídá. Pro Railway nastav `/ready`: kontroluje dostupnost PostgreSQL, Valkey a S3 bucketu souběžně s celkovým limitem 2 s. Odpověď nemá tělo (`200` nebo `503`); podrobnost je jen v logu. Ověřeno na izolovaných lokálních službách. Před nasazením otestovat zálohu a obnovu databáze i objektů.
-- **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) ani neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše). Zaseknuté API nesmí zdržet úvod ani žádnou stránku s linkou pomoci: klient API na webu musí mít časový limit (3 s, `AbortSignal.timeout`), po vypršení se sekce chová jako při chybě API a sekce se načítají souběžně, aby se limity nesčítaly. Ověřují to testy loaderů; řeší úkol 9 ([06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 1.4).
-- Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Aktuální fallback může po chybě API ukázat ukázkový článek, a u detailu to platí i po skutečné `404`, pokud slug odpovídá ukázce. Samotné zobrazení stránky tedy nedokazuje, že funguje produkční API.
+- **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) ani neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše). Zaseknuté API nesmí zdržet úvod ani žádnou stránku s linkou pomoci: klient API na webu musí mít časový limit (3 s, `AbortSignal.timeout`), po vypršení se sekce chová jako při chybě API a sekce se načítají souběžně, aby se limity nesčítaly. Ověřují to testy loaderů; hotovo v úkolu 9. Z ukázkových dat zbývají zpětné vazby a mediální výstupy (úkoly 17 a 18, nebo sekce skrýt).
+- Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Ukázkové články web od úkolu 9 nezobrazuje; ukázková data mají jen zpětné vazby a mediální výstupy.
 
 ## Odložené
 
