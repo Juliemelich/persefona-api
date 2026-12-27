@@ -478,6 +478,8 @@ Vzor `CourseDetailModal` (Escape bez `stopPropagation`, trojí Escape, past na f
 
 1. **Bez vlastní adresy** (schváleno **[U22]** a)). Kurz při otevření mění adresu na `/vzdelavani/<slug>`. Záložky na Jak pomáháme naopak záměrně nezapisují nic, aby v historii nezůstalo, co si člověk četl. Detail služby se proto otevře přes `pushState` na **stejnou** adresu: Zpět na mobilu dialog zavře a název služby se do historie nedostane.
 2. **Rychlý odchod a linka uvnitř dialogu.** Dialog překrývá hlavičku a telefon nemá klávesu Escape, takže na mobilu by nebylo jak rychle odejít. Hlavička dialogu ponese `QuickExitButton` a telefon skupiny (u vzteku `AGGRESSION_SUPPORT`).
+
+   > **Poznámka pro úkol 16 (po úkolu L, 2026-12-27):** dialog služby začne pod pruhem `CrisisBar` stejně jako dialog kurzu (`--crisis-bar-height`), i na telefonu přes celou obrazovku. Rychlý odchod a linka pomoci jsou proto vidět a klepnutelné i s otevřeným dialogem a důvod výše už neplatí. Vlastní tlačítko odchodu uvnitř dialogu posoudit znovu: mluví pro něj hlavně klávesnice a čtečky, protože past na fokus k pruhu nepustí (na klávesnici zbývá trojí Escape). Telefon skupiny u vzteku má v dialogu smysl dál, v pruhu je jen linka pomoci.
 3. **Bez JavaScriptu** je detail v kartě jako `<details>`; dialog je vylepšení. Na telefonu dialog přes celou obrazovku.
 
 Karta bez detailu se neotevírá. Tlačítko má název „Více o službě: Právní poradenství“. Společnou část obou dialogů vytáhnout do jedné komponenty, aby se obsluha Escape neudržovala dvakrát.
