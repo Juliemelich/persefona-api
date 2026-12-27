@@ -93,6 +93,7 @@ Vědomé odchylky od vzorů:
 
 **Backlog:**
 
+- API a admin: CI, dnes nemá žádné (web má `.github/workflows/test.yml`). `persefona-api`: `make lint`, `make test`. `persefona-admin`: `npm run lint`, `npm run check`, vitest;
 - admin: `bits-ui`, `Select`, `Switch` a další komponenty až při potřebě a se schválením závislosti; TipTap aktualizovat, rozšíření ale jen v rozsahu HTML kontraktu (žádné underline, text-align apod.);
 - API: sdílený helper pro chybové odpovědi místo kopií v každém balíčku (`renderInternalError` v `articles` i `courses`);
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
