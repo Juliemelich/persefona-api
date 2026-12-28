@@ -40,7 +40,11 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) z návrhu fáz
 10. Výroční zprávy (K4): od kterého roku je zveřejnit a dodat PDF. Jsou bez osobních údajů klientů a bez interních údajů ve vlastnostech souboru (autor, název)?
 11. Projekty a poskytovatelé po letech (K5): názvy, popisy, období realizace, poskytovatelé a jejich loga v PNG s průhledným pozadím. Vyžaduje některý poskytovatel (zejména EU) povinnou větu nebo určitou podobu loga?
 12. Chat a citlivé údaje (K8): zpracovatelská smlouva Smartsupp (čl. 2.2) uvádí, že služba není určená pro zvláštní kategorie osobních údajů. Smí ji poradna používat? Prosíme o posouzení pověřencem nebo právníkem **před spuštěním**; do té doby web chat nenabídne.
-13. Chat, provoz (K9): adresa samostatné stránky chatu (Chat page), tarif, kdo a kdy odpovídá, nastavení podle 06, kap. 4.4. Schválení textů `/napsat-online` a `/jak-skryt-navstevu`.
+13. Chat, provoz (K9): adresa samostatné stránky chatu (Chat page), tarif, kdo a kdy odpovídá, nastavení podle 06, kap. 4.4. Dále:
+    - **Texty `/napsat-online` a `/jak-skryt-navstevu` (česky i anglicky) musí organizace schválit před spuštěním webu**, hlavně poslední část „Když máte podezření, že zařízení někdo sleduje“; ta nevychází z nápovědy výrobců, ale z obecných doporučení.
+    - Který e-mail uvést na `/napsat-online`? Předběžně `poradna@persefona.cz`, organizace má i `domacinasili@persefona.cz`.
+    - V jaké době se na chatu odpovídá? Dokud to není potvrzené, web dobu neuvádí.
+    - Podmínka zapnutí chatu vedle K8: se skutečnou adresou znovu ověřit kroky pro mazání dat webu v části o chatu na `/jak-skryt-navstevu` a doplnit je pro Edge a iPhone.
 14. Dokumenty (K10): texty GDPR, Podmínek poskytování služeb, Standardů, Smlouvy, Stížností a Provozního řádu a PDF, která se tisknou nebo podepisují.
 15. Právní stránky (K11): zásady zpracování osobních údajů včetně chatu a logů. Vztahuje se na organizaci povinnost prohlášení o přístupnosti?
 16. Kontakty (K12): úřední hodiny pro osobní návštěvu, jak se k nám dostat (i bezbariérově), terénní služby (jen oblast a způsob domluvy, ne místa a časy schůzek), číslo účtu pro dary, fotka vchodu.
@@ -55,7 +59,9 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) z návrhu fáz
 
 ## Požadavky na budoucí obsah webu
 
-1. Stránka `/jak-skryt-navstevu` (dnes „Obsah teprve vznikne“) musí kromě historie prohlížeče zmínit i **mazání stažených souborů**. Chrome na Androidu PDF výročních zpráv vždy stáhne do složky Stažené, i když je API posílá k zobrazení v prohlížeči ([05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 4.6). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`, nejspíš s ověřením u klientky.
+Body 1 až 3 splnil úkol 13 (část o chatu se zobrazí až se zapnutým chatem). Platí i pro další úpravy stránky.
+
+1. Stránka `/jak-skryt-navstevu` musí kromě historie prohlížeče zmínit i **mazání stažených souborů**. Chrome na Androidu PDF výročních zpráv vždy stáhne do složky Stažené, i když je API posílá k zobrazení v prohlížeči ([05-navrh-faze-1.md](05-navrh-faze-1.md), kap. 4.6). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`, nejspíš s ověřením u klientky.
 2. Stránka `/jak-skryt-navstevu` musí upozornit i na **otevřené PDF výroční zprávy**. Karta na „Kdo jsme“ otevírá PDF ve stejném panelu (bez `target="_blank"`) a prohlížeč ho zobrazí vlastním prohlížečem PDF, mimo stránku webu. Tam nefunguje tlačítko Rychlý odchod ani trojí Escape. PDF navíc zůstává v historii prohlížeče jako samostatná položka (adresa `/files/annual-reports/…`). Text podle `persefona-webapp/docs/02-obsah-a-jazyk.md`.
 3. Stránka `/jak-skryt-navstevu` musí zmínit i **chat**: běží na cizí stránce, kde Rychlý odchod nefunguje, a konverzace může zůstat uložená v prohlížeči ([06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 4.5).
 

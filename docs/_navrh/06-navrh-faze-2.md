@@ -163,7 +163,7 @@ CREATE TABLE about_page_translations (
 
 ### 2.6 Bezpečnostní prvky
 
-- **Rychlý odchod** je v `app.html` a funguje na všech cestách. Přeloží se jen popisek („Quick exit · Esc“) a text pro čtečky. Cíl i titulek „Počasí“ zůstávají stejné: jedna cesta kódem znamená méně míst, kde se může rozbít.
+- **Rychlý odchod** je v `app.html` a funguje na všech cestách. Nahradí jen aktuální stránku pro tlačítko Zpět, historii prohlížeče nesmaže; žádný text nesmí tvrdit opak (ověřeno v úkolu 13). Přeloží se jen popisek („Quick exit · Esc“) a text pro čtečky. Cíl i titulek „Počasí“ zůstávají stejné: jedna cesta kódem znamená méně míst, kde se může rozbít.
 - **CrisisBar** platí stejně (od úkolu L jediné místo linky pomoci, hery ji nenesou). **Jestli se na lince domluví anglicky, musí potvrdit organizace** ([K18]); do té doby web anglickou pomoc po telefonu neslibuje.
 - **`/en/hide-your-visit` je podmínkou zapnutí angličtiny**, ne doplněk.
 - Odkazy na jen české stránky nesou „(in Czech)“.
@@ -308,6 +308,8 @@ Co Chat page sama ukládá a načítá, se bez skutečného odkazu ověřit ned�
 **Stejný panel, ne nový** (schváleno **[U23]** a)): kdyby se chat otevřel v novém panelu, Rychlý odchod na webu Persefony by nahradil jen jeden z nich a chat by zůstal otevřený vedle. Ve stejném panelu stačí zavřít jeden. Cena: zpět na web se jde tlačítkem Zpět. Odkaz má `rel="noreferrer"`.
 
 ### 4.3 Pracovní text `/napsat-online`
+
+> **Po úkolu 13 (2026-12-28):** platné znění je ve slovnících webu (`src/lib/i18n/messages/`), text níže je výchozí návrh. Zapnutí chatu má vedle K8 ještě jednu podmínku: se skutečnou adresou znovu ověřit kroky pro mazání dat webu v části o chatu na `/jak-skryt-navstevu`.
 
 > **Napište nám**
 >
@@ -591,7 +593,7 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 | 11 | **Základ angličtiny** `feat/i18n-foundation` | `internal/translation`, `lang`, překlad Kdo jsme | slovníky, `hooks.server.ts`, mapa adres, sdílené rozvržení v obou jazycích, `/en/about-us` za vypínačem | záložky jazyků, stav překladu (pilot Kdo jsme) |
 | 12 | **Kontakty a navigace** `feat/contacts-page` | singleton, profil „text se seznamy“ | `/kontakty`, pátá položka, `DONATION_ACCOUNT` | stránka Kontakty |
 | 13 | **Bezpečné psaní online** `feat/safe-chat-entry` | — | `/napsat-online`, `/jak-skryt-navstevu`, `CHAT_URL` | — |
-| 14 | **Stránky a dokumenty** `feat/pages-documents` | knihovna, stránky, umístění, seed | `/informace`, sekce Dokumenty, patička, úklid prázdných stránek | tři obrazovky |
+| 14 | **Stránky a dokumenty** `feat/pages-documents` | **část A: srovnání HTML při uložení** (viz níže); knihovna, stránky, umístění, seed | `/informace`, sekce Dokumenty, patička, úklid prázdných stránek | tři obrazovky |
 | 15 | **Jak poznám násilí** `feat/recognise-violence` | seed textů | stránka s obsahem a výzvou | — |
 | 16 | **Služby** `feat/services` | kolekce, seed | karty z API, dialog | seznam, formulář, pořadí |
 | 17 | **Vzdělávání** `feat/education-content` | singleton, zpětné vazby | fotka, kroky, dokumenty, zpětné vazby z API | dvě obrazovky |
@@ -604,6 +606,8 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 - **12 až 14 před 16 až 18**, protože nahrazují prázdné stránky, na které web vede.
 - **13 nezávisí na 12** a nečeká na Smartsupp; bez `CHAT_URL` funguje s e-mailem a telefonem.
 - **19 až nakonec**, překládá hotové texty.
+
+**Úkol 14, část A: srovnání HTML při uložení (před spuštěním).** API při uložení srovná HTML ve všech profilech: uzavře neuzavřené značky a opraví chybně vnořené. Prohlížeč si takové HTML jinak opraví sám, výsledek pak nesedí s tím, co čeká Svelte, a při hydrataci se překreslí celá stránka: na okamžik zmizí pruh s linkou pomoci a ztratí se fokus. Patří do sanitizéru (`internal/richtext`), protože kontrakt HTML je společný pro API a editor v adminu; součástí je i rozhodnutí, co s už uloženými texty.
 
 **Úkol L, měření z úkolu 9** (svislá pozice linky pomoci, podrobně v [04-stav-projektu.md](04-stav-projektu.md)): na úvodu začíná na 320 × 568 px až na 948 px a na 375 × 667 px na 824 px, tedy pod okrajem. U článku s názvem na limitu 300 znaků je pod okrajem na mobilu i na 1280 × 800 px (916–960 px), řešení jen pro mobil proto nestačí.
 
