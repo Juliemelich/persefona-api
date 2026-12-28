@@ -352,12 +352,12 @@ func TestUploadRejectsBadFilesWithFieldErrors(t *testing.T) {
 		data  []byte
 		want  string
 	}{
-		"missing part": {"", nil, msgFileMissing},
-		"other field":  {"document", valid, msgFileMissing},
-		"empty file":   {"file", []byte{}, msgFileInvalid},
-		"not a PDF":    {"file", []byte("\x89PNG\r\n\x1a\n rest"), msgFileInvalid},
-		"encrypted":    {"file", pdftest.PDF(pdftest.Options{Encrypt: true}), msgFileEncrypted},
-		"too large":    {"file", pdftest.PDF(pdftest.Options{Size: files.MaxPDFBytes + 1}), msgFileTooLarge},
+		"missing part": {"", nil, files.MsgFileMissing},
+		"other field":  {"document", valid, files.MsgFileMissing},
+		"empty file":   {"file", []byte{}, files.MsgFileInvalid},
+		"not a PDF":    {"file", []byte("\x89PNG\r\n\x1a\n rest"), files.MsgFileInvalid},
+		"encrypted":    {"file", pdftest.PDF(pdftest.Options{Encrypt: true}), files.MsgFileEncrypted},
+		"too large":    {"file", pdftest.PDF(pdftest.Options{Size: files.MaxPDFBytes + 1}), files.MsgFileTooLarge},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -410,7 +410,7 @@ func TestUploadInterruptedLeavesNothing(t *testing.T) {
 	do := newRouter(svc, staffActor(), dir)
 	body, ct := multipartBody(t, "file", pdftest.PDF(pdftest.Options{Size: 200 << 10}), nil)
 	res := do(http.MethodPut, "/v1/admin/annual-reports/7/file", &truncatedBody{data: body.Bytes()[:100<<10]}, ct)
-	if res.status != http.StatusBadRequest || !strings.Contains(res.body, msgFileInterrupted) {
+	if res.status != http.StatusBadRequest || !strings.Contains(res.body, files.MsgFileInterrupted) {
 		t.Fatalf("expected interrupted upload, got %d %s", res.status, res.body)
 	}
 	if svc.setCalled {
