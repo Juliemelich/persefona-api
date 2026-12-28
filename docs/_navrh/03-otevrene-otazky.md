@@ -35,7 +35,7 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) z návrhu fáz
 5. Kurzy (K6): anotace, program, „pro koho je“, „co si odnesete“, věta o lektorkách a obory (dnešní texty kromě názvů a rozsahu jsou ukázka). Názvy se slovem „oběť“: jsou vázané na akreditaci MPSV? Pokud ano, zůstanou (Q9). Platí akreditace MPSV pro všechny kurzy (popis sekce „Akreditované moduly MPSV“)?
 6. Rok založení: docs/02 uvádí 2005, web `FOUNDED_YEAR` 2007. Který platí (K7)? Roky podpory proto API přijímá už od 2005, aby šly zadat i starší granty; po rozhodnutí se dolní hranice nemusí měnit.
 7. Registrující úřad sociální služby a akreditace pro text na `/kdo-jsme` (K7).
-8. Kontakt pro vzdělávání: e-mail (`EDUCATION_CONTACT.email`) a doba pro objednávky kurzů (`EDUCATION_CONTACT.hours`, dnes „každý pracovní den 9–17 h“ převzaté ze stávajícího textu) jsou neověřené.
+8. Kontakt pro vzdělávání: e-mail (`EDUCATION_CONTACT.email`) a doba pro objednávky kurzů (`EDUCATION_CONTACT.hours`, dnes „každý pracovní den 9–17 h“ převzaté ze stávajícího textu) jsou neověřené. Telefon (`EDUCATION_CONTACT.phone`) je stejný jako druhé číslo linky pomoci (545 245 996), na `/kontakty` je proto uvedený dvakrát: je to tak správně, nebo má vzdělávání vlastní číslo?
 9. Statistiky na Kdo jsme (K2): za který rok a jaká čísla (4, nejvýš 8)? Dnes jsou na webu čísla z výroční zprávy 2020.
 10. Výroční zprávy (K4): od kterého roku je zveřejnit a dodat PDF. Jsou bez osobních údajů klientů a bez interních údajů ve vlastnostech souboru (autor, název)?
 11. Projekty a poskytovatelé po letech (K5): názvy, popisy, období realizace, poskytovatelé a jejich loga v PNG s průhledným pozadím. Vyžaduje některý poskytovatel (zejména EU) povinnou větu nebo určitou podobu loga?
