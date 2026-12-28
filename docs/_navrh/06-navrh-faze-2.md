@@ -491,6 +491,8 @@ Testy: jeden dokument na dvou stránkách a v umístění, náhrada souboru, kon
 
 ## 7. Služby na `/jak-pomahame`
 
+> **Hotovo 2026-12-28 (úkol 16, větev `feat/editable-services`).** Vlastní Rychlý odchod a telefon záložky uvnitř dialogu zůstaly: z klávesnice se k pruhu `CrisisBar` s otevřeným dialogem nedá dostat. Jsou na konci dialogu, ne v hlavičce. Dokumenty zůstávají po záložkách, ne u jednotlivých služeb. Stav je v [04](04-stav-projektu.md).
+
 ### 7.1 Datový model
 
 ```sql
@@ -618,7 +620,7 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 | 13 | **Bezpečné psaní online** `feat/safe-chat-entry` | — | `/napsat-online`, `/jak-skryt-navstevu`, `CHAT_URL` | — |
 | 14 | **Stránky a dokumenty** `feat/pages-documents` | **část A: srovnání HTML při uložení** (viz níže); knihovna, stránky, umístění, seed | `/informace`, sekce Dokumenty, patička, úklid prázdných stránek | společný seznam, dva formuláře, pořadí (kap. 5.7) |
 | 15 | **Jak poznám násilí** `feat/recognise-violence` | seed textů | stránka s obsahem a výzvou | znovu ukázat systémovou stránku (`is_hidden_page`) |
-| 16 | **Služby** `feat/services` | kolekce, seed | karty z API, dialog | seznam, formulář, pořadí |
+| 16 | **Služby** `feat/editable-services` | kolekce, seed | karty z API, dialog | seznam, formulář, pořadí |
 | 17 | **Vzdělávání** `feat/education-content` | singleton, zpětné vazby | fotka, kroky, dokumenty, zpětné vazby z API | dvě obrazovky |
 | 18 | **Mediální výstupy** `feat/media-items` | kolekce | seznam z API | seznam a formulář |
 | 19 | **Angličtina: obsah a zapnutí** `feat/english-pages` | — | zbylých pět stránek, přepínač, `hreflang`, sitemap | — |

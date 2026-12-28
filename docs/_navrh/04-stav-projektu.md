@@ -16,14 +16,26 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
 - Úkol 13 (`feat/safe-chat-entry`) je sloučený ve webu i v API repu (API `1d7b35c`, web `4efbfa0`).
 - Úkol 14 (`feat/pages-documents`) je sloučený ve všech třech repech (API `3e093f2`, web `327be3d`, admin `8ec4a02`).
-- Rozpracovaná větev `feat/recognizing-violence` (úkol 15) ve všech třech repech: hotová, čeká na push a sloučení (pořadí API → web → admin).
+- Úkol 15 (`feat/recognizing-violence`) je sloučený ve všech třech repech (API `822c0df`, web `8f776bf`, admin `33f3185`).
+- Rozpracovaná větev `feat/editable-services` (úkol 16) ve všech třech repech: hotová, čeká na push a sloučení (pořadí API → web → admin).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 16: Služby (`feat/editable-services`)
+
+Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 7, čeká na sloučení. **Texty služeb musí před zveřejněním schválit organizace** (K13, body k ověření jsou v [03](03-otevrene-otazky.md), otázka 17).
+
+**Po sloučení bude web místo karet ukazovat větu s telefonem,** dokud redakce služby nezveřejní: všech šest je v konceptu se značkou a texty v kódu webu už nejsou. Na novém prostředí je potřeba migrace `000013`; `make seed-services` je jen pro lokální databázi.
+
+- **API:** migrace `000013` (služby a překlady), veřejné `GET /v1/services`, správa v `/v1/admin/services` včetně angličtiny a pořadí po skupinách, `make seed-services`. Podrobnosti v README.
+- **Web:** karty i počty v záložkách jsou z API, detail je v dialogu nad stejnou adresou, bez JavaScriptu přímo v kartě. Prázdná záložka i výpadek mají větu s telefonem příslušné skupiny.
+- **Společný základ dialogů** (`DetailDialog.svelte`) pro kurzy a služby. Po Rychlém odchodu s otevřeným okénkem se Zpět nevrátí na okénko. **Vpřed v prohlížeči na web vede dál**, to prohlížeče odstranit nedovolí. V Safari utíkal fokus z okénka na stránku pod ním a u služeb se klávesou Tab nedalo dostat k telefonu ani Rychlému odchodu v okénku; opraveno ve společném základu.
+- **Admin:** položka „Služby“: seznam po záložkách webu, jeden formulář pro oba jazyky, „Zveřejnit“ jedním kliknutím, samostatná obrazovka pořadí. Před odchodem s neuloženými změnami se admin zeptá.
+
 ## Úkol 15: Jak poznám násilí (`feat/recognizing-violence`)
 
-Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 6, čeká na sloučení. **Text musí před zveřejněním schválit organizace** (K14, body k ověření jsou v [03](03-otevrene-otazky.md), otázka 18).
+Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 6, sloučeno. **Text musí před zveřejněním schválit organizace** (K14, body k ověření jsou v [03](03-otevrene-otazky.md), otázka 18).
 
 - **API:** `make seed-pages` naplní i systémovou stránku „Jak poznám násilí“ pracovním textem se značkou `[PRACOVNÍ TEXT]` (`cmd/seed-pages/recognise-violence.html`), jen dokud je prázdná. Endpointy, migrace ani kontrakt HTML se nemění.
 - **Web:** `/jak-poznam-nasili` ukazuje text z adminu, nad ním obsah složený z nadpisů H2 a pod ním výzvu z kódu (`Zavolat`, `Napsat`, `Skrýt návštěvu`, `Zvládání vzteku`). Kotvy jsou jen čísla (`#cast-7`). Odkaz z úvodu „Jak poznám násilí?“ zůstal beze změny.
