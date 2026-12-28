@@ -15,14 +15,14 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 11 (`feat/i18n-foundation`) je sloučený ve všech třech repech.
 - Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
 - Úkol 13 (`feat/safe-chat-entry`) je sloučený ve webu i v API repu (API `1d7b35c`, web `4efbfa0`).
-- Rozpracovaná větev `feat/pages-documents` (úkol 14) ve všech třech repech, lokálně: části A (API) a B (web) hotové, část C (admin) zbývá.
+- Rozpracovaná větev `feat/pages-documents` (úkol 14) ve všech třech repech: hotová, čeká na push a sloučení (pořadí API → web → admin).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
 ## Úkol 14: stránky a knihovna dokumentů (`feat/pages-documents`)
 
-Rozpracováno podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 5. Rozhodnutí z 2026-12-28 jsou tamtéž, kap. 5.7.
+Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 5, čeká na sloučení. **Obsah zatím chybí:** všech šest dokumentů organizace je jen osnova v konceptu (K10). Rozhodnutí z 2026-12-28 jsou tamtéž, kap. 5.7.
 
 **Část A, API: hotovo 2026-12-28.**
 
@@ -38,7 +38,15 @@ Rozpracováno podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 5. Rozhodnut�
 - **Úklid prázdných stránek:** situace a `/podporte-nas` se přesměrují dočasně (`307`), `/projekty`, `/vyrocni-zpravy` a stará adresa zásad trvale (`308`), `/dobrovolnictvi` a `/pro-odborniky` neexistují (`404`). Odkazy webu vedou rovnou na cíl, hlídají to `removed-addresses.test.ts` a `e2e/information-pages.test.ts`. Prázdné zůstávají `/jak-poznam-nasili` (úkol 15) a `/prohlaseni-o-pristupnosti` (K11).
 - **„Podpořte nás“, „Darovat“ a „Chci podpořit“** vedou na `/kontakty#dary`. Dokud je `DONATION_ACCOUNT` prázdný, sekce s dary na stránce není a odkaz skončí nahoře na Kontaktech.
 
-**Zbývá:** část C (admin: Stránky, Dokumenty, Umístění; české překlady nových hlášek API včetně hlášky o neopravitelném formátování u článků, Kdo jsme a Kontaktů).
+- **U PDF** stojí věta, že v něm není Rychlý odchod, s odkazem „Jak je potom smazat“ na `/jak-skryt-navstevu#cast-4`. Seznamy jsou zatím jen na českých stránkách; anglický cíl `#part-4` je připravený v `i18n/routes.ts` pro úkol 19.
+
+**Část C, admin: hotovo 2026-12-28.** Skupina „Stránky a dokumenty“ v menu:
+
+- **Stránky:** formulář s editorem článků, „Platí od“, přílohy s pořadím, adresa na webu a umístění. Publikování je dostupné až po uložení a bez pracovní značky, důvod je vždy napsaný u tlačítka. Podnadpis H3 před prvním H2 ukáže varování. Systémové stránky nejdou smazat.
+- **Dokumenty:** název, jazyk, PDF, kde se dokument používá. Kontrolní seznam upozorňuje, že server obsah PDF nečte, takže nenajde osobní údaje ani pracovní verzi.
+- **Umístění:** tři seznamy (Dokumenty v patičce, Jak pomáháme, Vzdělávání), každý se ukládá zvlášť. Koncepty jsou označené „Na webu není vidět“.
+- **Stažení z webu** vyjmenuje místa, odkud odkaz zmizí. Použitou stránku ani dokument nejde smazat.
+- Všechny nové hlášky API mají český překlad, i hláška o neopravitelném formátování u článků, Kdo jsme a Kontaktů.
 
 ## Úkol 13: bezpečné psaní online (`feat/safe-chat-entry`)
 

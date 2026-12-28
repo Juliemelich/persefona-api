@@ -456,6 +456,8 @@ Testy: jeden dokument na dvou stránkách a v umístění, náhrada souboru, kon
 - **Úklid prázdných stránek** podle kap. 5.5 je součástí úkolu 14.
 - **Admin:** tři obrazovky Stránky, Dokumenty a Umístění.
 - **Obsah PDF** se na značku nekontroluje, admin na to upozorní.
+- **Publikuje a maže se v detailu,** ne v seznamu stránek a dokumentů: jen detail umí říct, co publikování nebo smazání brání.
+- **Publikování stránky** neukládá rozepsaný text (jinak než u článků): nejdřív uložit, pak publikovat, jako u let podpory.
 
 ---
 
