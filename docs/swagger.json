@@ -654,7 +654,8 @@
                         "items": {
                             "enum": [
                                 "legal",
-                                "help",
+                                "help_violence",
+                                "help_anger",
                                 "education"
                             ],
                             "type": "string"
@@ -747,7 +748,8 @@
                         "items": {
                             "enum": [
                                 "legal",
-                                "help",
+                                "help_violence",
+                                "help_anger",
                                 "education"
                             ],
                             "type": "string"
@@ -800,7 +802,8 @@
                     "placement": {
                         "enum": [
                             "legal",
-                            "help",
+                            "help_violence",
+                            "help_anger",
                             "education"
                         ],
                         "example": "legal",
@@ -1469,7 +1472,8 @@
                         "items": {
                             "enum": [
                                 "legal",
-                                "help",
+                                "help_violence",
+                                "help_anger",
                                 "education"
                             ],
                             "type": "string"
@@ -1696,6 +1700,27 @@
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/PlacementItemRequest"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "PlacementsRequest": {
+                "properties": {
+                    "placements": {
+                        "example": [
+                            "legal"
+                        ],
+                        "items": {
+                            "enum": [
+                                "legal",
+                                "help_violence",
+                                "help_anger",
+                                "education"
+                            ],
+                            "type": "string"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -6973,6 +6998,115 @@
                 ]
             }
         },
+        "/v1/admin/documents/{id}/placements": {
+            "put": {
+                "description": "Makes the listed places of the website the only ones that link to the document. In a new place it goes to the end; the order of the other links is kept (see PUT /v1/admin/placements/{placement}). An empty list removes it from every place.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Document ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlacementsRequest",
+                                "summary": "request",
+                                "description": "Every place that links to the document"
+                            }
+                        }
+                    },
+                    "description": "Every place that links to the document",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminDocument"
+                                }
+                            }
+                        },
+                        "description": "Places saved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid ID, request body, unknown or duplicate place, or a full place"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Document not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Set places of a document (admin)",
+                "tags": [
+                    "admin-documents"
+                ]
+            }
+        },
         "/v1/admin/documents/{id}/publish": {
             "post": {
                 "description": "Publishes a draft now: its file is served at file_url and the document appears on the published pages and placements that use it. It needs a PDF, and the title must not contain [PRACOVNÍ TEXT] or [WORKING DRAFT]. What the PDF itself says is not checked.",
@@ -8375,6 +8509,115 @@
                 ]
             }
         },
+        "/v1/admin/pages/{id}/placements": {
+            "put": {
+                "description": "Makes the listed places of the website the only ones that link to the page. In a new place it goes to the end; the order of the other links is kept (see PUT /v1/admin/placements/{placement}). An empty list removes it from every place.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Page ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PlacementsRequest",
+                                "summary": "request",
+                                "description": "Every place that links to the page"
+                            }
+                        }
+                    },
+                    "description": "Every place that links to the page",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminPage"
+                                }
+                            }
+                        },
+                        "description": "Places saved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid ID, request body, unknown or duplicate place, or a full place"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Page not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Set places of a page (admin)",
+                "tags": [
+                    "admin-pages"
+                ]
+            }
+        },
         "/v1/admin/pages/{id}/publish": {
             "post": {
                 "description": "Publishes a draft now. It needs a lead (also the meta description) and a text, and no field may contain [PRACOVNÍ TEXT] or [WORKING DRAFT].",
@@ -8599,7 +8842,8 @@
                         "schema": {
                             "enum": [
                                 "legal",
-                                "help",
+                                "help_violence",
+                                "help_anger",
                                 "education"
                             ],
                             "type": "string"
@@ -8678,7 +8922,8 @@
                         "schema": {
                             "enum": [
                                 "legal",
-                                "help",
+                                "help_violence",
+                                "help_anger",
                                 "education"
                             ],
                             "type": "string"
@@ -10569,7 +10814,7 @@
         },
         "/v1/placements/{placement}": {
             "get": {
-                "description": "Returns the published pages and documents of a place of the website in order: legal is the list at /informace, help is on Jak pomáháme, education on Vzdělávání. Drafts are left out; an empty placement is an empty array.",
+                "description": "Returns the published pages and documents of a place of the website in order: legal is the list at /informace, help_violence and help_anger are the two tabs of Jak pomáháme, education is on Vzdělávání. Drafts are left out; an empty placement is an empty array.",
                 "parameters": [
                     {
                         "description": "Place of the website",
@@ -10579,7 +10824,8 @@
                         "schema": {
                             "enum": [
                                 "legal",
-                                "help",
+                                "help_violence",
+                                "help_anger",
                                 "education"
                             ],
                             "type": "string"

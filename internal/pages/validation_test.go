@@ -141,3 +141,16 @@ func TestSlugsAndDownloadNames(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestParsePlacements(t *testing.T) {
+	names, err := ParsePlacements([]string{"help_violence", "legal"})
+	if err != nil || len(names) != 2 {
+		t.Fatalf("got %v, %v", names, err)
+	}
+	if got := fieldErrors(second(ParsePlacements(nil))); got["placements"] != msgListRequired {
+		t.Errorf("got %v", got)
+	}
+	if got := fieldErrors(second(ParsePlacements([]string{"legal", "help", "legal"}))); len(got) != 2 || got["placements[1]"] != msgPlacementUnknown || got["placements[2]"] != msgDuplicate {
+		t.Errorf("got %v", got)
+	}
+}

@@ -50,7 +50,7 @@ type AdminPageMinimal struct {
 	Lead        string   `json:"lead" example:"Jak podat stížnost a jak ji vyřídíme."`
 	Status      string   `json:"status" enums:"draft,published" example:"draft"`
 	EffectiveOn *string  `json:"effective_on" extensions:"x-nullable" example:"2027-01-01"`
-	Placements  []string `json:"placements" enums:"legal,help,education"`
+	Placements  []string `json:"placements" enums:"legal,help_violence,help_anger,education"`
 	PublishedAt *string  `json:"published_at" extensions:"x-nullable" example:"2026-01-02T03:04:05Z"`
 	CreatedAt   string   `json:"created_at" example:"2026-01-02T03:04:05Z"`
 	UpdatedAt   string   `json:"updated_at" example:"2026-01-02T03:04:05Z"`
@@ -108,7 +108,7 @@ type AdminDocument struct {
 // DocumentUsage lists where a document is linked from.
 type DocumentUsage struct {
 	Pages      []DocumentUsagePage `json:"pages"`
-	Placements []string            `json:"placements" enums:"legal,help,education"`
+	Placements []string            `json:"placements" enums:"legal,help_violence,help_anger,education"`
 } // @name DocumentUsage
 
 type DocumentUsagePage struct {
@@ -127,7 +127,7 @@ type DocumentRequest struct {
 // AdminPlacement is one place of the website with everything it links to in
 // order, drafts included.
 type AdminPlacement struct {
-	Placement string               `json:"placement" enums:"legal,help,education" example:"legal"`
+	Placement string               `json:"placement" enums:"legal,help_violence,help_anger,education" example:"legal"`
 	Items     []AdminPlacementItem `json:"items"`
 } // @name AdminPlacement
 
@@ -139,6 +139,12 @@ type AdminPlacementItem struct {
 	Title  string `json:"title" example:"Stížnosti"`
 	Status string `json:"status" enums:"draft,published" example:"published"`
 } // @name AdminPlacementItem
+
+// PlacementsRequest is every place of the website that links to one page or
+// document.
+type PlacementsRequest struct {
+	Placements []string `json:"placements" enums:"legal,help_violence,help_anger,education" example:"legal"`
+} // @name PlacementsRequest
 
 // PlacementRequest is the whole content of a placement in order.
 type PlacementRequest struct {

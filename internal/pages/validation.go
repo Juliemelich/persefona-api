@@ -29,6 +29,7 @@ const (
 	msgPageNotFound     = "Page not found."
 	msgDocumentNotFound = "Document not found."
 	msgKindInvalid      = "Kind must be page or document."
+	msgPlacementUnknown = "Unknown placement."
 )
 
 type errorList struct {
@@ -192,6 +193,27 @@ func ParsePlacementItems(raw []domain.PlacementItemRequest) ([]ItemRef, error) {
 		}
 	}
 	return refs, l.err()
+}
+
+// ParsePlacements validates the places of one page or document, all errors at
+// once.
+func ParsePlacements(raw []string) ([]string, error) {
+	if raw == nil {
+		return nil, fieldError("placements", msgListRequired)
+	}
+	l := &errorList{}
+	names := make([]string, 0, len(raw))
+	for i, name := range raw {
+		switch {
+		case !slices.Contains(placements, name):
+			l.add(fmt.Sprintf("placements[%d]", i), msgPlacementUnknown)
+		case slices.Contains(names, name):
+			l.add(fmt.Sprintf("placements[%d]", i), msgDuplicate)
+		default:
+			names = append(names, name)
+		}
+	}
+	return names, l.err()
 }
 
 func notFoundMessage(kind ItemKind) string {

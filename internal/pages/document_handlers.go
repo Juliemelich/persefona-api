@@ -215,6 +215,36 @@ func (h *Handlers) UploadDocumentFile(w http.ResponseWriter, r *http.Request) {
 	h.renderDocument(w, r, http.StatusOK, doc, err, "failed to store document file")
 }
 
+// SetDocumentPlacements sets the places that link to a document.
+//
+//	@Summary		Set places of a document (admin)
+//	@Description	Makes the listed places of the website the only ones that link to the document. In a new place it goes to the end; the order of the other links is kept (see PUT /v1/admin/placements/{placement}). An empty list removes it from every place.
+//	@Tags			admin-documents
+//	@Produce		json
+//	@Param			X-Requested-With	header	string	true	"Any non-empty value (CSRF protection)"
+//	@Param			id	path	integer	true	"Document ID"
+//	@Param			request	body	domain.PlacementsRequest	true	"Every place that links to the document"
+//	@Success		200	{object}	domain.Response[domain.AdminDocument]	"Places saved"
+//	@Failure		400	{object}	domain.ValidationErrorResponse	"Invalid ID, request body, unknown or duplicate place, or a full place"
+//	@Failure		404	{object}	domain.ErrorResponse	"Document not found"
+//	@Failure		401	{object}	domain.ErrorResponse	"Unauthorized"
+//	@Failure		403	{object}	domain.ErrorResponse	"Missing X-Requested-With header"
+//	@Failure		500	{object}	domain.ErrorResponse	"Internal server error"
+//	@Router			/v1/admin/documents/{id}/placements [put]
+//	@Security		CookieAuth
+func (h *Handlers) SetDocumentPlacements(w http.ResponseWriter, r *http.Request) {
+	actorID, id, ok := h.mutation(w, r, msgInvalidDocumentID)
+	if !ok {
+		return
+	}
+	names, ok := decode(w, r, parsePlacementsRequest)
+	if !ok {
+		return
+	}
+	doc, err := h.service.SetDocumentPlacements(r.Context(), actorID, id, names)
+	h.renderDocument(w, r, http.StatusOK, doc, err, "failed to set document placements")
+}
+
 // PublishDocument publishes a draft that has a file.
 //
 //	@Summary		Publish document (admin)

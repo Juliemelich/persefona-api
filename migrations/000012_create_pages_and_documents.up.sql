@@ -68,12 +68,12 @@ CREATE TABLE page_documents (
 CREATE INDEX idx_page_documents_document_id ON page_documents (document_id);
 
 -- placement_items: where the website links to a page or a document, in order:
--- legal is the list at /informace, help is on "Jak pomáháme" and education on
--- "Vzdělávání". Each item is either a page or a document, at most once per
--- placement.
+-- legal is the list at /informace, help_violence and help_anger are the two
+-- tabs of "Jak pomáháme" and education is on "Vzdělávání". Each item is either
+-- a page or a document, at most once per placement.
 CREATE TABLE placement_items (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    placement TEXT NOT NULL CHECK (placement IN ('legal', 'help', 'education')),
+    placement TEXT NOT NULL CHECK (placement IN ('legal', 'help_violence', 'help_anger', 'education')),
     page_id INT REFERENCES pages (id) ON DELETE RESTRICT,
     document_id INT REFERENCES documents (id) ON DELETE RESTRICT,
     position INT NOT NULL CHECK (position >= 0),

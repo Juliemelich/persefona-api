@@ -31,6 +31,7 @@ type service interface {
 	CreatePage(ctx context.Context, actorID int, in PageInput) (*Page, error)
 	UpdatePage(ctx context.Context, actorID, id int, in PageInput) (*Page, error)
 	SetPageDocuments(ctx context.Context, actorID, id int, ids []int) (*Page, error)
+	SetPagePlacements(ctx context.Context, actorID, id int, names []string) (*Page, error)
 	PublishPage(ctx context.Context, actorID, id int) (*Page, error)
 	UnpublishPage(ctx context.Context, actorID, id int) (*Page, error)
 	DeletePage(ctx context.Context, actorID, id int) error
@@ -41,6 +42,7 @@ type service interface {
 	UpdateDocument(ctx context.Context, actorID, id int, in DocumentInput) (*Document, error)
 	CheckUpload(ctx context.Context, id int) error
 	SetDocumentFile(ctx context.Context, actorID, id int, pdf PDF) (*Document, error)
+	SetDocumentPlacements(ctx context.Context, actorID, id int, names []string) (*Document, error)
 	PublishDocument(ctx context.Context, actorID, id int) (*Document, error)
 	UnpublishDocument(ctx context.Context, actorID, id int) (*Document, error)
 	DeleteDocument(ctx context.Context, actorID, id int) error
@@ -127,10 +129,10 @@ func (h *Handlers) GetPublishedPage(w http.ResponseWriter, r *http.Request) {
 // GetPublishedPlacement returns what a place of the website links to.
 //
 //	@Summary		Get placement
-//	@Description	Returns the published pages and documents of a place of the website in order: legal is the list at /informace, help is on Jak pomáháme, education on Vzdělávání. Drafts are left out; an empty placement is an empty array.
+//	@Description	Returns the published pages and documents of a place of the website in order: legal is the list at /informace, help_violence and help_anger are the two tabs of Jak pomáháme, education is on Vzdělávání. Drafts are left out; an empty placement is an empty array.
 //	@Tags			pages
 //	@Produce		json
-//	@Param			placement	path	string	true	"Place of the website"	Enums(legal, help, education)
+//	@Param			placement	path	string	true	"Place of the website"	Enums(legal, help_violence, help_anger, education)
 //	@Success		200	{object}	domain.Response[[]domain.PlacementItem]	"Placement retrieved"
 //	@Failure		404	{object}	domain.ErrorResponse	"Placement not found"
 //	@Failure		500	{object}	domain.ErrorResponse	"Internal server error"
@@ -298,6 +300,40 @@ func (h *Handlers) SetPageDocuments(w http.ResponseWriter, r *http.Request) {
 	renderPage(w, r, http.StatusOK, page, err, "failed to set page documents")
 }
 
+// SetPagePlacements sets the places that link to a page.
+//
+//	@Summary		Set places of a page (admin)
+//	@Description	Makes the listed places of the website the only ones that link to the page. In a new place it goes to the end; the order of the other links is kept (see PUT /v1/admin/placements/{placement}). An empty list removes it from every place.
+//	@Tags			admin-pages
+//	@Produce		json
+//	@Param			X-Requested-With	header	string	true	"Any non-empty value (CSRF protection)"
+//	@Param			id	path	integer	true	"Page ID"
+//	@Param			request	body	domain.PlacementsRequest	true	"Every place that links to the page"
+//	@Success		200	{object}	domain.Response[domain.AdminPage]	"Places saved"
+//	@Failure		400	{object}	domain.ValidationErrorResponse	"Invalid ID, request body, unknown or duplicate place, or a full place"
+//	@Failure		404	{object}	domain.ErrorResponse	"Page not found"
+//	@Failure		401	{object}	domain.ErrorResponse	"Unauthorized"
+//	@Failure		403	{object}	domain.ErrorResponse	"Missing X-Requested-With header"
+//	@Failure		500	{object}	domain.ErrorResponse	"Internal server error"
+//	@Router			/v1/admin/pages/{id}/placements [put]
+//	@Security		CookieAuth
+func (h *Handlers) SetPagePlacements(w http.ResponseWriter, r *http.Request) {
+	actorID, id, ok := h.mutation(w, r, "Invalid page ID.")
+	if !ok {
+		return
+	}
+	names, ok := decode(w, r, parsePlacementsRequest)
+	if !ok {
+		return
+	}
+	page, err := h.service.SetPagePlacements(r.Context(), actorID, id, names)
+	renderPage(w, r, http.StatusOK, page, err, "failed to set page placements")
+}
+
+func parsePlacementsRequest(req domain.PlacementsRequest) ([]string, error) {
+	return ParsePlacements(req.Placements)
+}
+
 // PublishPage publishes a draft.
 //
 //	@Summary		Publish page (admin)
@@ -378,7 +414,7 @@ func (h *Handlers) DeletePage(w http.ResponseWriter, r *http.Request) {
 //	@Description	Returns the pages and documents of a place of the website in order, drafts included.
 //	@Tags			admin-pages
 //	@Produce		json
-//	@Param			placement	path	string	true	"Place of the website"	Enums(legal, help, education)
+//	@Param			placement	path	string	true	"Place of the website"	Enums(legal, help_violence, help_anger, education)
 //	@Success		200	{object}	domain.Response[domain.AdminPlacement]	"Placement retrieved"
 //	@Failure		404	{object}	domain.ErrorResponse	"Placement not found"
 //	@Failure		401	{object}	domain.ErrorResponse	"Unauthorized"
@@ -398,7 +434,7 @@ func (h *Handlers) GetPlacement(w http.ResponseWriter, r *http.Request) {
 //	@Tags			admin-pages
 //	@Produce		json
 //	@Param			X-Requested-With	header	string	true	"Any non-empty value (CSRF protection)"
-//	@Param			placement	path	string	true	"Place of the website"	Enums(legal, help, education)
+//	@Param			placement	path	string	true	"Place of the website"	Enums(legal, help_violence, help_anger, education)
 //	@Param			request	body	domain.PlacementRequest	true	"All items in order"
 //	@Success		200	{object}	domain.Response[domain.AdminPlacement]	"Placement saved"
 //	@Failure		400	{object}	domain.ValidationErrorResponse	"Invalid request body, unknown or duplicate item"

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"slices"
@@ -388,31 +389,110 @@ func (s *Service) SetPlacement(ctx context.Context, actorID int, placement strin
 		if err := s.requireItems(ctx, tx, refs); err != nil {
 			return nil, err
 		}
-		current, err := s.repo.ListPlacement(ctx, tx, placement)
+		before, err := s.placementRefs(ctx, tx, placement)
 		if err != nil {
 			return nil, err
 		}
-		before := make([]ItemRef, 0, len(current))
-		for _, item := range current {
-			before = append(before, item.Ref())
-		}
-		change := diff(before, refs)
-		if !change.any() {
-			return current, nil
-		}
-		if err := s.repo.SetPlacement(ctx, tx, placement, refs); err != nil {
-			return nil, err
-		}
-		if err := s.log(ctx, tx, actorID, audit.SubjectPlacement, audit.Placement, nil, audit.PlacementChanged, audit.Metadata{
-			"placement": placement,
-			"added":     auditRefs(change.added),
-			"removed":   auditRefs(change.removed),
-			"reordered": change.reordered,
-			"ids":       auditRefs(refs),
-		}); err != nil {
+		if err := s.savePlacement(ctx, tx, actorID, placement, before, refs); err != nil {
 			return nil, err
 		}
 		return s.repo.ListPlacement(ctx, tx, placement)
+	})
+}
+
+// SetPagePlacements makes names the places that link to the page. A new link
+// goes to the end of its place; the order of everything else is kept. Every
+// changed place logs placement_changed. names must come from ParsePlacements.
+func (s *Service) SetPagePlacements(ctx context.Context, actorID, id int, names []string) (*Page, error) {
+	return inTx(ctx, s, func(ctx context.Context, tx *sql.Tx) (*Page, error) {
+		if err := s.setItemPlacements(ctx, tx, actorID, ItemRef{KindPage, id}, names); err != nil {
+			return nil, err
+		}
+		return s.repo.GetPage(ctx, tx, id)
+	})
+}
+
+// SetDocumentPlacements is SetPagePlacements for documents.
+func (s *Service) SetDocumentPlacements(ctx context.Context, actorID, id int, names []string) (*Document, error) {
+	return inTx(ctx, s, func(ctx context.Context, tx *sql.Tx) (*Document, error) {
+		if err := s.setItemPlacements(ctx, tx, actorID, ItemRef{KindDocument, id}, names); err != nil {
+			return nil, err
+		}
+		return s.repo.GetDocument(ctx, tx, id)
+	})
+}
+
+func (s *Service) setItemPlacements(ctx context.Context, tx *sql.Tx, actorID int, ref ItemRef, names []string) error {
+	// Always all places in the same order and before the record, so that
+	// concurrent changes wait for each other instead of deadlocking.
+	for _, placement := range placements {
+		if err := s.repo.LockPlacement(ctx, tx, placement); err != nil {
+			return err
+		}
+	}
+	lock, notFound := s.repo.ShareLockPages, ErrPageNotFound
+	if ref.Kind == KindDocument {
+		lock, notFound = s.repo.ShareLockDocuments, ErrDocumentNotFound
+	}
+	if found, err := lock(ctx, tx, []int{ref.ID}); err != nil {
+		return err
+	} else if len(found) == 0 {
+		return notFound
+	}
+
+	l := &errorList{}
+	for _, placement := range placements {
+		before, err := s.placementRefs(ctx, tx, placement)
+		if err != nil {
+			return err
+		}
+		index := slices.Index(names, placement)
+		if slices.Contains(before, ref) == (index >= 0) {
+			continue
+		}
+		after := slices.DeleteFunc(slices.Clone(before), func(other ItemRef) bool { return other == ref })
+		if index >= 0 {
+			if len(before) >= maxPlacementItems {
+				l.add(fmt.Sprintf("placements[%d]", index), fmt.Sprintf(msgTooManyFormat, maxPlacementItems))
+				continue
+			}
+			after = append(after, ref)
+		}
+		if err := s.savePlacement(ctx, tx, actorID, placement, before, after); err != nil {
+			return err
+		}
+	}
+	return l.err()
+}
+
+func (s *Service) placementRefs(ctx context.Context, tx *sql.Tx, placement string) ([]ItemRef, error) {
+	items, err := s.repo.ListPlacement(ctx, tx, placement)
+	if err != nil {
+		return nil, err
+	}
+	refs := make([]ItemRef, 0, len(items))
+	for _, item := range items {
+		refs = append(refs, item.Ref())
+	}
+	return refs, nil
+}
+
+// savePlacement stores and logs a changed list; an unchanged one does
+// nothing.
+func (s *Service) savePlacement(ctx context.Context, tx *sql.Tx, actorID int, placement string, before, after []ItemRef) error {
+	change := diff(before, after)
+	if !change.any() {
+		return nil
+	}
+	if err := s.repo.SetPlacement(ctx, tx, placement, after); err != nil {
+		return err
+	}
+	return s.log(ctx, tx, actorID, audit.SubjectPlacement, audit.Placement, nil, audit.PlacementChanged, audit.Metadata{
+		"placement": placement,
+		"added":     auditRefs(change.added),
+		"removed":   auditRefs(change.removed),
+		"reordered": change.reordered,
+		"ids":       auditRefs(after),
 	})
 }
 

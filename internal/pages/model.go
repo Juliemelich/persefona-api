@@ -134,9 +134,9 @@ type PageRef struct {
 }
 
 // Placements are the places of the website with editable links: the list at
-// /informace, "Jak pomáháme" and "Vzdělávání". They match the CHECK of
-// placement_items.
-var placements = []string{"legal", "help", "education"}
+// /informace, the two tabs of "Jak pomáháme" and "Vzdělávání". They match the
+// CHECK of placement_items.
+var placements = []string{"legal", "help_violence", "help_anger", "education"}
 
 type ItemKind string
 

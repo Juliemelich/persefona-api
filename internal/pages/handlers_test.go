@@ -8,6 +8,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -40,6 +41,7 @@ type fakeService struct {
 	docIn   DocumentInput
 	ids     []int
 	refs    []ItemRef
+	names   []string
 	pdfSize int64
 }
 
@@ -62,6 +64,14 @@ func (f *fakeService) UpdatePage(_ context.Context, actor, _ int, in PageInput) 
 func (f *fakeService) SetPageDocuments(_ context.Context, actor, _ int, ids []int) (*Page, error) {
 	f.ids = ids
 	return f.page, f.act(actor)
+}
+func (f *fakeService) SetPagePlacements(_ context.Context, actor, _ int, names []string) (*Page, error) {
+	f.names = names
+	return f.page, f.act(actor)
+}
+func (f *fakeService) SetDocumentPlacements(_ context.Context, actor, _ int, names []string) (*Document, error) {
+	f.names = names
+	return f.doc, f.act(actor)
 }
 func (f *fakeService) PublishPage(_ context.Context, actor, _ int) (*Page, error) {
 	return f.page, f.act(actor)
@@ -141,6 +151,7 @@ func router(svc service) http.Handler {
 		r.Put("/pages/{id}", h.UpdatePage)
 		r.Delete("/pages/{id}", h.DeletePage)
 		r.Put("/pages/{id}/documents", h.SetPageDocuments)
+		r.Put("/pages/{id}/placements", h.SetPagePlacements)
 		r.Post("/pages/{id}/publish", h.PublishPage)
 		r.Post("/pages/{id}/unpublish", h.UnpublishPage)
 		r.Get("/documents", h.ListDocuments)
@@ -150,6 +161,7 @@ func router(svc service) http.Handler {
 		r.Put("/documents/{id}/file", h.UploadDocumentFile)
 		r.Put("/documents/{id}", h.UpdateDocument)
 		r.Delete("/documents/{id}", h.DeleteDocument)
+		r.Put("/documents/{id}/placements", h.SetDocumentPlacements)
 		r.Post("/documents/{id}/publish", h.PublishDocument)
 		r.Post("/documents/{id}/unpublish", h.UnpublishDocument)
 		r.Get("/placements/{placement}", h.GetPlacement)
@@ -171,9 +183,9 @@ func do(svc service, method, path, body string, headers ...string) *httptest.Res
 func TestPublicResponses(t *testing.T) {
 	const document = `"title":"Formulář","language":"cs"`
 	for path, want := range map[string]string{
-		"/pages":           `{"data":[{"slug":"stiznosti","title":"Stížnosti","updated_at":"2026-01-02T03:04:05Z"}]}`,
-		"/pages/stiznosti": `{"data":{"slug":"stiznosti","title":"Stížnosti","updated_at":"2026-01-02T03:04:05Z","lead":"Perex","content_html":"\u003cp\u003ex\u003c/p\u003e","effective_on":"2027-01-31","documents":[{` + document + `,"file_url":"` + testURL + `","file_size_bytes":1024}]}}`,
-		"/placements/help": `{"data":[{"kind":"page","title":"Stížnosti","language":"cs","slug":"stiznosti","file_url":null,"file_size_bytes":null},{"kind":"document",` + document + `,"slug":null,"file_url":"` + testURL + `","file_size_bytes":1024}]}`,
+		"/pages":                    `{"data":[{"slug":"stiznosti","title":"Stížnosti","updated_at":"2026-01-02T03:04:05Z"}]}`,
+		"/pages/stiznosti":          `{"data":{"slug":"stiznosti","title":"Stížnosti","updated_at":"2026-01-02T03:04:05Z","lead":"Perex","content_html":"\u003cp\u003ex\u003c/p\u003e","effective_on":"2027-01-31","documents":[{` + document + `,"file_url":"` + testURL + `","file_size_bytes":1024}]}}`,
+		"/placements/help_violence": `{"data":[{"kind":"page","title":"Stížnosti","language":"cs","slug":"stiznosti","file_url":null,"file_size_bytes":null},{"kind":"document",` + document + `,"slug":null,"file_url":"` + testURL + `","file_size_bytes":1024}]}`,
 	} {
 		res := do(samples(), http.MethodGet, path, "")
 		got := strings.NewReplacer("<", `\u003c`, ">", `\u003e`).Replace(strings.TrimSpace(res.Body.String()))
@@ -183,18 +195,18 @@ func TestPublicResponses(t *testing.T) {
 	}
 	empty := samples()
 	empty.items = []*PlacementItem{}
-	if res := do(empty, http.MethodGet, "/placements/help", ""); strings.TrimSpace(res.Body.String()) != `{"data":[]}` {
+	if res := do(empty, http.MethodGet, "/placements/help_violence", ""); strings.TrimSpace(res.Body.String()) != `{"data":[]}` {
 		t.Errorf("an empty placement must be an empty array, got %s", res.Body)
 	}
 }
 
 func TestAdminResponsesNeverLeakStorage(t *testing.T) {
 	for path, want := range map[string]string{
-		"/admin/pages":           `"placements":[],`,
-		"/admin/pages/3":         `"documents":[{"id":"7","title":"Formulář","language":"cs","status":"published"}]`,
-		"/admin/documents":       `"used_in":{"pages":[{"id":"3","title":"Stížnosti","status":"draft"}],"placements":["legal"]}`,
-		"/admin/documents/7":     `"file_url":"` + testURL + `","file_size_bytes":1024`,
-		"/admin/placements/help": `{"data":{"placement":"help","items":[{"kind":"page","id":"3","title":"Stížnosti","status":"published"},{"kind":"document","id":"7","title":"Formulář","status":"published"}]}}`,
+		"/admin/pages":                    `"placements":[],`,
+		"/admin/pages/3":                  `"documents":[{"id":"7","title":"Formulář","language":"cs","status":"published"}]`,
+		"/admin/documents":                `"used_in":{"pages":[{"id":"3","title":"Stížnosti","status":"draft"}],"placements":["legal"]}`,
+		"/admin/documents/7":              `"file_url":"` + testURL + `","file_size_bytes":1024`,
+		"/admin/placements/help_violence": `{"data":{"placement":"help_violence","items":[{"kind":"page","id":"3","title":"Stížnosti","status":"published"},{"kind":"document","id":"7","title":"Formulář","status":"published"}]}}`,
 	} {
 		res := do(samples(), http.MethodGet, path, "")
 		if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), want) || strings.Contains(res.Body.String(), "sha") {
@@ -221,15 +233,17 @@ func TestMutations(t *testing.T) {
 		}},
 		{"PUT", "/admin/pages/3", `{"title":"A"}`, 200, func(f *fakeService) bool { return f.pageIn.Title == "A" }},
 		{"PUT", "/admin/pages/3/documents", `{"document_ids":["7"]}`, 200, func(f *fakeService) bool { return len(f.ids) == 1 && f.ids[0] == 7 }},
+		{"PUT", "/admin/pages/3/placements", `{"placements":["legal","help_anger"]}`, 200, func(f *fakeService) bool { return slices.Equal(f.names, []string{"legal", "help_anger"}) }},
 		{"POST", "/admin/pages/3/publish", "", 200, nil},
 		{"POST", "/admin/pages/3/unpublish", "", 200, nil},
 		{"DELETE", "/admin/pages/3", "", 204, nil},
 		{"POST", "/admin/documents", `{"title":"A"}`, 201, func(f *fakeService) bool { return f.docIn == DocumentInput{"A", "cs"} }},
 		{"PUT", "/admin/documents/7", `{"title":"A","language":"en"}`, 200, func(f *fakeService) bool { return f.docIn == DocumentInput{"A", "en"} }},
+		{"PUT", "/admin/documents/7/placements", `{"placements":[]}`, 200, func(f *fakeService) bool { return f.names != nil && len(f.names) == 0 }},
 		{"POST", "/admin/documents/7/publish", "", 200, nil},
 		{"POST", "/admin/documents/7/unpublish", "", 200, nil},
 		{"DELETE", "/admin/documents/7", "", 204, nil},
-		{"PUT", "/admin/placements/help", `{"items":[{"kind":"document","id":"7"}]}`, 200, func(f *fakeService) bool {
+		{"PUT", "/admin/placements/help_violence", `{"items":[{"kind":"document","id":"7"}]}`, 200, func(f *fakeService) bool {
 			return len(f.refs) == 1 && f.refs[0] == ItemRef{KindDocument, 7}
 		}},
 	} {

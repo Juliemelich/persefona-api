@@ -286,7 +286,7 @@ func TestOneDocumentInManyPlaces(t *testing.T) {
 		_, err := f.svc.SetPageDocuments(ctx, f.actor, page.ID, []int{draft.ID, doc.ID})
 		requireNoError(t, err)
 	}
-	_, err := f.svc.SetPlacement(ctx, f.actor, "help", []ItemRef{{KindDocument, doc.ID}, {KindPage, first.ID}})
+	_, err := f.svc.SetPlacement(ctx, f.actor, "help_violence", []ItemRef{{KindDocument, doc.ID}, {KindPage, first.ID}})
 	requireNoError(t, err)
 
 	// Drafts are left out on the website and shown to staff.
@@ -294,11 +294,11 @@ func TestOneDocumentInManyPlaces(t *testing.T) {
 	if err != nil || len(public.Documents) != 1 || public.Documents[0].ID != doc.ID {
 		t.Fatalf("got %+v, %v", public, err)
 	}
-	if staff, err := f.svc.GetPage(ctx, first.ID); err != nil || len(staff.Documents) != 2 || staff.Documents[0].ID != draft.ID || !slices.Equal(staff.Placements, []string{"help"}) {
+	if staff, err := f.svc.GetPage(ctx, first.ID); err != nil || len(staff.Documents) != 2 || staff.Documents[0].ID != draft.ID || !slices.Equal(staff.Placements, []string{"help_violence"}) {
 		t.Fatalf("got %+v, %v", staff, err)
 	}
 	doc, err = f.svc.GetDocument(ctx, doc.ID)
-	if err != nil || len(doc.UsedInPages) != 2 || doc.UsedInPages[0].ID != first.ID || doc.UsedInPages[0].Status != StatusPublished || !slices.Equal(doc.Placements, []string{"help"}) {
+	if err != nil || len(doc.UsedInPages) != 2 || doc.UsedInPages[0].ID != first.ID || doc.UsedInPages[0].Status != StatusPublished || !slices.Equal(doc.Placements, []string{"help_violence"}) {
 		t.Fatalf("got %+v, %v", doc, err)
 	}
 
@@ -330,16 +330,16 @@ func TestOneDocumentInManyPlaces(t *testing.T) {
 	requireNoError(t, err)
 	_, err = f.svc.LookupFile(ctx, *doc.FileKey)
 	requireError(t, err, files.ErrFileNotFound)
-	if items, err := f.svc.GetPublishedPlacement(ctx, "help"); err != nil || len(items) != 1 || items[0].Page == nil {
+	if items, err := f.svc.GetPublishedPlacement(ctx, "help_violence"); err != nil || len(items) != 1 || items[0].Page == nil {
 		t.Fatalf("got %v, %v", items, err)
 	}
-	if items, err := f.svc.GetPlacement(ctx, "help"); err != nil || len(items) != 2 || items[0].Document == nil {
+	if items, err := f.svc.GetPlacement(ctx, "help_violence"); err != nil || len(items) != 2 || items[0].Document == nil {
 		t.Fatalf("staff see the draft in its place, got %v, %v", items, err)
 	}
 
 	// Removed from every place, both can be deleted. Deleting a page releases
 	// its documents.
-	_, err = f.svc.SetPlacement(ctx, f.actor, "help", []ItemRef{})
+	_, err = f.svc.SetPlacement(ctx, f.actor, "help_violence", []ItemRef{})
 	requireNoError(t, err)
 	requireNoError(t, f.svc.DeletePage(ctx, f.actor, first.ID))
 	requireError(t, f.svc.DeleteDocument(ctx, f.actor, doc.ID), ErrDocumentInUse)
@@ -348,7 +348,7 @@ func TestOneDocumentInManyPlaces(t *testing.T) {
 	if _, kept := f.store.objects[*doc.FileKey]; kept {
 		t.Fatal("the file of a deleted document must be deleted")
 	}
-	_, err = f.svc.SetPlacement(ctx, f.actor, "help", []ItemRef{{KindDocument, doc.ID}, {KindPage, first.ID}})
+	_, err = f.svc.SetPlacement(ctx, f.actor, "help_violence", []ItemRef{{KindDocument, doc.ID}, {KindPage, first.ID}})
 	if got := fieldErrors(err); got["items[0]"] != msgDocumentNotFound || got["items[1]"] != msgPageNotFound {
 		t.Fatalf("got %v", err)
 	}
@@ -401,6 +401,80 @@ func TestOrderIsKeptAndAudited(t *testing.T) {
 	requireError(t, err, ErrPlacementNotFound)
 }
 
+func TestPlacesOfOneRecordKeepTheOrderOfTheOthers(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	page, doc := f.publishedPage("Zkouška míst"), f.document("Místa", true)
+	other := f.document("Jiný", true)
+	pageRef, docRef, otherRef := ItemRef{KindPage, page.ID}, ItemRef{KindDocument, doc.ID}, ItemRef{KindDocument, other.ID}
+	content := func(placement string) []ItemRef {
+		t.Helper()
+		items, err := f.svc.GetPlacement(ctx, placement)
+		requireNoError(t, err)
+		refs := []ItemRef{}
+		for _, item := range items {
+			refs = append(refs, item.Ref())
+		}
+		return refs
+	}
+	for _, placement := range placements {
+		_, err := f.svc.SetPlacement(ctx, f.actor, placement, []ItemRef{})
+		requireNoError(t, err)
+	}
+	_, err := f.svc.SetPlacement(ctx, f.actor, "legal", []ItemRef{docRef, otherRef})
+	requireNoError(t, err)
+	logged := len(f.events("placement", nil))
+
+	// legal is unchanged and keeps its order, the new places are appended.
+	got, err := f.svc.SetDocumentPlacements(ctx, f.actor, doc.ID, []string{"help_anger", "legal"})
+	if err != nil || !slices.Equal(got.Placements, []string{"help_anger", "legal"}) {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	staff, err := f.svc.SetPagePlacements(ctx, f.actor, page.ID, []string{"legal"})
+	if err != nil || !slices.Equal(staff.Placements, []string{"legal"}) {
+		t.Fatalf("got %+v, %v", staff, err)
+	}
+	if got := content("legal"); !slices.Equal(got, []ItemRef{docRef, otherRef, pageRef}) {
+		t.Fatalf("got %v", got)
+	}
+	if got := content("help_anger"); !slices.Equal(got, []ItemRef{docRef}) {
+		t.Fatalf("got %v", got)
+	}
+	// The same places again change and log nothing.
+	_, err = f.svc.SetPagePlacements(ctx, f.actor, page.ID, []string{"legal"})
+	requireNoError(t, err)
+	_, err = f.svc.SetDocumentPlacements(ctx, f.actor, doc.ID, []string{})
+	requireNoError(t, err)
+	if got := content("legal"); !slices.Equal(got, []ItemRef{otherRef, pageRef}) || len(content("help_anger")) != 0 {
+		t.Fatalf("got %v", got)
+	}
+	if got := len(f.events("placement", nil)) - logged; got != 4 {
+		t.Fatalf("expected one event for every changed place, got %d", got)
+	}
+
+	// A full place refuses the link and nothing is saved, the other place
+	// included.
+	full := []ItemRef{}
+	for i := range maxPlacementItems {
+		full = append(full, ItemRef{KindDocument, f.document("Plno "+strconv.Itoa(i), false).ID})
+	}
+	_, err = f.svc.SetPlacement(ctx, f.actor, "education", full)
+	requireNoError(t, err)
+
+	requireNoError(t, f.svc.DeleteDocument(ctx, f.actor, doc.ID))
+	_, err = f.svc.SetDocumentPlacements(ctx, f.actor, doc.ID, []string{"legal"})
+	requireError(t, err, ErrDocumentNotFound)
+	_, err = f.svc.SetPagePlacements(ctx, f.actor, doc.ID+100_000, []string{"legal"})
+	requireError(t, err, ErrPageNotFound)
+	_, err = f.svc.SetPagePlacements(ctx, f.actor, page.ID, []string{"help_anger", "education"})
+	if fieldErrors(err)["placements[1]"] != "Must not contain more than 50 items." {
+		t.Fatalf("got %v", err)
+	}
+	if got := content("legal"); len(content("help_anger")) != 0 || !slices.Equal(got, []ItemRef{otherRef, pageRef}) {
+		t.Fatalf("the other places changed: %v", got)
+	}
+}
+
 func TestPublishingADocumentNeedsAFileAndAnApprovedTitle(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
@@ -435,10 +509,14 @@ func TestAuditFailureRollsEverythingBack(t *testing.T) {
 		"update page": func() error {
 			return second(f.svc.UpdatePage(ctx, f.actor, page.ID, PageInput{Title: "Jiné", Lead: "x", ContentHTML: "<p>x</p>"}))
 		},
-		"unpublish page": func() error { return second(f.svc.UnpublishPage(ctx, f.actor, page.ID)) },
-		"delete page":    func() error { return f.svc.DeletePage(ctx, f.actor, page.ID) },
-		"page documents": func() error { return second(f.svc.SetPageDocuments(ctx, f.actor, page.ID, []int{doc.ID})) },
-		"placement":      func() error { return second(f.svc.SetPlacement(ctx, f.actor, "legal", []ItemRef{{KindPage, page.ID}})) },
+		"unpublish page":       func() error { return second(f.svc.UnpublishPage(ctx, f.actor, page.ID)) },
+		"delete page":          func() error { return f.svc.DeletePage(ctx, f.actor, page.ID) },
+		"page documents":       func() error { return second(f.svc.SetPageDocuments(ctx, f.actor, page.ID, []int{doc.ID})) },
+		"placement":            func() error { return second(f.svc.SetPlacement(ctx, f.actor, "legal", []ItemRef{{KindPage, page.ID}})) },
+		"placements of a page": func() error { return second(f.svc.SetPagePlacements(ctx, f.actor, page.ID, []string{"legal"})) },
+		"placements of a document": func() error {
+			return second(f.svc.SetDocumentPlacements(ctx, f.actor, doc.ID, []string{"help_anger"}))
+		},
 		"update document": func() error {
 			return second(f.svc.UpdateDocument(ctx, f.actor, doc.ID, DocumentInput{Title: "Jiné", Language: "en"}))
 		},
