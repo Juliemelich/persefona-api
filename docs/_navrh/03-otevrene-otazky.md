@@ -49,7 +49,14 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) z návrhu fáz
 14. Dokumenty (K10): texty GDPR, Podmínek poskytování služeb, Standardů, Smlouvy, Stížností a Provozního řádu a PDF, která se tisknou nebo podepisují.
 15. Právní stránky (K11): zásady zpracování osobních údajů včetně chatu a logů. Vztahuje se na organizaci povinnost prohlášení o přístupnosti?
 16. Kontakty (K12): úřední hodiny pro osobní návštěvu, jak se k nám dostat (i bezbariérově), terénní služby (jen oblast a způsob domluvy, ne místa a časy schůzek), číslo účtu pro dary, fotka vchodu.
-17. Služby (K13): texty karet a detailů, štítky, přesné znění akreditace (souvisí s otázkou 7).
+17. Služby (K13): schválení textů šesti karet česky i anglicky, texty detailů a přesné znění akreditace (souvisí s otázkou 7). Texty jsou v adminu jako koncepty (Služby), zdroj je `cmd/seed-services/seed.go`; detaily jsou prázdné a štítek „Akreditace MSP ČR“ se nepřenesl. Dokud je organizace neschválí, web místo karet ukazuje větu s telefonem. K ověření:
+    - **„bez čekacích listin“** (Sociální poradenství): platí to vždy?
+    - **„anonymně“** a **„plná diskrétnost“**: mají výjimky, například oznamovací povinnost?
+    - **„od 16 let“** (Terapeutické služby): je hranice správně a co mladší lidé?
+    - **„dva terapeuti“** a **„pravidelná setkání“** (Skupinový program): odpovídá to dnešnímu provozu?
+    - **Rozsah právní pomoci:** „pomůžeme sepsat návrhy“ a „doprovod“.
+    - **„Pomůžeme“** je v rozporu s pravidlem v docs/02 webu neslibovat, co nejde splnit. Ponechat, nebo přeformulovat?
+    - **Věty pro prázdnou záložku a výpadek** na `/jak-pomahame` jsou v kódu webu, prosíme schválit i je.
 18. Pojmy (K14): schválení textu „Jak poznám násilí“. Text je v adminu jako koncept (Stránky a dokumenty → Jak poznám násilí), zdroj je `cmd/seed-pages/recognise-violence.html`. Dokud ho organizace neschválí, web ukazuje jen krátkou větu s linkou; i tu a závěrečnou výzvu prosíme schválit. K ověření:
     - **Škrcení** (zdravotní): následky i po hodinách nebo dnech a příznaky, kdy je potřeba lékařská pomoc hned. Opírá se o britský nemocniční zdroj, měl by potvrdit zdravotník.
     - **Souhlas** (právní): jde o vysvětlení, ne o výklad zákona. České právo stojí na poznatelném nesouhlasu a zneužití bezbrannosti (například spánek, opilost, ochromující stres); znění § 119a trestního zákoníku je ověřené jen z neoficiálního webu.

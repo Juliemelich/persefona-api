@@ -620,6 +620,150 @@
                 },
                 "type": "object"
             },
+            "AdminHelpService": {
+                "properties": {
+                    "author_id": {
+                        "example": 1,
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    },
+                    "description": {
+                        "example": "Text karty.",
+                        "type": "string"
+                    },
+                    "detail_html": {
+                        "example": "\u003cp\u003ePodrobnosti\u003c/p\u003e",
+                        "type": "string"
+                    },
+                    "eyebrow": {
+                        "example": "Začíná se tady",
+                        "type": "string"
+                    },
+                    "group": {
+                        "enum": [
+                            "violence",
+                            "anger"
+                        ],
+                        "example": "violence",
+                        "type": "string"
+                    },
+                    "id": {
+                        "example": "7",
+                        "type": "string"
+                    },
+                    "position": {
+                        "example": 0,
+                        "type": "integer"
+                    },
+                    "published_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "status": {
+                        "enum": [
+                            "draft",
+                            "published"
+                        ],
+                        "example": "draft",
+                        "type": "string"
+                    },
+                    "tags": {
+                        "example": [
+                            "osobně i telefonem",
+                            "anonymně"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "title": {
+                        "example": "Sociální poradenství",
+                        "type": "string"
+                    },
+                    "translations": {
+                        "$ref": "#/components/schemas/AdminHelpServiceTranslations"
+                    },
+                    "updated_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "AdminHelpServiceTranslation": {
+                "properties": {
+                    "created_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "description": {
+                        "example": "Card text.",
+                        "type": "string"
+                    },
+                    "detail_html": {
+                        "example": "\u003cp\u003eDetails\u003c/p\u003e",
+                        "type": "string"
+                    },
+                    "eyebrow": {
+                        "example": "Start here",
+                        "type": "string"
+                    },
+                    "is_outdated": {
+                        "example": false,
+                        "type": "boolean"
+                    },
+                    "published_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "status": {
+                        "enum": [
+                            "missing",
+                            "draft",
+                            "published"
+                        ],
+                        "example": "draft",
+                        "type": "string"
+                    },
+                    "tags": {
+                        "example": [
+                            "in person or by phone",
+                            "anonymous"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "title": {
+                        "example": "Social counselling",
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string",
+                        "x-nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "AdminHelpServiceTranslations": {
+                "properties": {
+                    "en": {
+                        "$ref": "#/components/schemas/AdminHelpServiceTranslation"
+                    }
+                },
+                "type": "object"
+            },
             "AdminPage": {
                 "properties": {
                     "content_html": {
@@ -1529,6 +1673,151 @@
                 },
                 "type": "object"
             },
+            "HelpService": {
+                "properties": {
+                    "description": {
+                        "example": "Text karty.",
+                        "type": "string"
+                    },
+                    "detail_html": {
+                        "example": "\u003cp\u003ePodrobnosti\u003c/p\u003e",
+                        "type": "string"
+                    },
+                    "eyebrow": {
+                        "example": "Začíná se tady",
+                        "type": "string"
+                    },
+                    "group": {
+                        "enum": [
+                            "violence",
+                            "anger"
+                        ],
+                        "example": "violence",
+                        "type": "string"
+                    },
+                    "id": {
+                        "example": "7",
+                        "type": "string"
+                    },
+                    "tags": {
+                        "example": [
+                            "osobně i telefonem",
+                            "anonymně"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "title": {
+                        "example": "Sociální poradenství",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "HelpServiceOrderRequest": {
+                "properties": {
+                    "group": {
+                        "enum": [
+                            "violence",
+                            "anger"
+                        ],
+                        "example": "violence",
+                        "type": "string"
+                    },
+                    "ids": {
+                        "example": [
+                            "7",
+                            "3",
+                            "12"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "HelpServiceRequest": {
+                "properties": {
+                    "description": {
+                        "example": "Text karty.",
+                        "maxLength": 400,
+                        "type": "string"
+                    },
+                    "detail_html": {
+                        "example": "\u003cp\u003ePodrobnosti\u003c/p\u003e",
+                        "maxLength": 10000,
+                        "type": "string"
+                    },
+                    "eyebrow": {
+                        "example": "Začíná se tady",
+                        "maxLength": 30,
+                        "type": "string"
+                    },
+                    "group": {
+                        "enum": [
+                            "violence",
+                            "anger"
+                        ],
+                        "example": "violence",
+                        "type": "string"
+                    },
+                    "tags": {
+                        "example": [
+                            "osobně i telefonem",
+                            "anonymně"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "title": {
+                        "example": "Sociální poradenství",
+                        "maxLength": 80,
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "HelpServiceTranslationRequest": {
+                "properties": {
+                    "description": {
+                        "example": "Card text.",
+                        "maxLength": 400,
+                        "type": "string"
+                    },
+                    "detail_html": {
+                        "example": "\u003cp\u003eDetails\u003c/p\u003e",
+                        "maxLength": 10000,
+                        "type": "string"
+                    },
+                    "eyebrow": {
+                        "example": "Start here",
+                        "maxLength": 30,
+                        "type": "string"
+                    },
+                    "tags": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "title": {
+                        "example": "Social counselling",
+                        "maxLength": 80,
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "OfficeHours": {
                 "properties": {
                     "closes_at": {
@@ -1821,6 +2110,14 @@
                 },
                 "type": "object"
             },
+            "Response-AdminHelpService": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/AdminHelpService"
+                    }
+                },
+                "type": "object"
+            },
             "Response-AdminPage": {
                 "properties": {
                     "data": {
@@ -1945,6 +2242,18 @@
                 },
                 "type": "object"
             },
+            "Response-array_AdminHelpService": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/AdminHelpService"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
             "Response-array_AdminPageMinimal": {
                 "properties": {
                     "data": {
@@ -2010,6 +2319,18 @@
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/CourseMinimal"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "Response-array_HelpService": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/HelpService"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -9421,6 +9742,1186 @@
                 ]
             }
         },
+        "/v1/admin/services": {
+            "get": {
+                "description": "Returns the drafts and published services of both groups in the order of the website: first the group violence, then anger. There is no paging.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Services retrieved"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "List services (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            },
+            "post": {
+                "description": "Creates a draft at the end of its group. The group and the title are required; a title is unique within its group, letter case aside. title, eyebrow, description and tags are plain text; detail_html is sanitized with the „text with lists“ profile. An eyebrow written in capitals is refused, the website capitalises it.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HelpServiceRequest",
+                                "summary": "request",
+                                "description": "Service"
+                            }
+                        }
+                    },
+                    "description": "Service",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Draft created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body or field values"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Create service draft (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            }
+        },
+        "/v1/admin/services/order": {
+            "put": {
+                "description": "Sets the order of one group. ids must list each of its non-deleted services (drafts and published) exactly once, as decimal strings in the new order. A malformed list or an ID that never existed is 400 on ids; a list that misses a service of the group or names a deleted or moved one is 409. Returns the group in the new order. updated_at is not changed.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HelpServiceOrderRequest",
+                                "summary": "request",
+                                "description": "Group and service IDs in the new order"
+                            }
+                        }
+                    },
+                    "description": "Group and service IDs in the new order",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Order saved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body, group or service list"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service list changed"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Reorder services of a group (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            }
+        },
+        "/v1/admin/services/{id}": {
+            "delete": {
+                "description": "Soft-deletes a draft or published service; it disappears from every list in every language and its title can be used again.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Service ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Service deleted"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid service ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Delete service (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            },
+            "get": {
+                "description": "Returns a draft or published service with its translations. Missing and deleted services are not found.",
+                "parameters": [
+                    {
+                        "description": "Service ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Service retrieved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid service ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Get service (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            },
+            "put": {
+                "description": "Replaces the Czech texts and the group of a draft or published service. A published one must keep a title and a description and must not contain the marker [PRACOVNÍ TEXT] in any field (\"Remove the working text marker before publishing.\"). A service moved to the other group goes to its end; otherwise the position is kept. Saving unchanged content changes nothing.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Service ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HelpServiceRequest",
+                                "summary": "request",
+                                "description": "Service"
+                            }
+                        }
+                    },
+                    "description": "Service",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Service updated"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid service ID, request body or field values"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Update service (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            }
+        },
+        "/v1/admin/services/{id}/publish": {
+            "post": {
+                "description": "Requires a title and a description and no marker [PRACOVNÍ TEXT] in any field.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Service ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Service published"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid service ID, missing text or working text marker"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service is already published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Publish service (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            }
+        },
+        "/v1/admin/services/{id}/translations/{lang}": {
+            "delete": {
+                "description": "Permanently removes a draft or published translation. The Czech service is not affected.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Service ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Language of the translation",
+                        "in": "path",
+                        "name": "lang",
+                        "required": true,
+                        "schema": {
+                            "enum": [
+                                "en"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Translation deleted"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unsupported language or invalid service ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service or translation not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Delete service translation (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            },
+            "put": {
+                "description": "Stores the whole translation; without one, a draft is created. Every field is required (\"Field is required.\" when missing or null), but a draft may leave them empty. The limits are those of the Czech texts. Saving marks the translation as up to date with the current Czech texts. A published translation must keep a title and a description and must not contain the marker [WORKING DRAFT] in any field. Saving unchanged content changes nothing.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Service ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Language of the translation",
+                        "in": "path",
+                        "name": "lang",
+                        "required": true,
+                        "schema": {
+                            "enum": [
+                                "en"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/HelpServiceTranslationRequest",
+                                "summary": "request",
+                                "description": "Whole translation"
+                            }
+                        }
+                    },
+                    "description": "Whole translation",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Translation saved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unsupported language, invalid service ID, request body or field values"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Save service translation (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            }
+        },
+        "/v1/admin/services/{id}/translations/{lang}/publish": {
+            "post": {
+                "description": "Requires a title and a description and no marker [WORKING DRAFT] in any field. The website shows the translation only while the Czech service is published too. An outdated translation can be published.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Service ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Language of the translation",
+                        "in": "path",
+                        "name": "lang",
+                        "required": true,
+                        "schema": {
+                            "enum": [
+                                "en"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Translation published"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unsupported language, invalid service ID, missing text or working text marker"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service or translation not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Translation is already published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Publish service translation (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            }
+        },
+        "/v1/admin/services/{id}/translations/{lang}/unpublish": {
+            "post": {
+                "description": "Turns a published translation back into a draft. The Czech service is not affected.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Service ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Language of the translation",
+                        "in": "path",
+                        "name": "lang",
+                        "required": true,
+                        "schema": {
+                            "enum": [
+                                "en"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Translation unpublished"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unsupported language or invalid service ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service or translation not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Translation is not published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Unpublish service translation (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            }
+        },
+        "/v1/admin/services/{id}/unpublish": {
+            "post": {
+                "description": "Takes the service off the website in every language. Its translations keep their own state and return with it.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Service ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminHelpService"
+                                }
+                            }
+                        },
+                        "description": "Service unpublished"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid service ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Service is not published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Unpublish service (admin)",
+                "tags": [
+                    "admin-services"
+                ]
+            }
+        },
         "/v1/admin/support-years": {
             "get": {
                 "description": "Returns every non-deleted draft and published support year, newest first, without paging, each with its projects in their order. A published year without projects is not shown on the website.",
@@ -10867,6 +12368,61 @@
                 "summary": "Get placement",
                 "tags": [
                     "pages"
+                ]
+            }
+        },
+        "/v1/services": {
+            "get": {
+                "description": "Returns the published services of „Jak pomáháme“ with their details: first the group violence, then anger, each in the order set by staff. There is no paging; an empty result is an empty array. With lang=en only services with a published translation are returned, Czech is never served in its place.",
+                "parameters": [
+                    {
+                        "description": "Language (default cs)",
+                        "in": "query",
+                        "name": "lang",
+                        "schema": {
+                            "enum": [
+                                "cs",
+                                "en"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_HelpService"
+                                }
+                            }
+                        },
+                        "description": "Services retrieved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unsupported language"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "summary": "List published services",
+                "tags": [
+                    "services"
                 ]
             }
         },

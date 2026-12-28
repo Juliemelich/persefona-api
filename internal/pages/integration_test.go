@@ -268,6 +268,11 @@ func TestSystemPagesKeepTheirSlugAndCannotBeDeleted(t *testing.T) {
 		if err := f.tx.QueryRow(`SELECT id FROM pages WHERE system_key = $1 AND slug = $2`, key, slug).Scan(&id); err != nil {
 			t.Fatalf("%s: %v", key, err)
 		}
+		// The local page may be published, and a published one refuses to lose
+		// its text; the rollback of the test undoes this.
+		if _, err := f.tx.Exec(`UPDATE pages SET published_at = NULL WHERE id = $1`, id); err != nil {
+			t.Fatal(err)
+		}
 		page, err := f.svc.UpdatePage(ctx, f.actor, id, PageInput{Title: "Jiný název", Lead: "x"})
 		if err != nil || page.Slug != slug {
 			t.Fatalf("the slug must stay %q, got %+v, %v", slug, page, err)

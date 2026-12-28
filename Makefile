@@ -19,7 +19,7 @@ dev:
 # binary gains no swag runtime dependency.
 .PHONY: generate-docs
 generate-docs:
-	swag init -g main.go -d ./cmd/api,./internal/auth,./internal/articles,./internal/courses,./internal/aboutpage,./internal/contactspage,./internal/annualreports,./internal/support,./internal/pages,./internal/images,./internal/files,./internal/health,./internal/translation,./internal/domain --parseInternal --v3.1 --outputTypes json,yaml --output docs
+	swag init -g main.go -d ./cmd/api,./internal/auth,./internal/articles,./internal/courses,./internal/aboutpage,./internal/contactspage,./internal/annualreports,./internal/support,./internal/pages,./internal/services,./internal/images,./internal/files,./internal/health,./internal/translation,./internal/domain --parseInternal --v3.1 --outputTypes json,yaml --output docs
 
 .PHONY: lint
 lint:
@@ -64,3 +64,7 @@ seed-annual-reports:
 .PHONY: seed-pages
 seed-pages:
 	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-pages
+
+.PHONY: seed-services
+seed-services:
+	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-services

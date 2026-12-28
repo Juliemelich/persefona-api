@@ -16,14 +16,26 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
 - Úkol 13 (`feat/safe-chat-entry`) je sloučený ve webu i v API repu (API `1d7b35c`, web `4efbfa0`).
 - Úkol 14 (`feat/pages-documents`) je sloučený ve všech třech repech (API `3e093f2`, web `327be3d`, admin `8ec4a02`).
-- Rozpracovaná větev `feat/recognizing-violence` (úkol 15) ve všech třech repech: hotová, čeká na push a sloučení (pořadí API → web → admin).
+- Úkol 15 (`feat/recognizing-violence`) je sloučený ve všech třech repech (API `822c0df`, web `8f776bf`, admin `33f3185`).
+- Rozpracovaná větev `feat/editable-services` (úkol 16) ve všech třech repech: hotová, čeká na push a sloučení (pořadí API → web → admin).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 16: Služby (`feat/editable-services`)
+
+Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 7, čeká na sloučení. **Texty služeb musí před zveřejněním schválit organizace** (K13, body k ověření jsou v [03](03-otevrene-otazky.md), otázka 17).
+
+**Po sloučení bude web místo karet ukazovat větu s telefonem,** dokud redakce služby nezveřejní: všech šest je v konceptu se značkou a texty v kódu webu už nejsou. Na novém prostředí je potřeba migrace `000013`; `make seed-services` je jen pro lokální databázi.
+
+- **API:** migrace `000013` (služby a překlady), veřejné `GET /v1/services`, správa v `/v1/admin/services` včetně angličtiny a pořadí po skupinách, `make seed-services`. Podrobnosti v README.
+- **Web:** karty i počty v záložkách jsou z API, detail je v dialogu nad stejnou adresou, bez JavaScriptu přímo v kartě. Prázdná záložka i výpadek mají větu s telefonem příslušné skupiny.
+- **Společný základ dialogů** (`DetailDialog.svelte`) pro kurzy a služby. Po Rychlém odchodu s otevřeným okénkem se Zpět nevrátí na okénko. **Vpřed v prohlížeči na web vede dál**, to prohlížeče odstranit nedovolí. V Safari utíkal fokus z okénka na stránku pod ním a u služeb se klávesou Tab nedalo dostat k telefonu ani Rychlému odchodu v okénku; opraveno ve společném základu.
+- **Admin:** položka „Služby“: seznam po záložkách webu, jeden formulář pro oba jazyky, „Zveřejnit“ jedním kliknutím, samostatná obrazovka pořadí. Před odchodem s neuloženými změnami se admin zeptá.
+
 ## Úkol 15: Jak poznám násilí (`feat/recognizing-violence`)
 
-Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 6, čeká na sloučení. **Text musí před zveřejněním schválit organizace** (K14, body k ověření jsou v [03](03-otevrene-otazky.md), otázka 18).
+Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 6, sloučeno. **Text musí před zveřejněním schválit organizace** (K14, body k ověření jsou v [03](03-otevrene-otazky.md), otázka 18).
 
 - **API:** `make seed-pages` naplní i systémovou stránku „Jak poznám násilí“ pracovním textem se značkou `[PRACOVNÍ TEXT]` (`cmd/seed-pages/recognise-violence.html`), jen dokud je prázdná. Endpointy, migrace ani kontrakt HTML se nemění.
 - **Web:** `/jak-poznam-nasili` ukazuje text z adminu, nad ním obsah složený z nadpisů H2 a pod ním výzvu z kódu (`Zavolat`, `Napsat`, `Skrýt návštěvu`, `Zvládání vzteku`). Kotvy jsou jen čísla (`#cast-7`). Odkaz z úvodu „Jak poznám násilí?“ zůstal beze změny.
@@ -129,7 +141,7 @@ Hotovo 2026-12-27, sloučeno. Jen web, v API repu jen dokumentace.
 
 Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; z něj jsou hotové úkoly 11 až 13. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Rozhodnutí U13–U28 (všude varianta a)) jsou zapsaná v 06, kap. 13.1; otázky K8–K20 čekají na organizaci ([03](03-otevrene-otazky.md), 12–24).
 
-- **Pořadí úkolů:** 9 → Linka pomoci na mobilu → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19.
+- **Pořadí úkolů:** 9 → Linka pomoci na mobilu → 11 → 12 → 13 → 14 → 15 → 16 → oddělená testovací databáze (viz níže) → 17 → 18 → 19.
 - **Nejdřív vyřešit K8:** smlouva Smartsupp vylučuje zvláštní kategorie osobních údajů. Bez posouzení web chat nenabídne.
 - **Změřeno:** pátá položka navigace se na tmavou hlavičku mezi 1024 a 1279 px nevejde (chybí 89 px).
 - **Úkol 9 „Podmínka spuštění“ se zmenšil** na Aktuality bez ukázek a smazání stubu `sponsors` a přibyl v něm časový limit klienta API; zpětné vazby a média převezmou úkoly 17 a 18. Při dřívějším spuštění se musí obě sekce skrýt.
@@ -253,6 +265,35 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) ani neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše). Zaseknuté API nesmí zdržet úvod ani žádnou stránku s linkou pomoci: klient API na webu musí mít časový limit (3 s, `AbortSignal.timeout`), po vypršení se sekce chová jako při chybě API a sekce se načítají souběžně, aby se limity nesčítaly. Ověřují to testy loaderů; hotovo v úkolu 9. Z ukázkových dat zbývají zpětné vazby a mediální výstupy (úkoly 17 a 18, nebo sekce skrýt).
 - **Podmínka spuštění:** admin varuje při odchodu z formuláře s neuloženými změnami (`beforeNavigate`). Dnes to chybí u článků, kurzů, Kdo jsme, kontaktů, stránek a dokumentů, výročních zpráv i roků podpory, projektů a poskytovatelů; v detailu roku se neuložené složení projektů ztratí bez upozornění.
 - Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Ukázkové články web od úkolu 9 nezobrazuje; ukázková data mají jen zpětné vazby a mediální výstupy.
+
+## Úkol: oddělená testovací databáze pro integrační testy API
+
+Zapsáno 2026-12-28, neprovedeno. **Rozhodnuto: samostatný malý úkol hned po úkolu 16, před úkolem 17.**
+
+**Dnešní stav:** `make test-integration` čte `DB_CONNECTION_STRING` z `.env`, tedy vývojovou databázi `persefona` na portu 5434, a stejný vývojový Valkey. Produkce ohrožená není, `database.OpenLocalDB` jinou než lokální databázi odmítne.
+
+- Bez trvalé stopy (transakce, kterou test vrátí): `courses`, `support`, `pages`.
+- **Skutečně zapisují a na konci po sobě uklízejí:** `aboutpage`, `contactspage`, `services`, `annualreports` a `server` (kurzy).
+
+**Riziko:**
+
+1. **Ztráta lokálního obsahu.** Testy Kdo jsme a Kontaktů po dobu běhu přepíšou text stránky a smažou její překlady; původní obsah drží jen v paměti. Když se běh přeruší (Ctrl+C, časový limit, pád), úklid neproběhne a zůstane testovací obsah. Lokální data jsou přitom jediná kopie.
+2. **Souběh s adminem.** Co redaktorka v té chvíli uloží, úklid přepíše původním stavem. Web mezitím ukazuje testovací text.
+3. **Závislost na datech.** Výsledek testu se mění podle toho, co je zrovna v databázi (tak selhal `TestSystemPagesKeepTheirSlugAndCannotBeDeleted`, když byla stránka publikovaná).
+
+**Návrh:**
+
+- ve stejném kontejneru druhá databáze `persefona_test`; založí ji `make test-integration`, když chybí, a pustí na ní migrace. Nový kontejner ani volume není potřeba;
+- testy čtou jen `TEST_DB_CONNECTION_STRING` a odmítnou databázi, jejíž název nekončí na `_test`. Tím se vývojová databáze nedá zasáhnout ani omylem;
+- pro Valkey oddělené číslo databáze;
+- jednou ověřit, že testy projdou nad prázdnou databází, jen s migracemi. Stejný postup pak použije CI (backlog v [00](00-pracovni-postup.md)).
+
+**Lint integračních testů** patří do stejného úkolu. `make lint` dnes soubory se značkou `integration` nekontroluje:
+
+- `make lint` má kontrolovat i je (`golangci-lint run --build-tags integration`);
+- přitom opravit dvě starší chyby v `internal/server/admin_courses_integration_test.go`: řádek 75 `rows.Close()` bez `defer` (`sqlclosecheck`) a řádek 208 podmínka podle De Morganova pravidla (`staticcheck` QF1001). Jiné nálezy k 2026-12-28 nejsou.
+
+**Do té doby:** během `make test-integration` nic neukládat v adminu, běh nepřerušovat a předtím si případně udělat zálohu (`pg_dump`).
 
 ## Odložené
 
