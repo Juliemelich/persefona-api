@@ -134,7 +134,11 @@ func prepareNote(note string, add func(field, message string)) string {
 // prepareHTML sanitizes a text with lists, Czech or translated. HTML without
 // any visible text, such as "<p></p>" of an empty editor, is stored empty.
 func prepareHTML(field, text string, add func(field, message string)) string {
-	text = richtext.SanitizeListHTML(strings.TrimSpace(text))
+	text, err := richtext.SanitizeListHTML(strings.TrimSpace(text))
+	if err != nil {
+		add(field, richtext.MsgUnstableHTML)
+		return ""
+	}
 	if !richtext.HasText(text) {
 		return ""
 	}

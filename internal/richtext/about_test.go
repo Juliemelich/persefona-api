@@ -12,7 +12,7 @@ func TestSanitizeAboutHTMLKeepsAllowedMarkup(t *testing.T) {
 		"<p>První — 2007.</p>\n<p>Druhý.</p>",
 	}
 	for _, in := range cases {
-		if got := SanitizeAboutHTML(in); got != in {
+		if got := mustSanitizeAbout(in); got != in {
 			t.Errorf("expected %q to survive unchanged, got %q", in, got)
 		}
 	}
@@ -25,17 +25,17 @@ func TestSanitizeAboutHTMLEnforcesExactAllowlist(t *testing.T) {
 	for _, el := range []string{"p", "strong", "em"} {
 		in := `<` + el + ` class="c" id="i" style="color:red" title="t">x</` + el + `>`
 		want := `<` + el + `>x</` + el + `>`
-		if got := SanitizeAboutHTML(in); got != want {
+		if got := mustSanitizeAbout(in); got != want {
 			t.Errorf("SanitizeAboutHTML(%q) = %q, want %q", in, got, want)
 		}
 	}
 	for _, el := range []string{"h2", "h3", "ul", "ol", "li", "blockquote", "h1", "b", "i", "u", "span", "div"} {
 		in := `<` + el + `>x</` + el + `>`
-		if got := SanitizeAboutHTML(in); got != "x" {
+		if got := mustSanitizeAbout(in); got != "x" {
 			t.Errorf("SanitizeAboutHTML(%q) = %q, want %q", in, got, "x")
 		}
 	}
-	if got := SanitizeAboutHTML(`<h2>Nadpis</h2><ul><li>a</li><li>b</li></ul>`); got != `Nadpisab` {
+	if got := mustSanitizeAbout(`<h2>Nadpis</h2><ul><li>a</li><li>b</li></ul>`); got != `Nadpisab` {
 		t.Errorf("expected headings and lists unwrapped, got %q", got)
 	}
 }
@@ -51,7 +51,7 @@ func TestSanitizeAboutHTMLLinkRules(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			if got := SanitizeAboutHTML(tc.in); got != tc.want {
+			if got := mustSanitizeAbout(tc.in); got != tc.want {
 				t.Fatalf("SanitizeAboutHTML(%q) = %q, want %q", tc.in, got, tc.want)
 			}
 		})
@@ -68,7 +68,7 @@ func TestSanitizeAboutHTMLRemovesUnsafeMarkup(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			if got := SanitizeAboutHTML(tc.in); got != tc.want {
+			if got := mustSanitizeAbout(tc.in); got != tc.want {
 				t.Fatalf("SanitizeAboutHTML(%q) = %q, want %q", tc.in, got, tc.want)
 			}
 		})
@@ -86,8 +86,8 @@ func TestSanitizeAboutHTMLIsSubsetOfArticleProfile(t *testing.T) {
 		"<p>První — 2007.</p>\n<p>Druhý&nbsp;odstavec &amp; &lt;b&gt;</p>",
 	}
 	for _, in := range inputs {
-		about := SanitizeAboutHTML(in)
-		if got := SanitizeArticleHTML(about); got != about {
+		about := mustSanitizeAbout(in)
+		if got := mustSanitizeArticle(about); got != about {
 			t.Errorf("article profile changed about output %q to %q", about, got)
 		}
 	}

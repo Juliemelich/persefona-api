@@ -43,7 +43,7 @@ func TestMigrationRowAgainstPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the migration must insert the row: %v", err)
 	}
-	if richtext.SanitizeAboutHTML(p.TextHTML) != p.TextHTML || !richtext.HasText(p.TextHTML) {
+	if clean, err := richtext.SanitizeAboutHTML(p.TextHTML); err != nil || clean != p.TextHTML || !richtext.HasText(p.TextHTML) {
 		t.Fatalf("stored text is not sanitized text of the about profile: %q", p.TextHTML)
 	}
 	stats := slices.Clone(p.Stats)

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Juliemelich/persefona-api/internal/richtext"
 	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
@@ -200,4 +201,12 @@ func TestApplyRefusesTheWorkingTextMarker(t *testing.T) {
 	})
 	_, err = apply(basePage(), Patch{OfficeNote: ptr("[PRACOVNÍ TEXT]" + strings.Repeat("a", maxOfficeNoteLength))})
 	checkErrors(t, err, map[string]string{"office_note": "Must not exceed 300 characters."})
+}
+
+func TestTextsThatCannotBeRepairedAreFieldErrors(t *testing.T) {
+	broken := strings.Repeat("<em>", 600) + "x"
+	_, err := apply(basePage(), Patch{DirectionsHTML: &broken, OutreachHTML: &broken})
+	if got := fieldErrors(t, err); len(got) != 2 || got["directions_html"] != richtext.MsgUnstableHTML || got["outreach_html"] != richtext.MsgUnstableHTML {
+		t.Errorf("got %v", got)
+	}
 }

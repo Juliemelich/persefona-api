@@ -14,6 +14,7 @@ import (
 
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/richtext"
 )
 
 const (
@@ -845,5 +846,15 @@ func TestValidationErrorMessage(t *testing.T) {
 	err := &ValidationError{Errors: []domain.ValidationError{{Field: "title", Message: "Title is required."}}}
 	if err.Error() == "" {
 		t.Fatal("expected message")
+	}
+}
+
+// Markup the API cannot repair is refused before anything is written.
+func TestSavingUnrepairableContentIsAFieldError(t *testing.T) {
+	_, err := prepareTranslation(Input{Title: "Nadpis", ContentHTML: strings.Repeat("<em>", 600) + "x"})
+	var validationErr *ValidationError
+	if !errors.As(err, &validationErr) || len(validationErr.Errors) != 1 ||
+		validationErr.Errors[0] != (domain.ValidationError{Field: "content_html", Message: richtext.MsgUnstableHTML}) {
+		t.Fatalf("expected one content_html error, got %v", err)
 	}
 }
