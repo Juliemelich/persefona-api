@@ -29,8 +29,7 @@ const (
 
 var testTime = time.Date(2026, 1, 2, 4, 4, 5, 0, time.FixedZone("CET", 3600))
 
-// fakeService returns fixed results; the embedded interface panics on calls
-// a test does not expect.
+// fakeService returns fixed results and records what the handlers passed in.
 type fakeService struct {
 	page    *Page
 	doc     *Document
