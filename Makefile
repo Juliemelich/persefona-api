@@ -61,3 +61,6 @@ seed-support:
 seed-annual-reports:
 	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-annual-reports
 
+.PHONY: seed-pages
+seed-pages:
+	@$(LOAD_ENV); $(REQUIRE_LOCAL_DB); go run ./cmd/seed-pages
