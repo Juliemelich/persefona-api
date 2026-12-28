@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 10 {
-		t.Fatalf("expected 10 migrations, got %d", len(keys))
+	if len(keys) != 11 {
+		t.Fatalf("expected 11 migrations, got %d", len(keys))
 	}
 }
 
@@ -409,5 +409,51 @@ func TestAboutPageTranslationsMigrationMatchesConfirmedModel(t *testing.T) {
 	down := readMigration(t, "000010_create_about_page_translations.down.sql")
 	if want := "drop table if exists about_page_translations;"; down != want {
 		t.Errorf("unexpected about page translations down migration %q", down)
+	}
+}
+
+func TestContactsPageMigrationMatchesConfirmedModel(t *testing.T) {
+	up := readMigration(t, "000011_create_contacts_page.up.sql")
+	for _, want := range []string{
+		"create table contacts_page (",
+		"id int primary key default 1 check (id = 1)",
+		"office_hours jsonb not null default '[]' check (jsonb_typeof(office_hours) = 'array')",
+		"insert into contacts_page (id) values (1);",
+		"create table contacts_page_translations (",
+		"contacts_page_id int not null references contacts_page (id) on delete cascade",
+		"language text not null check (language in ('en'))",
+		"source_hash text not null,",
+		"published_at timestamp with time zone,",
+		"primary key (contacts_page_id, language)",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("contacts page up migration is missing %q", want)
+		}
+	}
+	for _, column := range []string{
+		"office_note text not null default ''",
+		"directions_html text not null default ''",
+		"outreach_html text not null default ''",
+		"created_at timestamp with time zone not null default now()",
+		"updated_at timestamp with time zone not null default now()",
+	} {
+		if n := strings.Count(up, column); n != 2 {
+			t.Errorf("expected %q in both tables, got %d", column, n)
+		}
+	}
+	// Contacts and the donation account stay in the website code, and the
+	// content comes from the organisation.
+	for _, forbidden := range []string{"phone", "email", "account", "address", "<p>", "alter table", "update ", "drop "} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("contacts page up migration must not contain %q", forbidden)
+		}
+	}
+	if n := strings.Count(up, "insert into"); n != 1 {
+		t.Errorf("expected only the empty row to be inserted, got %d inserts", n)
+	}
+
+	down := readMigration(t, "000011_create_contacts_page.down.sql")
+	if want := "drop table if exists contacts_page_translations; drop table if exists contacts_page;"; down != want {
+		t.Errorf("unexpected contacts page down migration %q", down)
 	}
 }
