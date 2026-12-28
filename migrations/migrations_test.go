@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 12 {
-		t.Fatalf("expected 12 migrations, got %d", len(keys))
+	if len(keys) != 13 {
+		t.Fatalf("expected 13 migrations, got %d", len(keys))
 	}
 }
 
@@ -495,5 +495,36 @@ func TestPagesMigrationMatchesConfirmedModel(t *testing.T) {
 	down := readMigration(t, "000012_create_pages_and_documents.down.sql")
 	if want := "drop table if exists placement_items; drop table if exists page_documents; drop table if exists pages; drop table if exists documents;"; down != want {
 		t.Errorf("unexpected pages down migration %q", down)
+	}
+}
+
+func TestServicesMigrationMatchesConfirmedModel(t *testing.T) {
+	up := readMigration(t, "000013_create_services.up.sql")
+	for _, want := range []string{
+		"create table services (",
+		"group_key text not null check (group_key in ('violence', 'anger'))",
+		"title text not null check (btrim(title) <> '')",
+		"tags text[] not null default '{}'",
+		"create unique index uq_services_group_title on services (group_key, lower(title)) where deleted_at is null",
+		"create table service_translations (",
+		"language text not null check (language in ('en'))",
+		"source_hash text not null,",
+		"primary key (service_id, language)",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("services up migration is missing %q", want)
+		}
+	}
+	// The texts wait for approval, so the migration inserts none, and a
+	// service has no address.
+	for _, forbidden := range []string{"insert into", "alter table", "update ", "drop ", "slug text"} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("services up migration must not contain %q", forbidden)
+		}
+	}
+
+	down := readMigration(t, "000013_create_services.down.sql")
+	if want := "drop table if exists service_translations; drop table if exists services;"; down != want {
+		t.Errorf("unexpected services down migration %q", down)
 	}
 }
