@@ -472,7 +472,7 @@ func TestPagesMigrationMatchesConfirmedModel(t *testing.T) {
 		"create table page_documents (",
 		"constraint uq_page_documents_position unique (page_id, position) deferrable initially deferred",
 		"create table placement_items (",
-		"placement text not null check (placement in ('legal', 'help', 'education'))",
+		"placement text not null check (placement in ('legal', 'help_violence', 'help_anger', 'education'))",
 		"check (num_nonnulls(page_id, document_id) = 1)",
 		"constraint uq_placement_items_position unique (placement, position) deferrable initially deferred",
 		"('privacy', 'zasady-zpracovani-osobnich-udaju', 'zásady zpracování osobních údajů')",
