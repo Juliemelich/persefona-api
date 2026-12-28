@@ -15,7 +15,7 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 11 (`feat/i18n-foundation`) je sloučený ve všech třech repech.
 - Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
 - Úkol 13 (`feat/safe-chat-entry`) je sloučený ve webu i v API repu (API `1d7b35c`, web `4efbfa0`).
-- Rozpracovaná větev `feat/pages-documents` (úkol 14) ve všech třech repech, lokálně: část A (API) hotová, část B (web) a C (admin) zbývají.
+- Rozpracovaná větev `feat/pages-documents` (úkol 14) ve všech třech repech, lokálně: části A (API) a B (web) hotové, část C (admin) zbývá.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
@@ -30,7 +30,15 @@ Rozpracováno podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 5. Rozhodnut�
 - **Stránky, dokumenty a umístění** (`internal/pages`, migrace `000012`), endpointy a pravidla jsou v README. Značka `[PRACOVNÍ TEXT]` blokuje publikaci v názvu, perexu a textu stránky a v názvu dokumentu. **Obsah PDF se nekontroluje**, upozorní na to admin.
 - **`make seed-pages`** (jen lokálně) založí šest dokumentů organizace jako koncepty se značkou a osnovou nadpisů, bez právního textu.
 
-**Zbývá:** část B (web: `/informace`, seznamy dokumentů, patička, úklid prázdných stránek) a část C (admin: Stránky, Dokumenty, Umístění; české překlady nových hlášek API včetně hlášky o neopravitelném formátování u článků, Kdo jsme a Kontaktů).
+**Část B, web: hotovo 2026-12-28.**
+
+- **`/informace`** (seznam z umístění `legal`; prázdný má neutrální větu a `noindex` a není v sitemapě) a **`/informace/<slug>`** (`404` pro nepublikovanou stránku, `503` při výpadku). Nová dynamická cesta: větev `preview` pro ni potřebuje `entries`.
+- **Seznamy dokumentů** (`DocumentList.svelte`) jsou i na Jak pomáháme a Vzdělávání. Na Jak pomáháme se při výpadku nebo pomalém API vynechají beze zprávy, na Vzdělávání zůstane nadpis s větou o nenačtení.
+- **Patička:** přibyly „Dokumenty“. Odkaz na zásady zpracování osobních údajů **zapne konstanta `PRIVACY_POLICY_PUBLISHED`** v `site.ts`, až bude stránka publikovaná (podmínka spuštění).
+- **Úklid prázdných stránek:** situace a `/podporte-nas` se přesměrují dočasně (`307`), `/projekty`, `/vyrocni-zpravy` a stará adresa zásad trvale (`308`), `/dobrovolnictvi` a `/pro-odborniky` neexistují (`404`). Odkazy webu vedou rovnou na cíl, hlídají to `removed-addresses.test.ts` a `e2e/information-pages.test.ts`. Prázdné zůstávají `/jak-poznam-nasili` (úkol 15) a `/prohlaseni-o-pristupnosti` (K11).
+- **„Podpořte nás“, „Darovat“ a „Chci podpořit“** vedou na `/kontakty#dary`. Dokud je `DONATION_ACCOUNT` prázdný, sekce s dary na stránce není a odkaz skončí nahoře na Kontaktech.
+
+**Zbývá:** část C (admin: Stránky, Dokumenty, Umístění; české překlady nových hlášek API včetně hlášky o neopravitelném formátování u článků, Kdo jsme a Kontaktů).
 
 ## Úkol 13: bezpečné psaní online (`feat/safe-chat-entry`)
 
@@ -225,7 +233,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 
 ## Odložené
 
-- Výroční zprávy: archivní stránka `/vyrocni-zpravy` (dnes „Obsah teprve vznikne“, nic na ni neodkazuje); hlubší kontrola PDF na škodlivý obsah (rozhodnutí v [03](03-otevrene-otazky.md)); odstranění metadat PDF (autor, název) API nedělá, admin na ně jen upozorňuje.
+- Výroční zprávy: archivní stránka (adresa `/vyrocni-zpravy` dnes vede na sekci Kdo jsme); hlubší kontrola PDF na škodlivý obsah (rozhodnutí v [03](03-otevrene-otazky.md)); odstranění metadat PDF (autor, název) API nedělá, admin na ně jen upozorňuje.
 - Projekty a roky podpory: skutečný obsah (projekty, poskytovatelé, loga, případné povinné texty publicity) dodá klientka ([K5](03-otevrene-otazky.md)); zda dávat víceletý projekt do všech let ([K1](03-otevrene-otazky.md)). Data z `make seed-support` jsou zástupná a do produkce nepatří.
 - Logy API u veřejných `/images/*` a `/files/*` a GDPR: otázka před spuštěním v [03](03-otevrene-otazky.md).
 - Angličtina nosných stránek je navržená ve fázi 2 ([06](06-navrh-faze-2.md), kap. 2). Angličtina Aktualit a automatický překlad jsou dál odložené.
