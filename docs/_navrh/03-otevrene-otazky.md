@@ -50,7 +50,12 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) z návrhu fáz
 15. Právní stránky (K11): zásady zpracování osobních údajů včetně chatu a logů. Vztahuje se na organizaci povinnost prohlášení o přístupnosti?
 16. Kontakty (K12): úřední hodiny pro osobní návštěvu, jak se k nám dostat (i bezbariérově), terénní služby (jen oblast a způsob domluvy, ne místa a časy schůzek), číslo účtu pro dary, fotka vchodu.
 17. Služby (K13): texty karet a detailů, štítky, přesné znění akreditace (souvisí s otázkou 7).
-18. Pojmy (K14): revize pracovních textů „Jak poznám násilí“ (06, příloha A).
+18. Pojmy (K14): schválení textu „Jak poznám násilí“. Text je v adminu jako koncept (Stránky a dokumenty → Jak poznám násilí), zdroj je `cmd/seed-pages/recognise-violence.html`. Dokud ho organizace neschválí, web ukazuje jen krátkou větu s linkou; i tu a závěrečnou výzvu prosíme schválit. K ověření:
+    - **Škrcení** (zdravotní): následky i po hodinách nebo dnech a příznaky, kdy je potřeba lékařská pomoc hned. Opírá se o britský nemocniční zdroj, měl by potvrdit zdravotník.
+    - **Souhlas** (právní): jde o vysvětlení, ne o výklad zákona. České právo stojí na poznatelném nesouhlasu a zneužití bezbrannosti (například spánek, opilost, ochromující stres); znění § 119a trestního zákoníku je ověřené jen z neoficiálního webu.
+    - **Zapisování událostí a schovávání zpráv** (bezpečnost): vládní příručka radí důkazy uchovávat, na sledovaném zařízení to ale může být riziko. Text má proto podmínku „pokud je to pro vás bezpečné“.
+    - **Digitální násilí, děti a část příkladů ekonomického násilí** vycházejí hlavně z přílohy A v 06, samostatný zdroj k nim není dohledaný.
+    - **Rozsah služby:** platí, že si lidé s poradnou můžou promluvit i o dětech?
 19. Zpětné vazby (K15): jak organizace získává a dokládá písemný souhlas s konkrétním zněním a od kolika účastníků kurzu je možné citaci zveřejnit (návrh: aspoň 10)?
 20. Vzdělávání (K16): fotka z kurzu, potvrzení podmínek v „Jak kurzy probíhají“, závazné podmínky účasti, přihláška a storno podmínky.
 21. Mediální výstupy (K17): seznam s odkazy a kdo ho bude udržovat.

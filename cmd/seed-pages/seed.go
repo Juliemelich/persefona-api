@@ -1,15 +1,17 @@
 // Command seed-pages inserts the pages the organisation has to write as
-// drafts with an outline of headings into the local database.
+// drafts with an outline of headings into the local database, and the working
+// text of "Jak poznám násilí", which the organisation has to approve.
 //
-// WORKING TEXTS, LOCAL ONLY. No legal text is made up: under every heading
-// there is only a note that the organisation supplies it, and the working
-// text marker keeps the API from publishing the page. The command refuses any
-// database that is not on this machine.
+// WORKING TEXTS, LOCAL ONLY. No legal text is made up: under every heading of
+// a document there is only a note that the organisation supplies it. The
+// working text marker keeps the API from publishing any of the pages. The
+// command refuses any database that is not on this machine.
 package main
 
 import (
 	"context"
 	"database/sql"
+	_ "embed"
 	"errors"
 	"fmt"
 	"strings"
@@ -28,7 +30,18 @@ type seedPage struct {
 	systemSlug string
 	title      string
 	headings   []string
+	// lead and contentHTML replace the outline when the text is written.
+	lead        string
+	contentHTML string
 }
+
+// recogniseViolenceHTML has one element per line; the API stores it without
+// the line breaks, as the admin editor writes it. Its link is absolute, since
+// the HTML contract refuses relative ones; the website turns a link to its own
+// domain into a relative one.
+//
+//go:embed recognise-violence.html
+var recogniseViolenceHTML string
 
 var seedPages = []seedPage{
 	{systemSlug: "zasady-zpracovani-osobnich-udaju", title: "Zásady zpracování osobních údajů", headings: []string{
@@ -49,6 +62,12 @@ var seedPages = []seedPage{
 	{title: "Provozní řád", headings: []string{
 		"Kdy máme otevřeno", "Pravidla v poradně", "Bezpečnost",
 	}},
+	{
+		systemSlug:  "jak-poznam-nasili",
+		title:       "Jak poznám násilí",
+		lead:        translation.WorkingTextMarker + " Násilí nemusí být vidět a často nezačíná fyzicky. Popisujeme tu, jak může vypadat. Nemusíte nic pojmenovávat ani dokazovat. Když v některém popisu poznáte svou situaci nebo situaci někoho blízkého, můžete se ozvat.",
+		contentHTML: strings.ReplaceAll(recogniseViolenceHTML, "\n", ""),
+	},
 }
 
 const (
@@ -57,6 +76,9 @@ const (
 )
 
 func (p seedPage) request() domain.PageRequest {
+	if p.contentHTML != "" {
+		return domain.PageRequest{Title: p.title, Lead: p.lead, ContentHTML: p.contentHTML}
+	}
 	var content strings.Builder
 	for _, heading := range p.headings {
 		content.WriteString("<h2>" + heading + "</h2>" + bodyText)
