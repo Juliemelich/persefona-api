@@ -245,6 +245,70 @@ components:
           example: "2026-01-02T03:04:05Z"
           type: string
       type: object
+    AdminContactsPage:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        directions_html:
+          example: <p>Popis cesty</p>
+          type: string
+        office_hours:
+          items:
+            $ref: '#/components/schemas/OfficeHours'
+          type: array
+          uniqueItems: false
+        office_note:
+          example: 24. 12. – 1. 1. zavřeno
+          type: string
+        outreach_html:
+          example: <ul><li>Oblast</li></ul>
+          type: string
+        translations:
+          $ref: '#/components/schemas/AdminContactsPageTranslations'
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+      type: object
+    AdminContactsPageTranslation:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        directions_html:
+          example: <p>Directions</p>
+          type: string
+        is_outdated:
+          example: false
+          type: boolean
+        office_note:
+          example: Closed 24 December – 1 January
+          type: string
+        outreach_html:
+          example: <ul><li>Area</li></ul>
+          type: string
+        published_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        status:
+          enum:
+          - missing
+          - draft
+          - published
+          example: draft
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+      type: object
+    AdminContactsPageTranslations:
+      properties:
+        en:
+          $ref: '#/components/schemas/AdminContactsPageTranslation'
+      type: object
     AdminCourse:
       properties:
         author_id:
@@ -568,6 +632,64 @@ components:
         new_password:
           type: string
       type: object
+    ContactsPage:
+      properties:
+        directions_html:
+          example: <p>Popis cesty</p>
+          type: string
+        office_hours:
+          items:
+            $ref: '#/components/schemas/OfficeHours'
+          type: array
+          uniqueItems: false
+        office_note:
+          example: 24. 12. – 1. 1. zavřeno
+          type: string
+        office_note_language:
+          enum:
+          - cs
+          - en
+          example: cs
+          type: string
+          x-nullable: true
+        outreach_html:
+          example: <ul><li>Oblast</li></ul>
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+      type: object
+    ContactsPageRequest:
+      properties:
+        directions_html:
+          example: <p>Popis cesty</p>
+          type: string
+        office_hours:
+          items:
+            $ref: '#/components/schemas/OfficeHours'
+          type: array
+          uniqueItems: false
+        office_note:
+          example: 24. 12. – 1. 1. zavřeno
+          maxLength: 300
+          type: string
+        outreach_html:
+          example: <ul><li>Oblast</li></ul>
+          type: string
+      type: object
+    ContactsPageTranslationRequest:
+      properties:
+        directions_html:
+          example: <p>Directions</p>
+          type: string
+        office_note:
+          example: Closed 24 December – 1 January
+          maxLength: 300
+          type: string
+        outreach_html:
+          example: <ul><li>Area</li></ul>
+          type: string
+      type: object
     Course:
       properties:
         detail_lead:
@@ -727,6 +849,20 @@ components:
           maxLength: 200
           type: string
       type: object
+    OfficeHours:
+      properties:
+        closes_at:
+          example: "17:00"
+          type: string
+        day:
+          example: 1
+          maximum: 7
+          minimum: 1
+          type: integer
+        opens_at:
+          example: "09:00"
+          type: string
+      type: object
     ProjectRequest:
       properties:
         ends_on:
@@ -769,6 +905,11 @@ components:
         data:
           $ref: '#/components/schemas/AdminArticle'
       type: object
+    Response-AdminContactsPage:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminContactsPage'
+      type: object
     Response-AdminCourse:
       properties:
         data:
@@ -793,6 +934,11 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/Article'
+      type: object
+    Response-ContactsPage:
+      properties:
+        data:
+          $ref: '#/components/schemas/ContactsPage'
       type: object
     Response-Course:
       properties:
@@ -1240,7 +1386,9 @@ paths:
         most 8 items; value at most 12 characters of digits, spaces and , . % + –
         with at least one digit, a space between digits is stored as U+00A0; label
         at most 120 characters and unique) and photo_alt (at most 300 characters,
-        required while there is a photo). All errors are reported at once. A body
+        required while there is a photo). No text may contain the marker [PRACOVNÍ
+        TEXT]: the page has no draft, so it would be public at once ("Remove the working
+        text marker before publishing."). All errors are reported at once. A body
         that changes nothing returns the page unchanged.'
       parameters:
       - description: Any non-empty value (CSRF protection)
@@ -1347,11 +1495,12 @@ paths:
         not the name or declared type) of at most 10 MiB and 8000×8000 pixels in the
         multipart field "file", and optionally its alt text (at most 300 characters)
         in the field "alt". The photo needs a non-blank alt text: the one sent or
-        the one stored before; otherwise 400 on photo_alt. Stores freshly encoded
-        JPEG variants without source metadata and without cropping (md up to 960 px
-        and lg up to 1920 px wide, aspect ratio kept, never enlarged) under new URLs
-        and replaces any previous photo. The alt text of every translation is cleared,
-        because it described the previous photo.'
+        the one stored before; otherwise 400 on photo_alt. It must not contain the
+        marker [PRACOVNÍ TEXT]. Stores freshly encoded JPEG variants without source
+        metadata and without cropping (md up to 960 px and lg up to 1920 px wide,
+        aspect ratio kept, never enlarged) under new URLs and replaces any previous
+        photo. The alt text of every translation is cleared, because it described
+        the previous photo.'
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -2800,6 +2949,368 @@ paths:
       summary: Unpublish article (admin)
       tags:
       - admin-articles
+  /v1/admin/contacts-page:
+    get:
+      description: Returns the editable parts of the contacts page. translations.en
+        carries the English translation with its status (missing, draft, published);
+        is_outdated is true when a Czech text has changed since the translation was
+        last saved. The office hours are not translated.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminContactsPage'
+          description: Contacts page retrieved
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Get contacts page (admin)
+      tags:
+      - admin-contacts-page
+    patch:
+      description: 'Changes only the fields present in the body; a missing field is
+        not changed, an empty one ([] or "") clears the part and null is a 400 error
+        on that field ("Must not be null."). Fields: office_hours (sent whole, at
+        most 14 intervals; day 1 to 7, times HH:MM, closes_at after opens_at, intervals
+        of one day must not overlap but may touch; stored ordered by day and time),
+        office_note (plain text, at most 300 characters), directions_html and outreach_html
+        (sanitized with the "text with lists" profile p, br, strong, em, ul, ol, li,
+        a[href] with http, https or mailto; at most 5 000 characters of text and 20
+        000 of HTML). No text may contain the marker [PRACOVNÍ TEXT]: the page has
+        no draft, so it would be public at once ("Remove the working text marker before
+        publishing."). All errors are reported at once. A body that changes nothing
+        returns the page unchanged.'
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactsPageRequest'
+              description: Changed fields
+              summary: request
+        description: Changed fields
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminContactsPage'
+          description: Contacts page updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid request body or field values
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Update contacts page (admin)
+      tags:
+      - admin-contacts-page
+  /v1/admin/contacts-page/translations/{lang}:
+    delete:
+      description: Permanently removes a draft or published translation. The Czech
+        page is not affected.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Language of the translation
+        in: path
+        name: lang
+        required: true
+        schema:
+          enum:
+          - en
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminContactsPage'
+          description: Translation deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unsupported language
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Delete contacts page translation (admin)
+      tags:
+      - admin-contacts-page
+    put:
+      description: Stores the whole translation; without one, a draft is created.
+        All three fields are required ("Field is required." when missing or null),
+        but a draft may leave them empty. They use the same HTML profile and limits
+        as the Czech texts. Saving marks the translation as up to date with the current
+        Czech texts. A published translation must keep at least one text ("Translation
+        has no text.") and must not contain the marker [WORKING DRAFT] in any field
+        ("Remove the working text marker before publishing."). Saving unchanged content
+        changes nothing.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Language of the translation
+        in: path
+        name: lang
+        required: true
+        schema:
+          enum:
+          - en
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactsPageTranslationRequest'
+              description: Whole translation
+              summary: request
+        description: Whole translation
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminContactsPage'
+          description: Translation saved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Unsupported language, invalid request body or field values
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Save contacts page translation (admin)
+      tags:
+      - admin-contacts-page
+  /v1/admin/contacts-page/translations/{lang}/publish:
+    post:
+      description: Makes the translation available at GET /v1/contacts-page?lang=….
+        At least one text is required ("Translation has no text.") and no field may
+        contain the marker [WORKING DRAFT]. An outdated translation can be published,
+        but its office note stays hidden behind the Czech one until the translation
+        is saved again.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Language of the translation
+        in: path
+        name: lang
+        required: true
+        schema:
+          enum:
+          - en
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminContactsPage'
+          description: Translation published
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Unsupported language, missing text or working text marker
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation is already published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Publish contacts page translation (admin)
+      tags:
+      - admin-contacts-page
+  /v1/admin/contacts-page/translations/{lang}/unpublish:
+    post:
+      description: Turns a published translation back into a draft. The Czech page
+        stays public.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Language of the translation
+        in: path
+        name: lang
+        required: true
+        schema:
+          enum:
+          - en
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminContactsPage'
+          description: Translation unpublished
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unsupported language
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Translation is not published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Unpublish contacts page translation (admin)
+      tags:
+      - admin-contacts-page
   /v1/admin/courses:
     get:
       description: 'Returns non-deleted drafts and published courses in the public
@@ -4697,6 +5208,50 @@ paths:
       summary: Change own password
       tags:
       - auth
+  /v1/contacts-page:
+    get:
+      description: 'Returns the editable parts of the contacts page: office_hours
+        for visits in person (not the helpline hours; day 1 is Monday, 7 is Sunday,
+        times are HH:MM, ordered by day and time), the plain-text office_note, and
+        directions_html and outreach_html as sanitized HTML. The page always exists
+        and is always public; an empty part is [] or "". Phone numbers, e-mails and
+        the address are not part of the API. With lang=en the hours are the same,
+        directions_html and outreach_html are the published English texts or "" when
+        not translated, and the endpoint answers 200 even without a translation. office_note
+        is English only while the published translation is up to date, otherwise it
+        is the Czech note: office_note_language says which one it is (null without
+        a note).'
+      parameters:
+      - description: Language, Czech by default
+        in: query
+        name: lang
+        schema:
+          enum:
+          - cs
+          - en
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-ContactsPage'
+          description: Contacts page retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unsupported language
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: Get contacts page
+      tags:
+      - contacts-page
   /v1/courses:
     get:
       description: Returns published, non-deleted courses ordered by their admin-controlled

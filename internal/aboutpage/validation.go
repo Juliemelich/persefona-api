@@ -8,6 +8,7 @@ import (
 
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/richtext"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // Limits in Unicode characters. The HTML limit bounds the stored value, the
@@ -45,6 +46,14 @@ func apply(current *AboutPage, p Patch, maxYear int) (*AboutPage, error) {
 		errs = append(errs, domain.ValidationError{Field: field, Message: message})
 	}
 
+	// The page has no draft: whatever is saved is public at once.
+	checkMarker := func(field, text string) {
+		reported := slices.ContainsFunc(errs, func(e domain.ValidationError) bool { return e.Field == field })
+		if !reported && translation.HasWorkingTextMarker(text) {
+			add(field, translation.MsgWorkingText)
+		}
+	}
+
 	for _, field := range p.Nulls {
 		add(field, nullMessage)
 	}
@@ -56,6 +65,7 @@ func apply(current *AboutPage, p Patch, maxYear int) (*AboutPage, error) {
 		} else if message := textLengthError(text); message != "" {
 			add("text_html", message)
 		}
+		checkMarker("text_html", richtext.PlainText(text))
 		next.TextHTML = text
 	}
 
@@ -70,6 +80,9 @@ func apply(current *AboutPage, p Patch, maxYear int) (*AboutPage, error) {
 
 	if p.Stats != nil {
 		next.Stats = prepareStats(*p.Stats, add)
+		for i, s := range next.Stats {
+			checkMarker(fmt.Sprintf("stats[%d].label", i), s.Label)
+		}
 	}
 
 	if p.PhotoAlt != nil {
@@ -79,6 +92,7 @@ func apply(current *AboutPage, p Patch, maxYear int) (*AboutPage, error) {
 		} else if next.PhotoAlt == "" && next.PhotoKey != nil {
 			add("photo_alt", photoAltRequiredMessage)
 		}
+		checkMarker("photo_alt", next.PhotoAlt)
 	}
 
 	if yearValid && len(next.Stats) > 0 && next.StatsYear == nil {

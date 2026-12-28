@@ -72,6 +72,10 @@ var (
 	AboutPageUpdated       = Action{"about_page_updated"}
 	AboutPagePhotoUploaded = Action{"about_page_photo_uploaded"}
 	AboutPagePhotoRemoved  = Action{"about_page_photo_removed"}
+	// ContactsPageUpdated records a staff change to the editable parts of the
+	// contacts page (subject and entity contacts_page, ID 1). It carries only
+	// the names of changed fields.
+	ContactsPageUpdated = Action{"contacts_page_updated"}
 	// Translation events record staff changes to a translation of a record.
 	// The subject is the translated record; the translation entity carries no
 	// entity ID. Metadata holds the language and, for translation_updated,
@@ -148,7 +152,8 @@ var (
 	SupportYear  = Entity{"support_year"}
 	// Translation is one language of a record. Its row is keyed by the record
 	// and the language, so events on it carry no entity ID.
-	Translation = Entity{"translation"}
+	Translation  = Entity{"translation"}
+	ContactsPage = Entity{"contacts_page"}
 )
 
 type SubjectType struct{ name string }
@@ -170,6 +175,7 @@ var (
 	SubjectFunder       = SubjectType{"funder"}
 	SubjectProject      = SubjectType{"project"}
 	SubjectSupportYear  = SubjectType{"support_year"}
+	SubjectContactsPage = SubjectType{"contacts_page"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never

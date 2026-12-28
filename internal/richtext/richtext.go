@@ -10,7 +10,7 @@ import (
 	"github.com/microcosm-cc/bluemonday"
 )
 
-// Both policies are built once and never modified afterwards. bluemonday
+// The policies are built once and never modified afterwards. bluemonday
 // policies are not safe to edit concurrently, but a fully built policy is safe
 // to use from multiple goroutines, so they stay unexported and are only ever
 // used through Sanitize.
@@ -28,6 +28,14 @@ var (
 	// the website, where headings, lists and quotes would break the layout.
 	// Whatever this policy keeps, articlePolicy keeps unchanged.
 	aboutPolicy = newAboutPolicy()
+
+	// listPolicy is the "text with lists" profile, a strict subset of
+	// articlePolicy without h2, h3 and blockquote: p, br, strong, em, ul, ol,
+	// li and a[href] with the same schemes. The text is shown under a heading
+	// of the page or inside a dialog, where headings from the editor would
+	// break the outline. Whatever this policy keeps, articlePolicy keeps
+	// unchanged.
+	listPolicy = newListPolicy()
 
 	// textPolicy strips every tag. Stripped tags are replaced by a space so
 	// that "<h2>a</h2><h3>b</h3>" yields two words instead of "ab".
@@ -48,6 +56,19 @@ func newAboutPolicy() *bluemonday.Policy {
 	p.AllowAttrs("href").OnElements("a")
 	p.AllowURLSchemes("http", "https", "mailto")
 	return p
+}
+
+func newListPolicy() *bluemonday.Policy {
+	p := bluemonday.NewPolicy()
+	p.AllowElements("p", "br", "strong", "em", "ul", "ol", "li")
+	p.AllowAttrs("href").OnElements("a")
+	p.AllowURLSchemes("http", "https", "mailto")
+	return p
+}
+
+// SanitizeListHTML applies the "text with lists" allowlist at write time.
+func SanitizeListHTML(s string) string {
+	return listPolicy.Sanitize(s)
 }
 
 // SanitizeAboutHTML applies the "Kdo jsme" text allowlist at write time.

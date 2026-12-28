@@ -35,6 +35,16 @@ Pojmy, dokumenty, služby i pracovní překlady vzniknou jako koncepty k revizi.
 1. Seedy (`make seed-pages`, `make seed-services`) běží jen lokálně a vkládají jen **koncepty**.
 2. Pracovní text obsahuje značku `[PRACOVNÍ TEXT]`, v angličtině `[WORKING DRAFT]`. API odmítne publikaci i uložení publikovaného záznamu, dokud značka v některém poli zůstává: `400`, „Remove the working text marker before publishing.“ (schváleno **[U26]** a)). Schválení organizací tak znamená vědomé odstranění značky.
 
+   **Kde značka platí** (upřesněno 2026-12-28 v úkolu 12):
+
+   | Obsah | Kdy API značku odmítne |
+   |---|---|
+   | záznamy s konceptem (pojmy, dokumenty, služby) | při publikaci a při uložení publikovaného záznamu; v konceptu smí být |
+   | anglické překlady (`[WORKING DRAFT]`) | při publikaci a při uložení publikovaného překladu; v konceptu smí být |
+   | vždy veřejné stránky **Kontakty** a **Kdo jsme**, česká pole (`[PRACOVNÍ TEXT]`) | **při každém uložení**, i u popisu fotky: nemají koncept a text by byl hned veřejný |
+
+   Lokální testovací obsah vždy veřejných stránek se proto vkládá bez značky; lokální databáze není veřejná.
+
 **Podmínka spuštění** z 03 se rozšiřuje: veřejně nesmí být ani neschválené pracovní texty (pojmy, dokumenty, služby, angličtina).
 
 ### 1.3 Chování webu podle stavu dat
@@ -184,6 +194,7 @@ Pravidla docs/02 platí stejně: popisujeme situaci, neslibujeme, nepředpoklád
 | vstup 4 | Nezvládám vztek v blízkých vztazích | I struggle with anger in my close relationships |
 | tlačítko | Potřebuji pomoc | I need help |
 | linka | Linka pomoci | Helpline |
+| linka | Linka pro zvládání vzteku | Anger support line (nikdy „aggression“) |
 | tlačítko | Rychlý odchod | Quick exit |
 | odkaz | Jak skrýt návštěvu webu | How to hide your visit |
 | tlačítko | Napsat online | Write to us online |
@@ -265,6 +276,8 @@ Změřeno v Playwright na běžícím webu, položka a přepínač dočasně vlo
 > **Poznámka po úkolu L (2026-12-27): úkol 12 má navigaci přeměřit, U24 nemusí být potřeba.** Rychlý odchod je teď v pruhu nad hlavičkou na všech stránkách, tabulka výše proto pro tmavou hlavičku neplatí. Měření z návrhu úkolu L (tmavá hlavička): čtyři položky mají na 1024 px volných 211 px a na 1280 px 467 px, pět položek 110 px na 1024 px, pět položek s přepínačem 283 px na 1280 px. Na 1024 px s přepínačem by zbývalo asi 33 px (odhad, neměřeno). Řádková navigace by tak na tmavé hlavičce mohla zůstat od `lg`.
 
 > **Přeměřeno v úkolu 11 (2026-12-27):** obě hlavičky mají řádkovou navigaci od `lg` (1024 px) a níž menu; přepínač „CZ | EN“ (88 px) je v hlavičce od 768 px. Se čtyřmi položkami a přepínačem zbývá na 1024 px 111 px (cs) a 121 px (en), na 1280 px 367 px a 377 px, na světlé i tmavé stejně. Řádková navigace by se na 768 px na světlou hlavičku nevešla (chybí 145 px), proto je tam teď menu jako na tmavé. Pátá položka zabere asi 100 px, na 1024 px by tedy zbývalo jen asi 10 px (odhad). Úkol 12 to přeměří; když se nevejde, přesune se řádková navigace na `xl`.
+
+> **Výsledek úkolu 12 (2026-12-28): pátá položka se vešla, U24 se nepoužilo.** Řádková navigace zůstává na obou hlavičkách od `lg`. S pěti položkami, přepínačem a mezerou 32 px zbývalo na 1024 px 10 px (cs) a 26 px (en), to je méně než posuvník ve Windows. Mezi 1024 a 1279 px je proto mezera 24 px a zbývá 42 px (cs) a 58 px (en); od 1280 px 266 px a 282 px. Světlá i tmavá hlavička vycházejí stejně. „Potřebuji pomoc“ se na světlou českou hlavičku na 320 px nevejde na jeden řádek (chybí 41 px), pod 360 px je proto jen v menu jako na tmavé; od 360 px zůstává v řádku.
 
 ### 3.5 Přenos obsahu a testy
 

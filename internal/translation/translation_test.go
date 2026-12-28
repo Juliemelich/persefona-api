@@ -71,6 +71,19 @@ func TestHasWorkingDraftMarker(t *testing.T) {
 	}
 }
 
+func TestHasWorkingTextMarker(t *testing.T) {
+	for _, s := range []string{"[PRACOVNÍ TEXT]", "Text [pracovní text] text", "[PRACOVNÍ\u00a0TEXT]"} {
+		if !HasWorkingTextMarker(s) {
+			t.Errorf("%q must contain the marker", s)
+		}
+	}
+	for _, s := range []string{"", "pracovní text zákona", "[WORKING DRAFT]"} {
+		if HasWorkingTextMarker(s) {
+			t.Errorf("%q must not contain the marker", s)
+		}
+	}
+}
+
 func TestEnglishFigure(t *testing.T) {
 	for in, want := range map[string]string{
 		"458":                 "458",

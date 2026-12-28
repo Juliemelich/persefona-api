@@ -10,10 +10,12 @@ Go REST API for Persefona. It provides:
   with publish/unpublish, soft delete and ordering (see [Courses](#courses))
 - the "Kdo jsme" page: one always-public row with text, figures and a photo
   (see [About page](#about-page-kdo-jsme))
+- the editable parts of the contacts page: office hours, a note, directions
+  and outreach services (see [Contacts page](#contacts-page-kontakty))
 - article cover image upload/removal and the public `GET /images/*` route
   (see [Cover images](#cover-images))
-- an audit log written in the same transaction as every article, course and
-  about page mutation
+- an audit log written in the same transaction as every article, course,
+  about page and contacts page mutation
 - own-profile email and password changes for the signed-in staff member
   (see [Own profile](#own-profile))
 - migrations for `staff`, `audit_logs`, `articles`, `article_translations`,
@@ -508,6 +510,9 @@ return the admin shape (`200`).
   non-breaking space. `label` is required, at most 120 characters and unique
   (case and whitespace ignored).
 - `photo_alt`: at most 300 characters; required while there is a photo.
+- No text may contain `[PRACOVNÍ TEXT]` (`Remove the working text marker
+  before publishing.`), also `alt` of the photo upload: the page has no
+  draft, so the text would be public at once.
 - All field errors come at once:
   `400 {message, errors: [{field, message}]}` with fields such as
   `stats[2].value`.
@@ -566,6 +571,42 @@ validation belong to the domain package.
 - **Audit** (subject = the translated record, entity `translation` without ID,
   metadata `{language}`): `translation_updated` (also `changed_fields`),
   `translation_published`, `translation_unpublished`, `translation_deleted`.
+
+## Contacts page (Kontakty)
+
+A single always-public row (`contacts_page`, `id = 1`) inserted empty by
+migration `000011`. Phone numbers, e-mails, the address, the helpline hours
+and the donation account are not here on purpose: they live in the website
+code.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /v1/contacts-page` | Public: `office_hours`, `office_note`, `office_note_language`, `directions_html`, `outreach_html`, `updated_at`. An empty part is `[]` or `""`. `?lang=en`: see below |
+| `GET /v1/admin/contacts-page` | Staff: the stored values, `created_at` and `translations.en` |
+| `PATCH /v1/admin/contacts-page` | Change the sent fields; an empty value clears the part, `null` is `400` (`Must not be null.`) |
+| `PUT`, `DELETE /v1/admin/contacts-page/translations/en` | Save the whole translation (all three texts required), or delete it |
+| `POST /v1/admin/contacts-page/translations/en/publish`, `/unpublish` | Publish or unpublish the translation |
+
+- **`office_hours`**: hours for visits in person, at most 14 intervals
+  `{day, opens_at, closes_at}`; day 1 is Monday and 7 Sunday, times are
+  `HH:MM`. The end must be after the start, intervals of one day must not
+  overlap but may touch. Sent whole, stored ordered by day and time.
+- **`office_note`**: plain text, at most 300 characters.
+- **`directions_html`, `outreach_html`**: the "text with lists" profile
+  (`richtext.SanitizeListHTML`: `p br strong em ul ol li a[href]`), at most
+  5 000 characters of text and 20 000 of HTML.
+- No Czech text may contain `[PRACOVNÍ TEXT]`, as for the "Kdo jsme" page.
+- **`?lang=en` always answers `200`**: the hours are the same in every
+  language. `directions_html` and `outreach_html` are the published
+  translation, also an outdated one, or `""`. `office_note` is English only
+  while the published translation is up to date, otherwise the Czech note is
+  returned; `office_note_language` says which (`null` without a note). It is
+  the only place where the API returns Czech in an English response. A part
+  that is empty in Czech is empty in English too.
+- **Publishing** needs at least one text (`Translation has no text.`) and no
+  `[WORKING DRAFT]` marker.
+- **Audit** (subject `contacts_page`, ID 1): `contacts_page_updated`
+  (`changed_fields`) and the `translation_*` events above.
 
 ## Annual reports (výroční zprávy)
 

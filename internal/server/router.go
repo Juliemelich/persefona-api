@@ -14,6 +14,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/articles"
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
+	"github.com/Juliemelich/persefona-api/internal/contactspage"
 	"github.com/Juliemelich/persefona-api/internal/courses"
 	"github.com/Juliemelich/persefona-api/internal/files"
 	"github.com/Juliemelich/persefona-api/internal/health"
@@ -46,12 +47,13 @@ func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
 // objectStore is nil when object storage is not configured. readiness serves
 // GET /ready; GET /health is liveness only and checks no dependency.
-func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, reportsSvc *annualreports.Service, supportSvc *support.Service, objectStore images.ObjectReader, readiness *health.Readiness) http.Handler {
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, contactsSvc *contactspage.Service, reportsSvc *annualreports.Service, supportSvc *support.Service, objectStore images.ObjectReader, readiness *health.Readiness) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	coursesHandlers := courses.NewHandlers(coursesSvc)
 	aboutHandlers := aboutpage.NewHandlers(aboutSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
+	contactsHandlers := contactspage.NewHandlers(contactsSvc)
 	reportsHandlers := annualreports.NewHandlers(reportsSvc, files.NewURLBuilder(cfg.PublicFilesBaseURL), cfg.UploadTempDir, objectStore)
 	supportHandlers := support.NewHandlers(supportSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	imagesHandlers := images.NewHandlers(objectStore)
@@ -118,6 +120,8 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 
 		r.Get("/about-page", aboutHandlers.GetPublic)
 
+		r.Get("/contacts-page", contactsHandlers.GetPublic)
+
 		r.Get("/annual-reports", reportsHandlers.ListPublished)
 
 		r.Get("/support-years", supportHandlers.ListPublishedYears)
@@ -158,6 +162,15 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Delete("/translations/{lang}", aboutHandlers.DeleteTranslation)
 				r.Post("/translations/{lang}/publish", aboutHandlers.PublishTranslation)
 				r.Post("/translations/{lang}/unpublish", aboutHandlers.UnpublishTranslation)
+			})
+
+			r.Route("/contacts-page", func(r chi.Router) {
+				r.Get("/", contactsHandlers.GetAdmin)
+				r.Patch("/", contactsHandlers.Update)
+				r.Put("/translations/{lang}", contactsHandlers.UpdateTranslation)
+				r.Delete("/translations/{lang}", contactsHandlers.DeleteTranslation)
+				r.Post("/translations/{lang}/publish", contactsHandlers.PublishTranslation)
+				r.Post("/translations/{lang}/unpublish", contactsHandlers.UnpublishTranslation)
 			})
 
 			r.Route("/annual-reports", func(r chi.Router) {

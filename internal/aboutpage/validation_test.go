@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 const testMaxYear = 2027
@@ -263,6 +265,7 @@ func TestValidatePhotoAlt(t *testing.T) {
 		"none":                 {empty, nil, false},
 		"blank sent overrides": {stored, ptr(""), false},
 		"too long":             {stored, ptr(strings.Repeat("a", 301)), false},
+		"working text":         {stored, ptr("[Pracovní text] Místnost"), false},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -318,5 +321,31 @@ func TestApplyNullYearClearsOnlyWithoutFigures(t *testing.T) {
 	next, err = apply(empty, Patch{StatsYearSet: true}, testMaxYear)
 	if err != nil || next.StatsYear != nil {
 		t.Fatalf("got %+v, %v", next, err)
+	}
+}
+
+// The page has no draft, so a working text would be public at once.
+func TestApplyRefusesTheWorkingTextMarker(t *testing.T) {
+	_, err := apply(basePage(), Patch{
+		TextHTML: ptr("<p>[PRACOVNÍ <strong>TEXT</strong>] Text</p>"),
+		Stats:    &[]Stat{{Value: "1", Label: "a"}, {Value: "2", Label: "[pracovní text] b"}},
+		PhotoAlt: ptr("Místnost [PRACOVNÍ TEXT]"),
+	}, testMaxYear)
+	got := fieldErrors(t, err)
+	if len(got) != 3 {
+		t.Errorf("unexpected errors %v", got)
+	}
+	for _, field := range []string{"text_html", "stats[1].label", "photo_alt"} {
+		if got[field] != translation.MsgWorkingText {
+			t.Errorf("%s: got %q", field, got[field])
+		}
+	}
+	// One error per field: the length comes first.
+	_, err = apply(basePage(), Patch{PhotoAlt: ptr("[PRACOVNÍ TEXT]" + strings.Repeat("a", 300))}, testMaxYear)
+	if got := fieldErrors(t, err)["photo_alt"]; got != "Must not exceed 300 characters." {
+		t.Errorf("got %q", got)
+	}
+	if _, err := apply(basePage(), Patch{TextHTML: ptr("<p>Náš pracovní text</p>")}, testMaxYear); err != nil {
+		t.Errorf("the words without brackets are allowed: %v", err)
 	}
 }
