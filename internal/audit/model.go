@@ -143,6 +143,17 @@ var (
 	// or entity ID; metadata names the placement and lists the items as
 	// page:<id> and document:<id>.
 	PlacementChanged = Action{"placement_changed"}
+	// Service events record staff changes to a service of "Jak pomáháme"
+	// (subject and entity service). Metadata carries the group, names of
+	// changed fields and flags, never the texts. services_reordered is one
+	// event per change of the order of a group; it has no subject or entity ID
+	// and lists the numeric service IDs in their new order.
+	ServiceCreated     = Action{"service_created"}
+	ServiceUpdated     = Action{"service_updated"}
+	ServicePublished   = Action{"service_published"}
+	ServiceUnpublished = Action{"service_unpublished"}
+	ServiceDeleted     = Action{"service_deleted"}
+	ServicesReordered  = Action{"services_reordered"}
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}
@@ -182,6 +193,9 @@ var (
 	Document     = Entity{"document"}
 	Page         = Entity{"page"}
 	Placement    = Entity{"placement"}
+	// HelpService is named after its record, because Service is the logger of
+	// this package.
+	HelpService = Entity{"service"}
 )
 
 type SubjectType struct{ name string }
@@ -207,6 +221,7 @@ var (
 	SubjectDocument     = SubjectType{"document"}
 	SubjectPage         = SubjectType{"page"}
 	SubjectPlacement    = SubjectType{"placement"}
+	SubjectService      = SubjectType{"service"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never
