@@ -129,7 +129,7 @@ Hotovo 2026-12-27, sloučeno. Jen web, v API repu jen dokumentace.
 
 Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; z něj jsou hotové úkoly 11 až 13. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Rozhodnutí U13–U28 (všude varianta a)) jsou zapsaná v 06, kap. 13.1; otázky K8–K20 čekají na organizaci ([03](03-otevrene-otazky.md), 12–24).
 
-- **Pořadí úkolů:** 9 → Linka pomoci na mobilu → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19.
+- **Pořadí úkolů:** 9 → Linka pomoci na mobilu → 11 → 12 → 13 → 14 → 15 → 16 → oddělená testovací databáze (viz níže) → 17 → 18 → 19.
 - **Nejdřív vyřešit K8:** smlouva Smartsupp vylučuje zvláštní kategorie osobních údajů. Bez posouzení web chat nenabídne.
 - **Změřeno:** pátá položka navigace se na tmavou hlavičku mezi 1024 a 1279 px nevejde (chybí 89 px).
 - **Úkol 9 „Podmínka spuštění“ se zmenšil** na Aktuality bez ukázek a smazání stubu `sponsors` a přibyl v něm časový limit klienta API; zpětné vazby a média převezmou úkoly 17 a 18. Při dřívějším spuštění se musí obě sekce skrýt.
@@ -256,7 +256,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 
 ## Úkol: oddělená testovací databáze pro integrační testy API
 
-Zapsáno 2026-12-28, neprovedeno. Doporučení: samostatný malý úkol hned po úkolu 16, nečekat na spuštění.
+Zapsáno 2026-12-28, neprovedeno. **Rozhodnuto: samostatný malý úkol hned po úkolu 16, před úkolem 17.**
 
 **Dnešní stav:** `make test-integration` čte `DB_CONNECTION_STRING` z `.env`, tedy vývojovou databázi `persefona` na portu 5434, a stejný vývojový Valkey. Produkce ohrožená není, `database.OpenLocalDB` jinou než lokální databázi odmítne.
 
@@ -275,6 +275,11 @@ Zapsáno 2026-12-28, neprovedeno. Doporučení: samostatný malý úkol hned po 
 - testy čtou jen `TEST_DB_CONNECTION_STRING` a odmítnou databázi, jejíž název nekončí na `_test`. Tím se vývojová databáze nedá zasáhnout ani omylem;
 - pro Valkey oddělené číslo databáze;
 - jednou ověřit, že testy projdou nad prázdnou databází, jen s migracemi. Stejný postup pak použije CI (backlog v [00](00-pracovni-postup.md)).
+
+**Lint integračních testů** patří do stejného úkolu. `make lint` dnes soubory se značkou `integration` nekontroluje:
+
+- `make lint` má kontrolovat i je (`golangci-lint run --build-tags integration`);
+- přitom opravit dvě starší chyby v `internal/server/admin_courses_integration_test.go`: řádek 75 `rows.Close()` bez `defer` (`sqlclosecheck`) a řádek 208 podmínka podle De Morganova pravidla (`staticcheck` QF1001). Jiné nálezy k 2026-12-28 nejsou.
 
 **Do té doby:** během `make test-integration` nic neukládat v adminu, běh nepřerušovat a předtím si případně udělat zálohu (`pg_dump`).
 
