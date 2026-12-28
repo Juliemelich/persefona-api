@@ -194,6 +194,7 @@ Pravidla docs/02 platí stejně: popisujeme situaci, neslibujeme, nepředpoklád
 | vstup 4 | Nezvládám vztek v blízkých vztazích | I struggle with anger in my close relationships |
 | tlačítko | Potřebuji pomoc | I need help |
 | linka | Linka pomoci | Helpline |
+| linka | Linka pro zvládání vzteku | Anger support line (nikdy „aggression“) |
 | tlačítko | Rychlý odchod | Quick exit |
 | odkaz | Jak skrýt návštěvu webu | How to hide your visit |
 | tlačítko | Napsat online | Write to us online |
