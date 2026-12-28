@@ -1,7 +1,7 @@
 package domain
 
 // AnnualReport is a published annual report. title is built by the API
-// ("Výroční zpráva {year}"). file_url is absolute (PUBLIC_FILES_BASE_URL +
+// ("Výroční zpráva {year}", with lang=en "Annual report {year}"). file_url is absolute (PUBLIC_FILES_BASE_URL +
 // key) and opens the PDF inline.
 type AnnualReport struct {
 	ID            string `json:"id" example:"7"`

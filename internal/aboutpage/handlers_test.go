@@ -20,6 +20,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/images"
 	"github.com/Juliemelich/persefona-api/internal/staff"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 const (
@@ -37,9 +38,16 @@ type fakeService struct {
 	alt         *string
 	setCalled   bool
 	removeCalls int
+	lang        translation.Language
+	input       *TranslationInput
+	calls       []string
 }
 
-func (f *fakeService) Get(context.Context) (*AboutPage, error) { return f.page, f.err }
+func (f *fakeService) GetPublic(_ context.Context, lang translation.Language) (*AboutPage, error) {
+	f.lang = lang
+	return f.page, f.err
+}
+func (f *fakeService) GetAdmin(context.Context) (*AboutPage, error) { return f.page, f.err }
 func (f *fakeService) Update(_ context.Context, actorID int, p Patch) (*AboutPage, error) {
 	if actorID != testActorID {
 		return nil, errors.New("wrong actor")
@@ -98,6 +106,10 @@ func newRouter(svc service, actor *staff.Staff) func(method, path string, body i
 	r.Patch("/v1/admin/about-page", h.Update)
 	r.Put("/v1/admin/about-page/image", h.UploadPhoto)
 	r.Delete("/v1/admin/about-page/image", h.RemovePhoto)
+	r.Put("/v1/admin/about-page/translations/{lang}", h.UpdateTranslation)
+	r.Delete("/v1/admin/about-page/translations/{lang}", h.DeleteTranslation)
+	r.Post("/v1/admin/about-page/translations/{lang}/publish", h.PublishTranslation)
+	r.Post("/v1/admin/about-page/translations/{lang}/unpublish", h.UnpublishTranslation)
 	return func(method, path string, body io.Reader, contentType string) response {
 		req := httptest.NewRequest(method, path, body)
 		if contentType != "" {
@@ -183,7 +195,7 @@ func TestGetAdminReturnsStoredYearAndAlt(t *testing.T) {
 	do := newRouter(&fakeService{page: page}, &staff.Staff{ID: testActorID})
 
 	data := decodeData(t, do(http.MethodGet, "/v1/admin/about-page", nil, "").body)
-	if got := keys(data); got != "created_at,photo_alt,photo_url,photo_url_large,stats,stats_year,text_html,updated_at" {
+	if got := keys(data); got != "created_at,photo_alt,photo_url,photo_url_large,stats,stats_year,text_html,translations,updated_at" {
 		t.Fatalf("keys %s", got)
 	}
 	if data["stats_year"] != float64(2020) || data["photo_alt"] != "Uložený popis" || data["photo_url"] != nil {

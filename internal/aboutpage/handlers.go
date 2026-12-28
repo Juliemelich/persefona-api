@@ -16,6 +16,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/images"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // maxRequestBodyBytes follows the admin articles and courses API.
@@ -24,10 +25,15 @@ const maxRequestBodyBytes = 1 << 20
 // service is what the handlers need; *Service implements it and tests use a
 // fake.
 type service interface {
-	Get(ctx context.Context) (*AboutPage, error)
+	GetPublic(ctx context.Context, lang translation.Language) (*AboutPage, error)
+	GetAdmin(ctx context.Context) (*AboutPage, error)
 	Update(ctx context.Context, actorID int, p Patch) (*AboutPage, error)
 	SetPhoto(ctx context.Context, actorID int, src []byte, alt *string) (*AboutPage, error)
 	RemovePhoto(ctx context.Context, actorID int) (*AboutPage, error)
+	UpdateTranslation(ctx context.Context, actorID int, lang translation.Language, in TranslationInput) (*AboutPage, error)
+	PublishTranslation(ctx context.Context, actorID int, lang translation.Language) (*AboutPage, error)
+	UnpublishTranslation(ctx context.Context, actorID int, lang translation.Language) (*AboutPage, error)
+	DeleteTranslation(ctx context.Context, actorID int, lang translation.Language) (*AboutPage, error)
 }
 
 var _ service = (*Service)(nil)
@@ -44,16 +50,24 @@ func NewHandlers(svc service, imageURLs *images.URLBuilder) *Handlers {
 // GetPublic returns the public "Kdo jsme" content.
 //
 //	@Summary		Get about page
-//	@Description	Returns the "Kdo jsme" page: sanitized text_html, the figures with their year and the photo. The page always exists and is always public. Without figures stats is [] and stats_year null; without a photo photo_url, photo_url_large and photo_alt are null.
+//	@Description	Returns the "Kdo jsme" page: sanitized text_html, the figures with their year and the photo. The page always exists and is always public. Without figures stats is [] and stats_year null; without a photo photo_url, photo_url_large and photo_alt are null. With lang=en it returns the published English translation: figures in English number format ("2,859"), without the figures that have no translated label, and without the photo when its alt text is not translated. A missing or unpublished translation is 404 "Translation not available."; Czech is never returned in its place.
 //	@Tags			about-page
 //	@Produce		json
+//	@Param			lang	query	string	false	"Language, Czech by default"	Enums(cs, en)
 //	@Success		200	{object}	domain.Response[domain.AboutPage]	"About page retrieved"
+//	@Failure		400	{object}	domain.ErrorResponse				"Unsupported language"
+//	@Failure		404	{object}	domain.ErrorResponse				"Translation not available"
 //	@Failure		500	{object}	domain.ErrorResponse				"Internal server error"
 //	@Router			/v1/about-page [get]
 func (h *Handlers) GetPublic(w http.ResponseWriter, r *http.Request) {
-	p, err := h.service.Get(r.Context())
+	lang, err := translation.FromQuery(r.URL.Query())
 	if err != nil {
-		renderInternalError(w, r, err, "failed to get about page")
+		renderServiceError(w, r, err, "")
+		return
+	}
+	p, err := h.service.GetPublic(r.Context(), lang)
+	if err != nil {
+		renderServiceError(w, r, err, "failed to get about page")
 		return
 	}
 	out, err := h.toPublic(p)
@@ -68,7 +82,7 @@ func (h *Handlers) GetPublic(w http.ResponseWriter, r *http.Request) {
 // GetAdmin returns the page for staff.
 //
 //	@Summary		Get about page (admin)
-//	@Description	Returns the "Kdo jsme" page with the stored stats_year (also without figures) and the stored photo_alt (also without a photo).
+//	@Description	Returns the "Kdo jsme" page with the stored stats_year (also without figures) and the stored photo_alt (also without a photo). translations.en carries the English translation with its status (missing, draft, published); is_outdated is true when the Czech text, a figure label or the alt text has changed since the translation was last saved.
 //	@Tags			admin-about-page
 //	@Produce		json
 //	@Success		200	{object}	domain.Response[domain.AdminAboutPage]	"About page retrieved"
@@ -77,7 +91,7 @@ func (h *Handlers) GetPublic(w http.ResponseWriter, r *http.Request) {
 //	@Router			/v1/admin/about-page [get]
 //	@Security		CookieAuth
 func (h *Handlers) GetAdmin(w http.ResponseWriter, r *http.Request) {
-	p, err := h.service.Get(r.Context())
+	p, err := h.service.GetAdmin(r.Context())
 	if err != nil {
 		renderInternalError(w, r, err, "failed to get about page")
 		return
@@ -217,6 +231,7 @@ func (h *Handlers) toAdmin(p *AboutPage) (domain.AdminAboutPage, error) {
 		PhotoAlt:      p.PhotoAlt,
 		CreatedAt:     formatTime(p.CreatedAt),
 		UpdatedAt:     formatTime(p.UpdatedAt),
+		Translations:  domain.AdminAboutPageTranslations{En: toAdminTranslation(p, translation.English)},
 	}, nil
 }
 
@@ -251,6 +266,7 @@ func renderServiceError(w http.ResponseWriter, r *http.Request, err error, logMe
 	case errors.As(err, &validationErr):
 		renderValidationErrors(w, r, validationErr.Errors)
 	case renderPhotoError(w, r, err):
+	case renderTranslationError(w, r, err):
 	default:
 		renderInternalError(w, r, err, logMessage)
 	}

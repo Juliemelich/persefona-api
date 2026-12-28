@@ -475,11 +475,14 @@ always public; there is no draft.
 
 | Route | Description |
 |---|---|
-| `GET /v1/about-page` | Public: `text_html`, `stats_year`, `stats: [{value, label}]`, `photo_url` (md), `photo_url_large` (lg), `photo_alt`, `updated_at`. Without figures `stats` is `[]` and `stats_year` `null`; without a photo the three `photo_*` fields are `null` |
-| `GET /v1/admin/about-page` | Staff: the same plus `created_at`; `stats_year` and `photo_alt` are the stored values (also without figures or photo) |
+| `GET /v1/about-page` | Public: `text_html`, `stats_year`, `stats: [{value, label}]`, `photo_url` (md), `photo_url_large` (lg), `photo_alt`, `updated_at`. Without figures `stats` is `[]` and `stats_year` `null`; without a photo the three `photo_*` fields are `null`. `?lang=en`: see [Translations](#translations) |
+| `GET /v1/admin/about-page` | Staff: the same plus `created_at`; `stats_year` and `photo_alt` are the stored values (also without figures or photo); `translations.en` |
 | `PATCH /v1/admin/about-page` | Change the sent fields (see below) |
 | `PUT /v1/admin/about-page/image` | Upload the photo: `multipart/form-data` with `file` and optionally `alt` |
 | `DELETE /v1/admin/about-page/image` | Remove the photo; the stored `photo_alt` is kept. No photo is a no-op |
+| `PUT /v1/admin/about-page/translations/en` | Save the whole English translation; creates a draft when there is none |
+| `POST /v1/admin/about-page/translations/en/publish`, `/unpublish` | Publish or unpublish the translation |
+| `DELETE /v1/admin/about-page/translations/en` | Delete the translation for good |
 
 Admin routes require the staff session, mutations `X-Requested-With`; all
 return the admin shape (`200`).
@@ -514,7 +517,8 @@ most 10 MiB and 8000×8000 px. The photo needs a non-blank alt text, sent in
 `alt` or stored before (`400` on `photo_alt` otherwise, checked before the
 image is processed). Output: `md.jpg` up to 960 px and `lg.jpg` up to 1920 px
 wide, aspect ratio kept, no crop, never enlarged, JPEG quality 82, no source
-metadata, EXIF orientation applied. Keys `pages/about/{uuid}/md.jpg` and
+metadata, EXIF orientation applied. Uploading clears the translated alt texts
+in the same transaction. Keys `pages/about/{uuid}/md.jpg` and
 `lg.jpg`, a new UUID per upload. Object consistency, timeouts and errors as for
 [cover images](#cover-images).
 
@@ -526,7 +530,42 @@ without ID). Metadata never holds text, file names or storage keys.
 
 `go test -tags integration ./internal/aboutpage/` checks the migrated row,
 the table constraints and the audit events against a migrated local database;
-it restores the row and deletes its own staff and audit rows.
+it restores the row and its translations and deletes its own staff and audit
+rows.
+
+### Translations
+
+Czech stays in the main table; a translation is one row of
+`about_page_translations` (migration `000010`). Shared code (languages, state,
+source hash, marker, number format) is in `internal/translation`; queries and
+validation belong to the domain package.
+
+- **Public:** no `lang` or `lang=cs` is Czech, any other value than `en` is
+  `400` (`Unsupported language.`). A missing or unpublished translation is
+  `404` (`Translation not available.`); Czech is never returned in its place.
+  Figures come in English number format (`2,859`, `4.5`, `95%`). A figure
+  without a translated label is left out, and so is the photo without a
+  translated alt text.
+- **State:** `translations.en` always has the same shape. `status` is
+  `missing`, `draft` or `published`; `is_outdated` is `true` when the Czech
+  text, a figure label or the alt text has changed since the translation was
+  last saved (`source_hash`). Order, values and year of the figures and the
+  photo itself do not count. An outdated translation stays public.
+- **`PUT`** `{text_html, stats_labels: [{source_label, label}], photo_alt}`:
+  all three are required (`Field is required.`), a draft may leave them empty.
+  `source_label` is the Czech label of a current figure
+  (`Unknown figure label.`), a blank `label` means not translated. HTML profile
+  and limits as for Czech. Saving confirms the translation against the current
+  Czech texts.
+- **Publishing** needs a text, and no field may contain `[WORKING DRAFT]`
+  (`Remove the working text marker before publishing.`; letter case, spaces and
+  formatting inside the marker are ignored). The same applies to saving a
+  published translation.
+- `404` `Translation not found.`, `409` `Translation is already published.` and
+  `Translation is not published.`
+- **Audit** (subject = the translated record, entity `translation` without ID,
+  metadata `{language}`): `translation_updated` (also `changed_fields`),
+  `translation_published`, `translation_unpublished`, `translation_deleted`.
 
 ## Annual reports (výroční zprávy)
 
@@ -538,7 +577,7 @@ published report may be replaced and the change is public at once.
 
 | Route | Description |
 |---|---|
-| `GET /v1/annual-reports` | Public: published reports, newest year first, no paging: `id`, `year`, `title`, `file_url`, `file_size_bytes`, `published_at` |
+| `GET /v1/annual-reports` | Public: published reports, newest year first, no paging: `id`, `year`, `title`, `file_url`, `file_size_bytes`, `published_at`. `?lang=en` only changes the title to `Annual report {year}` |
 | `GET /v1/admin/annual-reports` | Staff: every non-deleted report, newest first: also `status`, `created_at`, `updated_at`; without a file `file_url` and `file_size_bytes` are `null` |
 | `POST /v1/admin/annual-reports` | `{year}` → draft without a file (`201`) |
 | `GET /v1/admin/annual-reports/{id}` | Detail |

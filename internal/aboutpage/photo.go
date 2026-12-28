@@ -37,7 +37,9 @@ func (s *Service) WithPhotoStore(store PhotoStore) *Service {
 // the variants under a fresh base key and then, in one transaction, points
 // the page at the new key (storing alt when sent) and logs
 // about_page_photo_uploaded with {replaced, alt_changed}. The photo needs a
-// non-blank alt text: the one sent with it or the one stored before.
+// non-blank alt text: the one sent with it or the one stored before. The
+// translated alt texts described the previous photo and are cleared in the
+// same transaction.
 //
 // Consistency as for article covers: new objects are written before the
 // transaction and deleted again if it fails; previous objects are deleted
@@ -103,8 +105,11 @@ func (s *Service) SetPhoto(ctx context.Context, actorID int, src []byte, alt *st
 		}); err != nil {
 			return nil, err
 		}
+		if err := s.clearTranslatedAlts(ctx, tx, actorID); err != nil {
+			return nil, err
+		}
 
-		p, err := s.repo.Get(ctx, tx)
+		p, err := s.loadAdmin(ctx, tx)
 		txDone = err == nil
 		return p, err
 	})
@@ -137,7 +142,7 @@ func (s *Service) RemovePhoto(ctx context.Context, actorID int) (*AboutPage, err
 			return nil, err
 		}
 		if locked.PhotoKey == nil {
-			return locked, nil
+			return s.withTranslations(ctx, tx, locked)
 		}
 
 		if err := s.repo.SetPhoto(ctx, tx, nil, nil); err != nil {
@@ -147,7 +152,7 @@ func (s *Service) RemovePhoto(ctx context.Context, actorID int) (*AboutPage, err
 			return nil, err
 		}
 
-		p, err := s.repo.Get(ctx, tx)
+		p, err := s.loadAdmin(ctx, tx)
 		if err == nil {
 			previous = locked.PhotoKey
 		}

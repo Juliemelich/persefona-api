@@ -26,6 +26,7 @@ type AboutPage struct {
 // the public shape it carries the stored stats_year even without figures and
 // the stored photo_alt (a string, possibly empty) even without a photo, which
 // keeps its alt text when removed.
+// translations always carries every supported language.
 type AdminAboutPage struct {
 	TextHTML      string          `json:"text_html" example:"<p>Persefona vznikla v roce 2007 v Brně.</p>"`
 	StatsYear     *int            `json:"stats_year" extensions:"x-nullable" example:"2020"`
@@ -35,7 +36,45 @@ type AdminAboutPage struct {
 	PhotoAlt      string          `json:"photo_alt" example:"Poradenská místnost"`
 	CreatedAt     string          `json:"created_at" example:"2026-01-02T03:04:05Z"`
 	UpdatedAt     string          `json:"updated_at" example:"2026-01-02T03:04:05Z"`
+
+	Translations AdminAboutPageTranslations `json:"translations"`
 } // @name AdminAboutPage
+
+// AdminAboutPageTranslations holds the translations by language code.
+type AdminAboutPageTranslations struct {
+	En AdminAboutPageTranslation `json:"en"`
+} // @name AdminAboutPageTranslations
+
+// AboutPageStatLabel is the translated label of the figure whose Czech label
+// is source_label.
+type AboutPageStatLabel struct {
+	SourceLabel string `json:"source_label" example:"konzultací osobně, telefonem, e-mailem i chatem"`
+	Label       string `json:"label" example:"consultations in person, by phone, email and chat"`
+} // @name AboutPageStatLabel
+
+// AdminAboutPageTranslation is one translation of the "Kdo jsme" page. A
+// missing translation has empty texts and null times. is_outdated tells that
+// a Czech text has changed since the translation was last saved.
+// stats_labels lists only translated figures and may still hold a label of a
+// figure that has been renamed or removed since.
+type AdminAboutPageTranslation struct {
+	Status      string               `json:"status" enums:"missing,draft,published" example:"draft"`
+	IsOutdated  bool                 `json:"is_outdated" example:"false"`
+	TextHTML    string               `json:"text_html" example:"<p>Persefona was founded in Brno in 2007.</p>"`
+	StatsLabels []AboutPageStatLabel `json:"stats_labels"`
+	PhotoAlt    string               `json:"photo_alt" example:"Counselling room"`
+	PublishedAt *string              `json:"published_at" extensions:"x-nullable" example:"2026-01-02T03:04:05Z"`
+	CreatedAt   *string              `json:"created_at" extensions:"x-nullable" example:"2026-01-02T03:04:05Z"`
+	UpdatedAt   *string              `json:"updated_at" extensions:"x-nullable" example:"2026-01-02T03:04:05Z"`
+} // @name AdminAboutPageTranslation
+
+// AboutPageTranslationRequest is the whole translation of the "Kdo jsme"
+// page. Every field is required, empty values are allowed in a draft.
+type AboutPageTranslationRequest struct {
+	TextHTML    *string               `json:"text_html" example:"<p>Persefona was founded in Brno in 2007.</p>"`
+	StatsLabels *[]AboutPageStatLabel `json:"stats_labels"`
+	PhotoAlt    *string               `json:"photo_alt" maxLength:"300" example:"Counselling room"`
+} // @name AboutPageTranslationRequest
 
 // AboutPageRequest changes the "Kdo jsme" page. Only fields present in the
 // body change; a missing field is kept. null is allowed only for stats_year

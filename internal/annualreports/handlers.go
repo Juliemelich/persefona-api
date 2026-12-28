@@ -16,6 +16,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/files"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // maxRequestBodyBytes follows the admin articles and courses API.
@@ -56,13 +57,20 @@ func NewHandlers(svc service, fileURLs *files.URLBuilder, tempDir string, store 
 // ListPublished returns the published annual reports.
 //
 //	@Summary		List published annual reports
-//	@Description	Returns published, non-deleted annual reports, newest year first, without paging. An empty result is an empty array. title is "Výroční zpráva {year}"; file_url opens the PDF inline (GET /files/{key}).
+//	@Description	Returns published, non-deleted annual reports, newest year first, without paging. An empty result is an empty array. title is "Výroční zpráva {year}", with lang=en "Annual report {year}"; the reports themselves are the same in every language (Czech PDFs). file_url opens the PDF inline (GET /files/{key}).
 //	@Tags			annual-reports
 //	@Produce		json
+//	@Param			lang	query		string	false	"Language of the title, Czech by default"	Enums(cs, en)
 //	@Success		200	{object}	domain.Response[[]domain.AnnualReport]	"Annual reports retrieved"
+//	@Failure		400	{object}	domain.ErrorResponse	"Unsupported language"
 //	@Failure		500	{object}	domain.ErrorResponse					"Internal server error"
 //	@Router			/v1/annual-reports [get]
 func (h *Handlers) ListPublished(w http.ResponseWriter, r *http.Request) {
+	lang, err := translation.FromQuery(r.URL.Query())
+	if err != nil {
+		renderMessage(w, r, http.StatusBadRequest, translation.MsgUnsupportedLanguage)
+		return
+	}
 	list, err := h.service.ListPublished(r.Context())
 	if err != nil {
 		renderInternalError(w, r, err, "failed to list published annual reports")
@@ -82,7 +90,7 @@ func (h *Handlers) ListPublished(w http.ResponseWriter, r *http.Request) {
 		items = append(items, domain.AnnualReport{
 			ID:            strconv.Itoa(report.ID),
 			Year:          report.Year,
-			Title:         report.Title(),
+			Title:         report.TitleIn(lang),
 			FileURL:       url,
 			FileSizeBytes: *report.FileSizeBytes,
 			PublishedAt:   formatTime(*report.PublishedAt),

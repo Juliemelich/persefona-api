@@ -6,20 +6,33 @@ Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](
 
 ## Repozitáře
 
-Stav k 2026-12-27 (začátek úkolu L): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
+Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
 
-- `persefona-api`: `main` na `aaee2e0` (sloučený úkol 9).
-- `persefona-webapp`: `main` na `bc611d4` (sloučený úkol 9).
+- `persefona-api`: `main` na `0ac5da6` (sloučený úkol L).
+- `persefona-webapp`: `main` na `642f01a` (sloučený úkol L).
 - `persefona-admin`: `main` na `0d63b1b` (sloučený úkol 8).
 - Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
-- Rozpracovaná větev `fix/mobile-helpline` (úkol L) v `persefona-webapp` a `persefona-api` (jen dokumentace), lokálně; hotová, čeká na push a sloučení uživatelky. Další v pořadí je úkol 11 (základ angličtiny).
+- Rozpracovaná větev `feat/i18n-foundation` (úkol 11) ve všech třech repech, lokálně; hotová, čeká na push a sloučení uživatelky v pořadí API → web → admin. Další v pořadí je úkol 12 (kontakty a navigace).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 11: základ angličtiny (`feat/i18n-foundation`)
+
+Hotovo 2026-12-27 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 2, čeká na sloučení. Angličtina je na webu **vypnutá** (`PUBLIC_ENGLISH_ENABLED`); zapne ji až úkol 19. Postup, jak přidat překlad další sekce, je v `CLAUDE.md` každého repa.
+
+- **API:** balíček `internal/translation` (jazyky, stav, `source_hash`, značka `[WORKING DRAFT]`, anglický zápis čísel), migrace `000010` (`about_page_translations`), `?lang=en` u `GET /v1/about-page` a `/v1/annual-reports`, admin `PUT`, `DELETE`, `publish` a `unpublish` na `/v1/admin/about-page/translations/en`. Audit `translation_updated`, `translation_published`, `translation_unpublished`, `translation_deleted`. Text se značkou nejde publikovat ani uložit do publikovaného překladu. Nová fotka anglický popis vymaže.
+- **Web:** typované slovníky `src/lib/i18n/messages/`, mapa adres `routes.ts`, `<html lang>` v `hooks.server.ts`, společné rozvržení v obou jazycích, `/en/about-us`, přepínač bez cookie a bez přesměrování, `hreflang` a canonical. Bez vypínače je `/en/…` česká `404` a přepínač se nezobrazí.
+- **Admin:** na Kdo jsme záložky „Česky“ a „English“ se stavem překladu (chybí, koncept, publikováno, k aktualizaci). U každého pole je český originál jen ke čtení. Překlad se ukládá, publikuje, stahuje a maže zvlášť. Po změně češtiny hláška „Český text se změnil, zkontrolujte překlad.“; uložení beze změny překlad potvrdí. Překlady popisků, které v češtině zanikly, admin před uložením ukáže.
+- **Odkazy na nepřeložené stránky** vedou z anglického rozvržení na češtinu a mají „(in Czech)“. Které anglické stránky existují, určuje `READY_PAGES` v `routes.ts`; dnes jen `/en/about-us`. Na stránkách bez protějšku je volba EN neaktivní s vysvětlením, dokud nebude hotové `/en` (úkol 19).
+- **Pracovní překlad Kdo jsme** je jen v lokální databázi jako koncept se značkou u každého pole. Do produkce se zadá v adminu. Čeká na kontrolu člověkem s odbornou angličtinou (K18).
+- **Přepínač a navigace (úprava před pushem):** segmentované „CZ | EN“ na stejném místě hlavičky od 768 px, níž nahoře v menu, vždy i v patičce. Menu i patička mají v obou jazycích stejné položky. Světlá hlavička má pod 1024 px menu jako tmavá. Měření a rezerva pro pátou položku (úkol 12): 06, kap. 3.4.
+- **Opraveno cestou:** dlouhé slovo v popisku údaje na Kdo jsme roztahovalo stránku do šířky, i v češtině.
+- **Ověřeno:** API `make lint`, unit i integrační testy, `make generate-docs`; web `format`, `lint`, `check`, `build`, 145 testů Vitest a 121 testů Playwright; admin `lint`, `check`, `build`, 549 testů Vitest a 2 testy Playwright. Vizuálně 320, 375, 768 a 1280 px včetně krajních hodnot. Řetězec admin → API → web → audit (koncept, odmítnutá publikace se značkou, publikace, změna češtiny, potvrzení, stažení); české texty jsou vrácené, liší se jen `updated_at`.
+
 ## Úkol L: Linka pomoci na mobilu (`fix/mobile-helpline`)
 
-Hotovo 2026-12-27, čeká na sloučení. Jen web, v API repu jen dokumentace. Podmínka spuštění „linka pomoci vidět bez posouvání“ je tím po sloučení splněná.
+Hotovo 2026-12-27, sloučeno. Jen web, v API repu jen dokumentace. Podmínka spuštění „linka pomoci vidět bez posouvání“ je tím splněná.
 
 **Rozhodnutí:** varianta A, pruh `CrisisBar` na všech stránkách včetně chybových, přilepený nahoře i při posouvání. Zamítnuto: telefon v hlavičce (s pátou položkou a přepínačem se na 1280 px nevejde, chybí 72 px) a linka nad nadpisem v heru (kopie na každé stránce). Návrh ve Figmě není.
 
@@ -45,7 +58,7 @@ Hotovo 2026-12-27, sloučeno. Jen web, v API repu jen dokumentace.
 
 ## Úkol 10: návrh fáze 2 (`docs/phase-2-design`, sloučeno do `main`)
 
-Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; nic není implementované. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Rozhodnutí U13–U28 (všude varianta a)) jsou zapsaná v 06, kap. 13.1; otázky K8–K20 čekají na organizaci ([03](03-otevrene-otazky.md), 12–24).
+Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; z něj je hotový úkol 11. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Rozhodnutí U13–U28 (všude varianta a)) jsou zapsaná v 06, kap. 13.1; otázky K8–K20 čekají na organizaci ([03](03-otevrene-otazky.md), 12–24).
 
 - **Pořadí úkolů:** 9 → Linka pomoci na mobilu → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19.
 - **Nejdřív vyřešit K8:** smlouva Smartsupp vylučuje zvláštní kategorie osobních údajů. Bez posouzení web chat nenabídne.
@@ -159,7 +172,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 ## Lokální spuštění a přihlášení
 
 - API `localhost:3001`, admin `localhost:5174`, web `localhost:5175` (pevný port, `--strictPort`), PostgreSQL `localhost:5434`, Valkey `localhost:6380`, Garage `localhost:9001`. Admin a web lokálně používají `PUBLIC_API_BASE_URL=http://localhost:3001`; lokální CORS pro admin je `http://localhost:5174`.
-- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin`, `make seed-articles`, `make seed-courses`, `make seed-annual-reports` a `make seed-support`, potom `make dev`. Migrace `000001`–`000009` zahrnují staff, audit, články/překlady, interní klíč obrázku, verzi relace účtu, kurzy, stránku Kdo jsme, výroční zprávy a projekty s roky podpory. Go příkazy běží přes `make` na toolchainu z `go.mod`. Port 9001 nesmí držet jiný kontejner (Devcare MinIO dnes běží na 9000 a 9101 a nekoliduje). Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
+- Lokálně v API: `docker compose up -d`, `make migrate`, podle potřeby `make seed-admin`, `make seed-articles`, `make seed-courses`, `make seed-annual-reports` a `make seed-support`, potom `make dev`. Migrace `000001`–`000010` zahrnují staff, audit, články/překlady, interní klíč obrázku, verzi relace účtu, kurzy, stránku Kdo jsme, výroční zprávy, projekty s roky podpory a překlady stránky Kdo jsme. Go příkazy běží přes `make` na toolchainu z `go.mod`. Port 9001 nesmí držet jiný kontejner (Devcare MinIO dnes běží na 9000 a 9101 a nekoliduje). Seedy jsou vývojové; seed článků vkládá devět ukázkových článků a nepřepisuje konfliktní záznamy. V každém frontendu slouží ke spuštění `npm run dev`. Dokumentace API se generuje příkazem `make generate-docs`.
 - Access (`__Host-persefona_access`, `Path=/`) i refresh cookie (`__Secure-persefona_refresh`, `Path=/v1/auth`) jsou vydané API bez `Domain`, s `Secure`, `HttpOnly`, `SameSite=Lax`. Admin volá API s `credentials: 'include'`, mutace přidávají `X-Requested-With`. Špatné heslo a neexistující účet vracejí stejné `401`; Valkey blokuje dvojici normalizovaný e-mail + IP po pěti chybách v 15 minutách na 15 minut.
 - Při `401` klient sdílí jeden probíhající refresh, zopakuje původní požadavek nejvýš jednou a při neúspěchu přesměruje na `/login`. Testy pokrývají i opakovaný multipart upload. Bez ukládání tokenů nebo rozepsaného článku do webového úložiště.
 

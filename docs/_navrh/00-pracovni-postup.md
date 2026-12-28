@@ -95,6 +95,7 @@ Vědomé odchylky od vzorů:
 
 - API a admin: CI, dnes nemá žádné (web má `.github/workflows/test.yml`). `persefona-api`: `make lint`, `make test`. `persefona-admin`: `npm run lint`, `npm run check`, vitest;
 - admin: `bits-ui`, `Select`, `Switch` a další komponenty až při potřebě a se schválením závislosti; TipTap aktualizovat, rozšíření ale jen v rozsahu HTML kontraktu (žádné underline, text-align apod.);
+- API: testy `internal/server` trvají asi 53 s; před zavedením CI pro API je zrychlit nebo rozdělit;
 - API: sdílený helper pro chybové odpovědi místo kopií v každém balíčku (`renderInternalError` v `articles` i `courses`);
 - API: `PaginatedResponse` s `total` podle m2safe-api, až admin bude potřebovat stránkování;
 - API: ověřit, zda `@Accept json` (5× v handlerech) nerozbíjí výstup swag v2, jak varuje m2safe-api, a případně ho odstranit;
