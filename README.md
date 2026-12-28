@@ -510,6 +510,9 @@ return the admin shape (`200`).
   non-breaking space. `label` is required, at most 120 characters and unique
   (case and whitespace ignored).
 - `photo_alt`: at most 300 characters; required while there is a photo.
+- No text may contain `[PRACOVNÍ TEXT]` (`Remove the working text marker
+  before publishing.`), also `alt` of the photo upload: the page has no
+  draft, so the text would be public at once.
 - All field errors come at once:
   `400 {message, errors: [{field, message}]}` with fields such as
   `stats[2].value`.
@@ -592,6 +595,7 @@ code.
 - **`directions_html`, `outreach_html`**: the "text with lists" profile
   (`richtext.SanitizeListHTML`: `p br strong em ul ol li a[href]`), at most
   5 000 characters of text and 20 000 of HTML.
+- No Czech text may contain `[PRACOVNÍ TEXT]`, as for the "Kdo jsme" page.
 - **`?lang=en` always answers `200`**: the hours are the same in every
   language. `directions_html` and `outreach_html` are the published
   translation, also an outdated one, or `""`. `office_note` is English only

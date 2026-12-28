@@ -187,3 +187,17 @@ func TestApplyRejectsNulls(t *testing.T) {
 	_, err := apply(basePage(), Patch{Nulls: []string{"office_hours", "outreach_html"}})
 	checkErrors(t, err, map[string]string{"office_hours": nullMessage, "outreach_html": nullMessage})
 }
+
+// The page has no draft, so a working text would be public at once.
+func TestApplyRefusesTheWorkingTextMarker(t *testing.T) {
+	_, err := apply(basePage(), Patch{
+		OfficeNote:     ptr("[pracovní text] Zavřeno"),
+		DirectionsHTML: ptr("<p>[PRACOVNÍ <strong>TEXT</strong>] Cesta</p>"),
+		OutreachHTML:   ptr("<ul><li>[PRACOVNÍ TEXT]</li></ul>"),
+	})
+	checkErrors(t, err, map[string]string{
+		"office_note": translation.MsgWorkingText, "directions_html": translation.MsgWorkingText, "outreach_html": translation.MsgWorkingText,
+	})
+	_, err = apply(basePage(), Patch{OfficeNote: ptr("[PRACOVNÍ TEXT]" + strings.Repeat("a", maxOfficeNoteLength))})
+	checkErrors(t, err, map[string]string{"office_note": "Must not exceed 300 characters."})
+}

@@ -50,7 +50,7 @@ const (
 	MsgAlreadyPublished    = "Translation is already published."
 	MsgNotPublished        = "Translation is not published."
 	// MsgWorkingText is a field error: the field still contains
-	// WorkingDraftMarker.
+	// WorkingDraftMarker or WorkingTextMarker.
 	MsgWorkingText = "Remove the working text marker before publishing."
 )
 
@@ -116,6 +116,16 @@ func IsOutdated(storedHash, currentHash string) bool {
 // blocks publishing and saving a published translation, so approving a text
 // means removing the marker on purpose.
 const WorkingDraftMarker = "[WORKING DRAFT]"
+
+// WorkingTextMarker marks a Czech working text nobody has approved yet. A
+// record with a draft refuses it on publishing; a page that is always public
+// has no draft, so it refuses the marker on every save.
+const WorkingTextMarker = "[PRACOVNÍ TEXT]"
+
+// HasWorkingTextMarker is HasWorkingDraftMarker for WorkingTextMarker.
+func HasWorkingTextMarker(text string) bool {
+	return strings.Contains(squash(text), squash(WorkingTextMarker))
+}
 
 // HasWorkingDraftMarker reports whether plain text contains the marker,
 // ignoring letter case and whitespace. HTML must be converted with

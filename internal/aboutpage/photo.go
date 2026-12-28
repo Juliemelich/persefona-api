@@ -13,6 +13,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/images"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // cleanupTimeout bounds best-effort object deletion, which runs detached from
@@ -167,7 +168,7 @@ func (s *Service) RemovePhoto(ctx context.Context, actorID int) (*AboutPage, err
 }
 
 // validatePhotoAlt requires a non-blank alt text of at most maxPhotoAltLength
-// characters: the sent one, or the stored one when none was sent.
+// characters without the working text marker: the sent one, or the stored one when none was sent.
 func validatePhotoAlt(current *AboutPage, alt *string) error {
 	effective := current.PhotoAlt
 	if alt != nil {
@@ -180,6 +181,9 @@ func validatePhotoAlt(current *AboutPage, alt *string) error {
 	}
 	if strings.TrimSpace(effective) == "" {
 		return &ValidationError{Errors: []domain.ValidationError{{Field: "photo_alt", Message: photoAltRequiredMessage}}}
+	}
+	if translation.HasWorkingTextMarker(effective) {
+		return &ValidationError{Errors: []domain.ValidationError{{Field: "photo_alt", Message: translation.MsgWorkingText}}}
 	}
 	return nil
 }

@@ -35,6 +35,16 @@ Pojmy, dokumenty, služby i pracovní překlady vzniknou jako koncepty k revizi.
 1. Seedy (`make seed-pages`, `make seed-services`) běží jen lokálně a vkládají jen **koncepty**.
 2. Pracovní text obsahuje značku `[PRACOVNÍ TEXT]`, v angličtině `[WORKING DRAFT]`. API odmítne publikaci i uložení publikovaného záznamu, dokud značka v některém poli zůstává: `400`, „Remove the working text marker before publishing.“ (schváleno **[U26]** a)). Schválení organizací tak znamená vědomé odstranění značky.
 
+   **Kde značka platí** (upřesněno 2026-12-28 v úkolu 12):
+
+   | Obsah | Kdy API značku odmítne |
+   |---|---|
+   | záznamy s konceptem (pojmy, dokumenty, služby) | při publikaci a při uložení publikovaného záznamu; v konceptu smí být |
+   | anglické překlady (`[WORKING DRAFT]`) | při publikaci a při uložení publikovaného překladu; v konceptu smí být |
+   | vždy veřejné stránky **Kontakty** a **Kdo jsme**, česká pole (`[PRACOVNÍ TEXT]`) | **při každém uložení**, i u popisu fotky: nemají koncept a text by byl hned veřejný |
+
+   Lokální testovací obsah vždy veřejných stránek se proto vkládá bez značky; lokální databáze není veřejná.
+
 **Podmínka spuštění** z 03 se rozšiřuje: veřejně nesmí být ani neschválené pracovní texty (pojmy, dokumenty, služby, angličtina).
 
 ### 1.3 Chování webu podle stavu dat

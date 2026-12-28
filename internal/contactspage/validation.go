@@ -10,6 +10,7 @@ import (
 
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/richtext"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // Limits in Unicode characters. The text limit is what the website shows,
@@ -43,6 +44,14 @@ func apply(current *ContactsPage, p Patch) (*ContactsPage, error) {
 		errs = append(errs, domain.ValidationError{Field: field, Message: message})
 	}
 
+	// The page has no draft: whatever is saved is public at once.
+	checkMarker := func(field, text string) {
+		reported := slices.ContainsFunc(errs, func(e domain.ValidationError) bool { return e.Field == field })
+		if !reported && translation.HasWorkingTextMarker(text) {
+			add(field, translation.MsgWorkingText)
+		}
+	}
+
 	for _, field := range p.Nulls {
 		add(field, nullMessage)
 	}
@@ -51,12 +60,15 @@ func apply(current *ContactsPage, p Patch) (*ContactsPage, error) {
 	}
 	if p.OfficeNote != nil {
 		next.OfficeNote = prepareNote(*p.OfficeNote, add)
+		checkMarker("office_note", next.OfficeNote)
 	}
 	if p.DirectionsHTML != nil {
 		next.DirectionsHTML = prepareHTML("directions_html", *p.DirectionsHTML, add)
+		checkMarker("directions_html", richtext.PlainText(next.DirectionsHTML))
 	}
 	if p.OutreachHTML != nil {
 		next.OutreachHTML = prepareHTML("outreach_html", *p.OutreachHTML, add)
+		checkMarker("outreach_html", richtext.PlainText(next.OutreachHTML))
 	}
 
 	if len(errs) > 0 {
