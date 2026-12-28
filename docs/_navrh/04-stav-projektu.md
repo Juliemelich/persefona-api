@@ -14,14 +14,27 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
 - Úkol 11 (`feat/i18n-foundation`) je sloučený ve všech třech repech.
 - Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
-- Rozpracovaná větev `feat/safe-chat-entry` (úkol 13) ve webu a v API repu (jen dokumentace), lokálně; hotová, čeká na push a sloučení uživatelky. Další v pořadí je úkol 14 (stránky a dokumenty).
+- Úkol 13 (`feat/safe-chat-entry`) je sloučený ve webu i v API repu (API `1d7b35c`, web `4efbfa0`).
+- Rozpracovaná větev `feat/pages-documents` (úkol 14) ve všech třech repech, lokálně: část A (API) hotová, část B (web) a C (admin) zbývají.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 14: stránky a knihovna dokumentů (`feat/pages-documents`)
+
+Rozpracováno podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 5. Rozhodnutí z 2026-12-28 jsou tamtéž, kap. 5.7.
+
+**Část A, API: hotovo 2026-12-28.**
+
+- **Srovnání HTML při uložení** ve všech profilech `internal/richtext`: neuzavřené značky se uzavřou, chybně vnořené opraví. Opakuje se, dokud se text mění, nejvýš pětkrát; pak API uložení odmítne chybou u pole. **Uložené texty se hromadně nemění**, srovnají se při dalším uložení. Všech 16 textů v lokální databázi už v pořádku je (ověřeno jen čtením).
+- **Stránky, dokumenty a umístění** (`internal/pages`, migrace `000012`), endpointy a pravidla jsou v README. Značka `[PRACOVNÍ TEXT]` blokuje publikaci v názvu, perexu a textu stránky a v názvu dokumentu. **Obsah PDF se nekontroluje**, upozorní na to admin.
+- **`make seed-pages`** (jen lokálně) založí šest dokumentů organizace jako koncepty se značkou a osnovou nadpisů, bez právního textu.
+
+**Zbývá:** část B (web: `/informace`, seznamy dokumentů, patička, úklid prázdných stránek) a část C (admin: Stránky, Dokumenty, Umístění; české překlady nových hlášek API včetně hlášky o neopravitelném formátování u článků, Kdo jsme a Kontaktů).
+
 ## Úkol 13: bezpečné psaní online (`feat/safe-chat-entry`)
 
-Hotovo 2026-12-28 podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 4, čeká na sloučení. Jen web, v API repu jen dokumentace. **Texty obou stránek musí před spuštěním schválit organizace** (K9), hlavně část o sledovaném zařízení.
+Hotovo 2026-12-28 podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 4, sloučeno do `main`. Jen web, v API repu jen dokumentace. **Texty obou stránek musí před spuštěním schválit organizace** (K9), hlavně část o sledovaném zařízení.
 
 - **`/napsat-online` a `/en/write-to-us`** (angličtina za vypínačem): sdílené zařízení, e-mail, telefon a kontakt pro zvládání vzteku. U každé cesty stojí, co po sobě zanechá, s odkazem na návod.
 - **`/jak-skryt-navstevu` a `/en/hide-your-visit`:** Rychlý odchod, anonymní okno, historie, soubory a PDF, chat (skrytá část), e-maily, hovory, sledované zařízení. Kroky pro jednotlivé prohlížeče jsou v `<details>`: fungují bez JavaScriptu a nic nepřidají do historie. Kotvy jsou neutrální a pevné, `#cast-1` až `#cast-8` (anglicky `#part-…`); skrytá část 5 číslování nemění.
@@ -29,7 +42,6 @@ Hotovo 2026-12-28 podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 4, čeká
 - **Podmínky zapnutí chatu:** 1. K8 (citlivé údaje), 2. adresa a nastavení podle K9 a 06, kap. 4.4, 3. prohlédnout skutečnou stránku chatu v nástrojích prohlížeče a **znovu ověřit kroky pro mazání dat webu** v části 5; pro Edge a iPhone zatím chybí.
 - **Opravené tvrzení o Rychlém odchodu:** popisek pro čtečky sliboval, že stránka „nezůstane v historii prohlížeče“. Není to pravda, ověřeno v Chromiu: `location.replace` nahradí jen aktuální krok pro tlačítko Zpět, všechny navštívené adresy v historii zůstanou a Zpět může vést na předchozí stránku webu. Opraveno ve slovnících, v komentáři `app.html` a v docs/02 webu.
 - **Návody** vycházejí z nápovědy výrobců k 2026-12-28. Ručně zbývá ověřit: smazání jedné stránky v Safari na Macu a v Edgi, smazání souboru v aplikaci Soubory na iPhonu, „Vymazat data pro konkrétní stránky“ ve Firefoxu a anglický název „Select Websites“ v Safari na iPhonu. Prohlížeče se mění, návody je vhodné projít aspoň jednou ročně.
-- **Pro úkol 14, část A** (před spuštěním): API při uložení srovná HTML, viz 06, kap. 11.
 
 ## Úkol 12: kontakty a navigace (`feat/contacts-page`)
 

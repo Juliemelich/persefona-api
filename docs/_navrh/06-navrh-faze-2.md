@@ -415,6 +415,7 @@ CREATE TABLE placement_items (      -- kde se odkaz na stránku nebo PDF ukáže
 
 | Endpoint | Účel |
 |---|---|
+| `GET /v1/pages` | slug, název a datum změny publikovaných stránek, pro sitemapu (doplněno v úkolu 14) |
 | `GET /v1/pages/{slug}` | veřejná stránka s publikovanými přílohami |
 | `GET /v1/placements/{placement}` | `[{kind: 'page'\|'document', title, slug \| file_url, file_size_bytes, language}]` |
 | `/v1/admin/pages…` | seznam, založení, detail, `PUT`, publish, unpublish, `DELETE`, `PUT …/{id}/documents` |
@@ -447,6 +448,14 @@ Poslední řádek je důležitý: tyto stránky jsou v patičce ve skupině „P
 Šest dokumentů (GDPR, Podmínky poskytování služeb, Standardy, Smlouva o poskytování služeb, Stížnosti, Provozní řád) založí `make seed-pages` jako koncepty se značkou a jen s osnovou nadpisů. **Právní text se nevymýšlí.** Osnova Stížností podle vzoru: kdo a jak může stížnost podat · jak ji řešíme · lhůta · na co se můžete spolehnout · když s vyřízením nesouhlasíte. Texty a PDF dodá organizace ([K10]).
 
 Testy: jeden dokument na dvou stránkách a v umístění, náhrada souboru, koncept v příloze, `409` při použití, `/files` pro koncept `404`, systémová stránka bez smazání, dlouhý text a dlouhé slovo na 320 px, trojí Escape na stránce.
+
+### 5.7 Rozhodnutí při implementaci (2026-12-28)
+
+- **Srovnání HTML:** parser `golang.org/x/net/html` jako přímá závislost, nejvýš 5 průchodů, pak srozumitelná chyba u pole. Uložené texty se hromadně nemění, srovnají se při dalším uložení.
+- **Patička:** „Dokumenty“ vedou na `/informace` vždy. Bez obsahu má stránka neutrální větu a `noindex` a není v sitemapě. Odkaz na zásady zapne konstanta v `site.ts`, až budou publikované.
+- **Úklid prázdných stránek** podle kap. 5.5 je součástí úkolu 14.
+- **Admin:** tři obrazovky Stránky, Dokumenty a Umístění.
+- **Obsah PDF** se na značku nekontroluje, admin na to upozorní.
 
 ---
 
