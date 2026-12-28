@@ -1,6 +1,6 @@
 # Persefona — stav projektu
 
-Aktualizováno: 2026-12-27
+Aktualizováno: 2026-12-28
 
 Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](00-pracovni-postup.md).
 
@@ -12,14 +12,28 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - `persefona-webapp`: `main` na `642f01a` (sloučený úkol L).
 - `persefona-admin`: `main` na `0d63b1b` (sloučený úkol 8).
 - Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
-- Rozpracovaná větev `feat/i18n-foundation` (úkol 11) ve všech třech repech, lokálně; hotová, čeká na push a sloučení uživatelky v pořadí API → web → admin. Další v pořadí je úkol 12 (kontakty a navigace).
+- Úkol 11 (`feat/i18n-foundation`) je sloučený ve všech třech repech.
+- Rozpracovaná větev `feat/contacts-page` (úkol 12) ve všech třech repech, lokálně; hotová, čeká na push a sloučení uživatelky v pořadí API → web → admin. Další v pořadí je úkol 13 (bezpečné psaní online), který čeká na K8.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 12: kontakty a navigace (`feat/contacts-page`)
+
+Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 3, čeká na sloučení. **Stránka zatím nemá obsah od organizace** (K12): úřední hodiny, cesta, terénní služby ani účet pro dary na webu nejsou vidět, dokud je někdo nezadá.
+
+- **API:** migrace `000011` (`contacts_page` s jedním řádkem a `contacts_page_translations`), veřejné `GET /v1/contacts-page`, admin `GET`/`PATCH` a překlad `PUT`, `DELETE`, `publish`, `unpublish`. Nový profil HTML „text se seznamy“ (`richtext.SanitizeListHTML`). Audit `contacts_page_updated` a události překladu.
+- **Angličtina Kontaktů odpovídá vždy `200`:** hodiny jsou společné, nepřeložená cesta a terénní služby se vynechají a poznámka k hodinám se bez aktuálního překladu pošle česky (`office_note_language`), aby nikdo nepřehlédl, že je zavřeno.
+- **Značka `[PRACOVNÍ TEXT]`:** API ji odmítne v českých polích Kontaktů i Kdo jsme, protože nemají koncept (06, kap. 1.2).
+- **Web:** `/kontakty` a `/en/contacts` (za vypínačem). Telefony, e-maily, adresa, odkaz na mapu (`MAP_URL`, OpenStreetMap) a účet (`DONATION_ACCOUNT`, zatím prázdný, sekce se nevykreslí) jsou v `site.ts`. Při výpadku API zmizí jen editovatelné části. „Kurz na míru“ vede na `/kontakty#vzdelavani`.
+- **Navigace:** pátá položka Kontakty; řádková navigace zůstala od `lg`, přesun na `xl` nebyl potřeba. Měření v 06, kap. 3.4. „Potřebuji pomoc“ je na mobilu vždy jen jednou: na světlé české hlavičce od 360 px v řádku, níž v menu.
+- **Admin:** stránka Kontakty se záložkami Česky a English. Hodiny jako řádky den, od, do; pořadí řádků určuje API.
+- **Ověřeno:** kontroly všech rep, vizuálně 320, 375, 768 a 1280 px včetně krajních hodnot, řetězec admin → API → web (cs i en) → audit. Lokální obsah je vrácený na prázdný.
+- **Čeká na schválení:** nové texty v kódu (výpis v závěrečném reportu úkolu).
+
 ## Úkol 11: základ angličtiny (`feat/i18n-foundation`)
 
-Hotovo 2026-12-27 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 2, čeká na sloučení. Angličtina je na webu **vypnutá** (`PUBLIC_ENGLISH_ENABLED`); zapne ji až úkol 19. Postup, jak přidat překlad další sekce, je v `CLAUDE.md` každého repa.
+Hotovo 2026-12-27 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 2, sloučeno. Angličtina je na webu **vypnutá** (`PUBLIC_ENGLISH_ENABLED`); zapne ji až úkol 19. Postup, jak přidat překlad další sekce, je v `CLAUDE.md` každého repa.
 
 - **API:** balíček `internal/translation` (jazyky, stav, `source_hash`, značka `[WORKING DRAFT]`, anglický zápis čísel), migrace `000010` (`about_page_translations`), `?lang=en` u `GET /v1/about-page` a `/v1/annual-reports`, admin `PUT`, `DELETE`, `publish` a `unpublish` na `/v1/admin/about-page/translations/en`. Audit `translation_updated`, `translation_published`, `translation_unpublished`, `translation_deleted`. Text se značkou nejde publikovat ani uložit do publikovaného překladu. Nová fotka anglický popis vymaže.
 - **Web:** typované slovníky `src/lib/i18n/messages/`, mapa adres `routes.ts`, `<html lang>` v `hooks.server.ts`, společné rozvržení v obou jazycích, `/en/about-us`, přepínač bez cookie a bez přesměrování, `hreflang` a canonical. Bez vypínače je `/en/…` česká `404` a přepínač se nezobrazí.
@@ -58,7 +72,7 @@ Hotovo 2026-12-27, sloučeno. Jen web, v API repu jen dokumentace.
 
 ## Úkol 10: návrh fáze 2 (`docs/phase-2-design`, sloučeno do `main`)
 
-Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; z něj je hotový úkol 11. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Rozhodnutí U13–U28 (všude varianta a)) jsou zapsaná v 06, kap. 13.1; otázky K8–K20 čekají na organizaci ([03](03-otevrene-otazky.md), 12–24).
+Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; z něj jsou hotové úkoly 11 a 12. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Rozhodnutí U13–U28 (všude varianta a)) jsou zapsaná v 06, kap. 13.1; otázky K8–K20 čekají na organizaci ([03](03-otevrene-otazky.md), 12–24).
 
 - **Pořadí úkolů:** 9 → Linka pomoci na mobilu → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19.
 - **Nejdřív vyřešit K8:** smlouva Smartsupp vylučuje zvláštní kategorie osobních údajů. Bez posouzení web chat nenabídne.

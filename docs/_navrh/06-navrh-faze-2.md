@@ -277,6 +277,8 @@ Změřeno v Playwright na běžícím webu, položka a přepínač dočasně vlo
 
 > **Přeměřeno v úkolu 11 (2026-12-27):** obě hlavičky mají řádkovou navigaci od `lg` (1024 px) a níž menu; přepínač „CZ | EN“ (88 px) je v hlavičce od 768 px. Se čtyřmi položkami a přepínačem zbývá na 1024 px 111 px (cs) a 121 px (en), na 1280 px 367 px a 377 px, na světlé i tmavé stejně. Řádková navigace by se na 768 px na světlou hlavičku nevešla (chybí 145 px), proto je tam teď menu jako na tmavé. Pátá položka zabere asi 100 px, na 1024 px by tedy zbývalo jen asi 10 px (odhad). Úkol 12 to přeměří; když se nevejde, přesune se řádková navigace na `xl`.
 
+> **Výsledek úkolu 12 (2026-12-28): pátá položka se vešla, U24 se nepoužilo.** Řádková navigace zůstává na obou hlavičkách od `lg`. S pěti položkami, přepínačem a mezerou 32 px zbývalo na 1024 px 10 px (cs) a 26 px (en), to je méně než posuvník ve Windows. Mezi 1024 a 1279 px je proto mezera 24 px a zbývá 42 px (cs) a 58 px (en); od 1280 px 266 px a 282 px. Světlá i tmavá hlavička vycházejí stejně. „Potřebuji pomoc“ se na světlou českou hlavičku na 320 px nevejde na jeden řádek (chybí 41 px), pod 360 px je proto jen v menu jako na tmavé; od 360 px zůstává v řádku.
+
 ### 3.5 Přenos obsahu a testy
 
 Přenáší se jen kontakty z `site.ts`; hodiny, cestu, terénní služby a účet dodá organizace ([K12]). Testy: překryv a pořadí intervalů, skládání hodin v obou jazycích („po–čt 9:00–17:00, pá 9:00–12:00“), výpadek API (telefony a adresa zůstanou), `CONTACT` a účet jen na jednom místě, navigace na 1023, 1024, 1279 a 1280 px.
