@@ -12,6 +12,8 @@ Go REST API for Persefona. It provides:
   (see [About page](#about-page-kdo-jsme))
 - the editable parts of the contacts page: office hours, a note, directions
   and outreach services (see [Contacts page](#contacts-page-kontakty))
+- the services of "Jak pomáháme" in two groups with their order and
+  translations (see [Services](#services-jak-pomáháme))
 - text pages (`/informace/<slug>`), a shared library of PDF documents and
   the places of the website that link to them (see
   [Pages, documents and placements](#pages-documents-and-placements))
@@ -50,6 +52,7 @@ make migrate                  # or: migrate -path migrations -database "$DB_CONN
 make seed-admin               # prompts for email, full name and password (hidden)
 make seed-articles             # imports the public placeholder articles (local DB only)
 make seed-courses             # inserts the six sample courses as drafts (local DB only)
+make seed-services            # inserts the six services as drafts (local DB only)
 make dev                      # Air hot reload, http://localhost:3001
 ```
 
@@ -82,6 +85,7 @@ invitation, registration, role or password-reset flows exist.
 | `make seed-courses` | Insert the six sample courses of the website into the local database as drafts at the end of the order; sample content for development only, never for production. Requires an existing staff account, skips identical courses and refuses conflicting rows; audit as `system` |
 | `make seed-annual-reports` | Insert annual report drafts for 2022–2024 with small generated test PDFs (each page says it is a test file) into the local database and the local Garage; test data for development only. Refuses a non-local database or S3 endpoint, skips years that already have a report; audit as `system` |
 | `make seed-pages` | Insert drafts of the pages the organisation has to write (privacy policy, terms, standards, contract, complaints, house rules) into the local database: an outline of headings with the `[PRACOVNÍ TEXT]` marker and no legal text. Also fills the system page „Jak poznám násilí“ with the working text that waits for approval of the organisation (`cmd/seed-pages/recognise-violence.html`), with the same marker. Skips existing pages; audit as `system` |
+| `make seed-services` | Insert the six services the website used to carry in its code into the local database as drafts, with a working translation to English: `[PRACOVNÍ TEXT]` and `[WORKING DRAFT]` in the descriptions, no details. For development only; the texts wait for approval of the organisation. Skips a title the group already has, also a deleted one; audit as `system` |
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
@@ -612,6 +616,41 @@ code.
   `[WORKING DRAFT]` marker.
 - **Audit** (subject `contacts_page`, ID 1): `contacts_page_updated`
   (`changed_fields`) and the `translation_*` events above.
+
+## Services (Jak pomáháme)
+
+Package `internal/services`, migration `000013`. The cards of "Jak pomáháme"
+in two groups, one for each tab: `violence` and `anger`. A service has no slug
+on purpose: the address of the website must never say which one somebody was
+reading. The documents of a tab are not here, they are the placements
+`help_violence` and `help_anger`.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /v1/services` | Public: published services with their details, `violence` first, each group in its order; no paging. `?lang=en` returns only services with a published translation, never Czech |
+| `GET`, `POST /v1/admin/services` | List drafts and published services of both groups; create a draft at the end of its group |
+| `GET`, `PUT`, `DELETE /v1/admin/services/{id}` | Detail with `translations.en`; replace the texts and the group; soft delete (`204`) |
+| `POST /v1/admin/services/{id}/publish`, `/unpublish` | Publish or unpublish in every language (`409` when already in that state) |
+| `PUT /v1/admin/services/order` | `{group, ids}`: every non-deleted service of the group exactly once. Malformed or unknown IDs are `400` on `ids`, a list that no longer matches the group is `409` |
+| `PUT`, `DELETE /v1/admin/services/{id}/translations/en` | Save the whole translation (every field required), or delete it |
+| `POST /v1/admin/services/{id}/translations/en/publish`, `/unpublish` | Publish or unpublish the translation |
+
+- **Texts**: `title` (required, 80 characters, unique within the group, letter
+  case aside), `eyebrow` (30, not in capitals), `description` (400), `tags`
+  (at most 5 of 40 characters, no duplicates) and `detail_html` (the "text
+  with lists" profile, 10 000 characters of HTML). An empty `detail_html`
+  means that the card has nothing to open. Other languages have the same
+  limits.
+- **Publishing** needs a title and a description and no working text marker
+  in any field; a published service or translation must stay that way.
+- **Group**: a service moved to the other group goes to its end.
+- **Translation**: a changed order, group or order of tags does not make it
+  outdated. A part that is empty in Czech is empty in English too.
+- **Audit** (subject = entity = `service`, metadata `{group}`):
+  `service_created`, `service_updated` (`changed_fields`),
+  `service_published`, `service_unpublished`, `service_deleted`
+  (`was_published`), `services_reordered` (`{group, count, ids}`, without a
+  subject ID) and the `translation_*` events above.
 
 ## Annual reports (výroční zprávy)
 
