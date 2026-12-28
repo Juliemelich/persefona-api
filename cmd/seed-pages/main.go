@@ -43,6 +43,6 @@ func run() error {
 		fmt.Println("Every seed page already exists; no changes made.")
 		return nil
 	}
-	fmt.Printf("Seeded %d page drafts with an outline and the working text marker.\n", seeded)
+	fmt.Printf("Seeded %d page drafts with the working text marker.\n", seeded)
 	return nil
 }

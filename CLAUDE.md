@@ -16,7 +16,7 @@ Shared workflow for all three Persefona repos (git, Docker, reference repos, fin
 - `make seed-articles` — insert the 9 public placeholder articles into the local database; requires an existing staff account and refuses conflicting rows.
 - `make seed-annual-reports` — insert three local drafts (2022–2024) with small generated test PDFs; repeatable, refuses a non-local S3 endpoint. The PDFs are not real reports.
 - `make seed-support` — insert local placeholder funders, projects and support years (from the former website samples) as drafts; repeatable, local only. The data are not real projects.
-- `make seed-pages` — insert drafts of the six documents the organisation has to write, with an outline of headings and the `[PRACOVNÍ TEXT]` marker; repeatable, local only. Never add legal text to it.
+- `make seed-pages` — insert drafts of the six documents the organisation has to write, with an outline of headings, and the working text of „Jak poznám násilí“ (`recognise-violence.html`, approved wording that changes only with the owner), all with the `[PRACOVNÍ TEXT]` marker; repeatable, local only. Never add legal text to it.
 - `make seed-courses` — insert the six sample courses of the website into the local database as drafts at the end of the order; repeatable, refuses a different course on a seed slug. Local only: most of their texts are sample content that must not reach production.
 - `docker compose up -d` — local PostgreSQL, Valkey, Garage S3-compatible service.
 - `make migrate` (or `migrate -path migrations -database "$DB_CONNECTION_STRING" up`) — local migration only.
