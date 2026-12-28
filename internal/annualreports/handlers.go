@@ -294,7 +294,7 @@ func (h *Handlers) Publish(w http.ResponseWriter, r *http.Request) {
 // Unpublish turns a published report back into a draft.
 //
 //	@Summary		Unpublish annual report (admin)
-//	@Description	Sets published_at to null; the report disappears from the public list. Its file stays stored and is still served at file_url.
+//	@Description	Sets published_at to null; the report disappears from the public list and file_url answers 404. The file stays stored; staff can still open it at /v1/admin/annual-reports/{id}/file.
 //	@Tags			admin-annual-reports
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"

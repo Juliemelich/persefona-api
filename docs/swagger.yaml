@@ -2744,7 +2744,8 @@ paths:
   /v1/admin/annual-reports/{id}/unpublish:
     post:
       description: Sets published_at to null; the report disappears from the public
-        list. Its file stays stored and is still served at file_url.
+        list and file_url answers 404. The file stays stored; staff can still open
+        it at /v1/admin/annual-reports/{id}/file.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header

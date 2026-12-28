@@ -132,8 +132,9 @@ environment. It does not read `.env`, start the HTTP server, or load its other
 settings. It applies only the pending up migrations embedded in that release's
 binary and keeps the existing `schema_migrations` history. Run
 `/bin/api migrate status` with the same database URL to read the default
-migration table without modifying the database. After these migrations it
-prints `version=000006 dirty=false`. An uninitialized database reports
+migration table without modifying the database. When everything is applied it
+prints `version=<newest> dirty=false`, where `<newest>` is the number of the
+last file in `migrations/` of that release. An uninitialized database reports
 `version=none dirty=false`; a dirty version is printed and exits nonzero.
 Keep migrations compatible with the API version still serving requests during
 pre-deploy.
