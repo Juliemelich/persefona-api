@@ -47,7 +47,7 @@ Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-fa
 - **API:** umístění `help` se rozdělilo na `help_violence` a `help_anger` (úprava migrace `000012`, která není v `main`) a přibylo `PUT …/{id}/placements` pro stránku i dokument. **Kdo už má `000012` spuštěnou, musí ji vrátit a spustit znovu;** přijde jen o stránky a dokumenty, audit zůstane.
 - **„Jak poznám násilí“ je v adminu skrytá** (`is_hidden_page`), protože web její text zatím neukazuje. **Úkol 15 ji musí vrátit.**
 - Kontrolní seznam upozorňuje, že server obsah PDF nečte, takže nenajde osobní údaje ani pracovní verzi. Podnadpis H3 před prvním H2 ukáže varování. Systémové stránky nejdou smazat, použitý dokument také ne; stažení z webu vyjmenuje místa, odkud odkaz zmizí.
-- **Při stažení stránky** dialog nabízí předem zaškrtnuté „Stáhnout z webu i přílohy“; přílohy použité i jinde vyjmenuje a nechá na webu.
+- **Při stažení i smazání zveřejněné stránky** dialog nabízí předem zaškrtnuté „Stáhnout z webu i přílohy“; přílohy použité i jinde vyjmenuje a nechá na webu.
 - Všechny nové hlášky API mají český překlad, i hláška o neopravitelném formátování u článků, Kdo jsme a Kontaktů.
 
 ## Úkol 13: bezpečné psaní online (`feat/safe-chat-entry`)
