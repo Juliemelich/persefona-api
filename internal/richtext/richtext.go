@@ -1,5 +1,5 @@
 // Package richtext holds the HTML allowlists shared by the API and the admin
-// TipTap editor. Each profile is a binding contract: the editor may only
+// TipTap editor and repairs broken markup before it is stored. Each profile is a binding contract: the editor may only
 // produce what its profile keeps, and both sides change together.
 package richtext
 
@@ -66,20 +66,24 @@ func newListPolicy() *bluemonday.Policy {
 	return p
 }
 
-// SanitizeListHTML applies the "text with lists" allowlist at write time.
-func SanitizeListHTML(s string) string {
-	return listPolicy.Sanitize(s)
+// SanitizeListHTML applies the "text with lists" allowlist at write time and
+// repairs broken markup, see clean.
+func SanitizeListHTML(s string) (string, error) {
+	return clean(listPolicy, s)
 }
 
-// SanitizeAboutHTML applies the "Kdo jsme" text allowlist at write time.
-func SanitizeAboutHTML(s string) string {
-	return aboutPolicy.Sanitize(s)
+// SanitizeAboutHTML applies the "Kdo jsme" text allowlist at write time and
+// repairs broken markup, see clean.
+func SanitizeAboutHTML(s string) (string, error) {
+	return clean(aboutPolicy, s)
 }
 
 // SanitizeArticleHTML applies the article body allowlist. It runs at write
-// time on every supplied content_html, so stored HTML is always sanitized.
-func SanitizeArticleHTML(s string) string {
-	return articlePolicy.Sanitize(s)
+// time on every supplied content_html, so stored HTML is always sanitized and
+// well formed, see clean. It returns ErrUnstableHTML for markup that cannot be
+// repaired.
+func SanitizeArticleHTML(s string) (string, error) {
+	return clean(articlePolicy, s)
 }
 
 // PlainText returns the visible text of an HTML fragment with tags removed

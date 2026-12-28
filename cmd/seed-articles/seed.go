@@ -95,7 +95,7 @@ func loadSeedData() ([]articleSeed, error) {
 		if seed.CoverImageURL != nil || seed.CoverImageAlt != nil {
 			return nil, fmt.Errorf("placeholder article %q has unsupported cover data", seed.ID)
 		}
-		if richtext.SanitizeArticleHTML(seed.ContentHTML) != seed.ContentHTML {
+		if clean, err := richtext.SanitizeArticleHTML(seed.ContentHTML); err != nil || clean != seed.ContentHTML {
 			return nil, fmt.Errorf("placeholder article %q contains markup outside the API allowlist", seed.ID)
 		}
 	}

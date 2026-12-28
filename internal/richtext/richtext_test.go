@@ -18,7 +18,7 @@ func TestSanitizeArticleHTMLKeepsAllowedFormattingAndLinks(t *testing.T) {
 		`<a href="mailto:info@example.com">mail</a>`,
 	}
 	for _, in := range cases {
-		if got := SanitizeArticleHTML(in); got != in {
+		if got := mustSanitizeArticle(in); got != in {
 			t.Errorf("expected %q to survive unchanged, got %q", in, got)
 		}
 	}
@@ -31,7 +31,7 @@ func TestSanitizeArticleHTMLKeepsArticleBlockMarkup(t *testing.T) {
 		`<blockquote>Quoted text</blockquote>`,
 	}
 	for _, in := range cases {
-		if got := SanitizeArticleHTML(in); got != in {
+		if got := mustSanitizeArticle(in); got != in {
 			t.Errorf("expected %q to survive unchanged, got %q", in, got)
 		}
 	}
@@ -45,23 +45,23 @@ func TestSanitizeArticleHTMLEnforcesExactAllowlist(t *testing.T) {
 	for _, el := range allowed {
 		in := `<` + el + ` class="c" id="i" style="color:red" title="t" data-x="y" cite="https://e.com">x</` + el + `>`
 		want := `<` + el + `>x</` + el + `>`
-		if got := SanitizeArticleHTML(in); got != want {
+		if got := mustSanitizeArticle(in); got != want {
 			t.Errorf("SanitizeArticleHTML(%q) = %q, want %q", in, got, want)
 		}
 	}
-	if got := SanitizeArticleHTML(`a<br class="c" style="x">b`); got != `a<br>b` {
+	if got := mustSanitizeArticle(`a<br class="c" style="x">b`); got != `a<br>b` {
 		t.Errorf("expected br without attributes, got %q", got)
 	}
 
 	disallowed := []string{"b", "i", "u", "s", "del", "code", "pre", "span", "div", "h1", "h4", "h5", "h6", "sub", "sup", "mark", "section", "article", "table", "font", "label"}
 	for _, el := range disallowed {
 		in := `<` + el + `>x</` + el + `>`
-		if got := SanitizeArticleHTML(in); got != "x" {
+		if got := mustSanitizeArticle(in); got != "x" {
 			t.Errorf("SanitizeArticleHTML(%q) = %q, want %q", in, got, "x")
 		}
 	}
 	for _, in := range []string{`<img src="https://e.com/a.png" alt="a">x`, `<hr>x`, `<input value="v">x`, `<object data="https://e.com"></object>x`, `<embed src="https://e.com">x`} {
-		if got := SanitizeArticleHTML(in); got != "x" {
+		if got := mustSanitizeArticle(in); got != "x" {
 			t.Errorf("SanitizeArticleHTML(%q) = %q, want %q", in, got, "x")
 		}
 	}
@@ -78,7 +78,7 @@ func TestSanitizeArticleHTMLLinkRules(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			if got := SanitizeArticleHTML(tc.in); got != tc.want {
+			if got := mustSanitizeArticle(tc.in); got != tc.want {
 				t.Fatalf("SanitizeArticleHTML(%q) = %q, want %q", tc.in, got, tc.want)
 			}
 		})
@@ -89,7 +89,7 @@ func TestSanitizeArticleHTMLLinkRules(t *testing.T) {
 // survive so seeded content stays byte-identical.
 func TestSanitizeArticleHTMLKeepsParagraphSequenceVerbatim(t *testing.T) {
 	in := "<p>Pro řadu lidí — první krok.</p>\n<p>Druhý odstavec, 4.–15. srpna.</p>"
-	if got := SanitizeArticleHTML(in); got != in {
+	if got := mustSanitizeArticle(in); got != in {
 		t.Fatalf("expected paragraphs to survive unchanged, got %q", got)
 	}
 }
@@ -119,7 +119,7 @@ func TestSanitizeArticleHTMLRemovesUnsafeMarkup(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			if got := SanitizeArticleHTML(tc.in); got != tc.want {
+			if got := mustSanitizeArticle(tc.in); got != tc.want {
 				t.Fatalf("SanitizeArticleHTML(%q) = %q, want %q", tc.in, got, tc.want)
 			}
 		})
@@ -132,7 +132,7 @@ func TestSanitizeArticleHTMLIsSafeForConcurrentUse(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if got := SanitizeArticleHTML(`<strong onclick="x">ok</strong><script>x</script>`); got != `<strong>ok</strong>` {
+			if got := mustSanitizeArticle(`<strong onclick="x">ok</strong><script>x</script>`); got != `<strong>ok</strong>` {
 				t.Errorf("unexpected %q", got)
 			}
 		}()

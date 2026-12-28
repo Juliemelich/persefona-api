@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 11 {
-		t.Fatalf("expected 11 migrations, got %d", len(keys))
+	if len(keys) != 12 {
+		t.Fatalf("expected 12 migrations, got %d", len(keys))
 	}
 }
 
@@ -455,5 +455,45 @@ func TestContactsPageMigrationMatchesConfirmedModel(t *testing.T) {
 	down := readMigration(t, "000011_create_contacts_page.down.sql")
 	if want := "drop table if exists contacts_page_translations; drop table if exists contacts_page;"; down != want {
 		t.Errorf("unexpected contacts page down migration %q", down)
+	}
+}
+
+func TestPagesMigrationMatchesConfirmedModel(t *testing.T) {
+	up := readMigration(t, "000012_create_pages_and_documents.up.sql")
+	for _, want := range []string{
+		"create table documents (",
+		"language text not null default 'cs' check (language in ('cs', 'en'))",
+		"constraint ck_documents_published_has_file check (published_at is null or file_key is not null)",
+		"create table pages (",
+		"system_key text constraint uq_pages_system_key unique",
+		"slug text not null constraint uq_pages_slug unique check (slug <> '')",
+		"constraint ck_pages_author check (author_id is not null or system_key is not null)",
+		"constraint ck_pages_system_not_deleted check (system_key is null or deleted_at is null)",
+		"create table page_documents (",
+		"constraint uq_page_documents_position unique (page_id, position) deferrable initially deferred",
+		"create table placement_items (",
+		"placement text not null check (placement in ('legal', 'help_violence', 'help_anger', 'education'))",
+		"check (num_nonnulls(page_id, document_id) = 1)",
+		"constraint uq_placement_items_position unique (placement, position) deferrable initially deferred",
+		"('privacy', 'zasady-zpracovani-osobnich-udaju', 'zásady zpracování osobních údajů')",
+		"('recognise_violence', 'jak-poznam-nasili', 'jak poznám násilí')",
+	} {
+		if !strings.Contains(up, want) {
+			t.Errorf("pages up migration is missing %q", want)
+		}
+	}
+	// The system pages start as empty drafts and existing tables do not change.
+	for _, forbidden := range []string{"<p>", "pracovní text", "alter table", "update ", "drop "} {
+		if strings.Contains(up, forbidden) {
+			t.Errorf("pages up migration must not contain %q", forbidden)
+		}
+	}
+	if n := strings.Count(up, "insert into"); n != 1 {
+		t.Errorf("expected only the system pages to be inserted, got %d inserts", n)
+	}
+
+	down := readMigration(t, "000012_create_pages_and_documents.down.sql")
+	if want := "drop table if exists placement_items; drop table if exists page_documents; drop table if exists pages; drop table if exists documents;"; down != want {
+		t.Errorf("unexpected pages down migration %q", down)
 	}
 }

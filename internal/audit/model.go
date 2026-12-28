@@ -118,6 +118,31 @@ var (
 	SupportYearUnpublished     = Action{"support_year_unpublished"}
 	SupportYearDeleted         = Action{"support_year_deleted"}
 	SupportYearProjectsChanged = Action{"support_year_projects_changed"}
+	// Document events record staff changes to a PDF of the document library
+	// (subject and entity document). Metadata carries only the language, names
+	// of changed fields, flags and the file size, never titles, file names or
+	// storage keys.
+	DocumentCreated      = Action{"document_created"}
+	DocumentUpdated      = Action{"document_updated"}
+	DocumentFileUploaded = Action{"document_file_uploaded"}
+	DocumentPublished    = Action{"document_published"}
+	DocumentUnpublished  = Action{"document_unpublished"}
+	DocumentDeleted      = Action{"document_deleted"}
+	// Page events record staff changes to a text page (subject and entity
+	// page). page_documents_changed is one event per change of the attached
+	// documents, with the numeric document IDs added, removed and in their new
+	// order.
+	PageCreated          = Action{"page_created"}
+	PageUpdated          = Action{"page_updated"}
+	PagePublished        = Action{"page_published"}
+	PageUnpublished      = Action{"page_unpublished"}
+	PageDeleted          = Action{"page_deleted"}
+	PageDocumentsChanged = Action{"page_documents_changed"}
+	// PlacementChanged records one change of the links in a place of the
+	// website. A placement has no row of its own, so the event has no subject
+	// or entity ID; metadata names the placement and lists the items as
+	// page:<id> and document:<id>.
+	PlacementChanged = Action{"placement_changed"}
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}
@@ -154,6 +179,9 @@ var (
 	// and the language, so events on it carry no entity ID.
 	Translation  = Entity{"translation"}
 	ContactsPage = Entity{"contacts_page"}
+	Document     = Entity{"document"}
+	Page         = Entity{"page"}
+	Placement    = Entity{"placement"}
 )
 
 type SubjectType struct{ name string }
@@ -176,6 +204,9 @@ var (
 	SubjectProject      = SubjectType{"project"}
 	SubjectSupportYear  = SubjectType{"support_year"}
 	SubjectContactsPage = SubjectType{"contacts_page"}
+	SubjectDocument     = SubjectType{"document"}
+	SubjectPage         = SubjectType{"page"}
+	SubjectPlacement    = SubjectType{"placement"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never

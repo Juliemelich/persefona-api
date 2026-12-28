@@ -385,7 +385,7 @@ CREATE TABLE page_documents (       -- přílohy stránky v pořadí
 );
 CREATE TABLE placement_items (      -- kde se odkaz na stránku nebo PDF ukáže
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    placement TEXT NOT NULL CHECK (placement IN ('legal', 'help', 'education')),
+    placement TEXT NOT NULL CHECK (placement IN ('legal', 'help_violence', 'help_anger', 'education')),
     page_id INT REFERENCES pages (id), document_id INT REFERENCES documents (id),
     position INT NOT NULL CHECK (position >= 0),
     CHECK (num_nonnulls(page_id, document_id) = 1)
@@ -406,7 +406,7 @@ CREATE TABLE placement_items (      -- kde se odkaz na stránku nebo PDF ukáže
 ### 5.3 Adresy a umístění
 
 - **Adresa `/informace/[page_slug]`** (schváleno **[U18]** a)). Jeden prefix pokryje dokumenty i stránky jako Dobrovolnictví a nemůže se srazit s cestami v kódu ani s `/en`. Adresa přímo v kořeni (`/stiznost`) je hezčí, ale vyžaduje seznam zakázaných slugů v API shodný s webem a každá neznámá adresa by znamenala dotaz do API. Nová dynamická cesta: větev `preview` potřebuje `entries`.
-- **Jak pomáháme:** pod záložkami sekce „Dokumenty“ (umístění `help`).
+- **Jak pomáháme:** v každé záložce vlastní sekce „Dokumenty“ pod službami (umístění `help_violence` a `help_anger`, rozděleno po uživatelském testu, kap. 5.7).
 - **Vzdělávání:** místo tří neodkazovaných názvů (umístění `education`), např. závazné podmínky jako stránka, přihláška jako PDF.
 - **Patička:** dva pevné odkazy v kódu, „Zásady zpracování osobních údajů“ a „Dokumenty“ → `/informace` se seznamem z umístění `legal` (schváleno **[U19]** a)). Seznam přímo v patičce by znamenal dotaz do API na každé stránce a při jeho výpadku by zdržel i úvod s linkou pomoci (kap. 1.4).
 - Odkaz na zásady se do patičky přidá, až bude stránka publikovaná. Její zveřejnění je podmínkou spuštění.
@@ -415,15 +415,17 @@ CREATE TABLE placement_items (      -- kde se odkaz na stránku nebo PDF ukáže
 
 | Endpoint | Účel |
 |---|---|
+| `GET /v1/pages` | slug, název a datum změny publikovaných stránek, pro sitemapu (doplněno v úkolu 14) |
 | `GET /v1/pages/{slug}` | veřejná stránka s publikovanými přílohami |
 | `GET /v1/placements/{placement}` | `[{kind: 'page'\|'document', title, slug \| file_url, file_size_bytes, language}]` |
 | `/v1/admin/pages…` | seznam, založení, detail, `PUT`, publish, unpublish, `DELETE`, `PUT …/{id}/documents` |
 | `/v1/admin/documents…` | totéž, `PUT …/{id}/file`, `GET …/{id}/file`; detail nese `used_in` |
+| `PUT …/{id}/placements` u stránky i dokumentu | všechna místa jednoho záznamu najednou, nový odkaz na konec (doplněno po uživatelském testu) |
 | `GET`/`PUT /v1/admin/placements/{placement}` | celé složení i s pořadím |
 
 Audit: `page_*` a `document_*` podle vzoru výročních zpráv, `page_documents_changed` a `placement_changed` s `{added, removed, reordered, ids}`.
 
-Admin, skupina „Stránky a dokumenty“: **Stránky** (formulář s editorem článků, přílohy přes `OrderList`), **Dokumenty** (jako výroční zprávy, včetně kontrolního seznamu osobních údajů), **Umístění** (tři seznamy s pořadím).
+Admin: jedna položka menu „Stránky a dokumenty“ se společným seznamem a jedním formulářem pro každý záznam, viz kap. 5.7. Původní návrh tří obrazovek (Stránky, Dokumenty, Umístění) byl po uživatelském testu nahrazen.
 
 ### 5.5 Které prázdné stránky budou tohoto typu
 
@@ -447,6 +449,27 @@ Poslední řádek je důležitý: tyto stránky jsou v patičce ve skupině „P
 Šest dokumentů (GDPR, Podmínky poskytování služeb, Standardy, Smlouva o poskytování služeb, Stížnosti, Provozní řád) založí `make seed-pages` jako koncepty se značkou a jen s osnovou nadpisů. **Právní text se nevymýšlí.** Osnova Stížností podle vzoru: kdo a jak může stížnost podat · jak ji řešíme · lhůta · na co se můžete spolehnout · když s vyřízením nesouhlasíte. Texty a PDF dodá organizace ([K10]).
 
 Testy: jeden dokument na dvou stránkách a v umístění, náhrada souboru, koncept v příloze, `409` při použití, `/files` pro koncept `404`, systémová stránka bez smazání, dlouhý text a dlouhé slovo na 320 px, trojí Escape na stránce.
+
+### 5.7 Rozhodnutí při implementaci (2026-12-28)
+
+- **Srovnání HTML:** parser `golang.org/x/net/html` jako přímá závislost, nejvýš 5 průchodů, pak srozumitelná chyba u pole. Uložené texty se hromadně nemění, srovnají se při dalším uložení.
+- **Patička:** „Dokumenty“ vedou na `/informace` vždy. Bez obsahu má stránka neutrální větu a `noindex` a není v sitemapě. Odkaz na zásady zapne konstanta v `site.ts`, až budou publikované.
+- **Úklid prázdných stránek** podle kap. 5.5 je součástí úkolu 14.
+- **Obsah PDF** se na značku nekontroluje, admin na to upozorní.
+- **Publikuje a maže se ve formuláři,** ne v seznamu: jen formulář umí říct, co publikování nebo smazání brání.
+
+**Změna po uživatelském testu (schváleno 2026-12-28).** Tři obrazovky a oddělené kroky (uložit, nahrát, publikovat, zařadit) byly pro redakci příliš složité. Nový postup v adminu:
+
+- **Jeden formulář pro dokument:** PDF → název → zaškrtnout, kde se ukáže → „Zveřejnit“. **Jeden formulář pro stránku:** název, perex, text, přílohy (nové PDF, nebo z knihovny) a místa.
+- **Dvě tlačítka:** „Zveřejnit“ a „Uložit jako koncept“, u zveřejněného „Uložit změny“ a „Stáhnout z webu“. Obě uloží celý formulář. Vyměněné PDF se na web dostane až s „Uložit změny“.
+- **Přílohy se zveřejní se stránkou.** U už zveřejněné stránky jen nově přidané, ne dokument, který někdo záměrně stáhl.
+- **Přílohy se stáhnou se stránkou.** Potvrzovací dialog nabízí předem zaškrtnuté „Stáhnout z webu i přílohy“. Týká se jen příloh, které nejsou použité jinde (v jiné stránce, i v konceptu, ani v umístění); ostatní dialog vyjmenuje i s místem použití a nechá na webu. Nejdřív se stáhne stránka, pak přílohy, a použití se těsně předtím ověří znovu. Když se příloha stáhnout nepodaří, admin ji jmenuje. Nové zveřejnění stránky přílohy zase zveřejní. **Smazání zveřejněné stránky** nabízí totéž se stejnými pravidly; přílohy zůstanou v administraci jako samostatné dokumenty.
+- **Společný seznam** stránek a dokumentů; Umístění z menu zmizelo. Nový odkaz jde na konec seznamu na webu, pořadí se mění na malé obrazovce „Změnit pořadí“ šipkami (44 px, prstem i klávesnicí).
+- **Zveřejnění bez zaškrtnutého místa** je dovolené, formulář na to upozorní.
+- **Méně častá pole** (jazyk PDF, „Platí od“) jsou pod „Další možnosti“.
+- **Jak pomáháme** má dva seznamy, jeden v každé záložce.
+- **„Jak poznám násilí“** se v adminu neukazuje, dokud web její text nezobrazuje. Vrátí ji úkol 15.
+- **Uložení je posloupnost požadavků,** publikuje se jako poslední. Když některý selže, nic rozepsaného se neztratí a nové uložení pokračuje bez duplicit.
 
 ---
 
@@ -593,8 +616,8 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 | 11 | **Základ angličtiny** `feat/i18n-foundation` | `internal/translation`, `lang`, překlad Kdo jsme | slovníky, `hooks.server.ts`, mapa adres, sdílené rozvržení v obou jazycích, `/en/about-us` za vypínačem | záložky jazyků, stav překladu (pilot Kdo jsme) |
 | 12 | **Kontakty a navigace** `feat/contacts-page` | singleton, profil „text se seznamy“ | `/kontakty`, pátá položka, `DONATION_ACCOUNT` | stránka Kontakty |
 | 13 | **Bezpečné psaní online** `feat/safe-chat-entry` | — | `/napsat-online`, `/jak-skryt-navstevu`, `CHAT_URL` | — |
-| 14 | **Stránky a dokumenty** `feat/pages-documents` | **část A: srovnání HTML při uložení** (viz níže); knihovna, stránky, umístění, seed | `/informace`, sekce Dokumenty, patička, úklid prázdných stránek | tři obrazovky |
-| 15 | **Jak poznám násilí** `feat/recognise-violence` | seed textů | stránka s obsahem a výzvou | — |
+| 14 | **Stránky a dokumenty** `feat/pages-documents` | **část A: srovnání HTML při uložení** (viz níže); knihovna, stránky, umístění, seed | `/informace`, sekce Dokumenty, patička, úklid prázdných stránek | společný seznam, dva formuláře, pořadí (kap. 5.7) |
+| 15 | **Jak poznám násilí** `feat/recognise-violence` | seed textů | stránka s obsahem a výzvou | znovu ukázat systémovou stránku (`is_hidden_page`) |
 | 16 | **Služby** `feat/services` | kolekce, seed | karty z API, dialog | seznam, formulář, pořadí |
 | 17 | **Vzdělávání** `feat/education-content` | singleton, zpětné vazby | fotka, kroky, dokumenty, zpětné vazby z API | dvě obrazovky |
 | 18 | **Mediální výstupy** `feat/media-items` | kolekce | seznam z API | seznam a formulář |

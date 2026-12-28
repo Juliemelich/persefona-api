@@ -250,7 +250,11 @@ func applyTranslation(page *AboutPage, current *Translation, in TranslationInput
 	if in.TextHTML == nil {
 		add("text_html", fieldRequiredMessage)
 	} else {
-		next.TextHTML = richtext.SanitizeAboutHTML(strings.TrimSpace(*in.TextHTML))
+		text, err := richtext.SanitizeAboutHTML(strings.TrimSpace(*in.TextHTML))
+		if err != nil {
+			add("text_html", richtext.MsgUnstableHTML)
+		}
+		next.TextHTML = text
 		if !richtext.HasText(next.TextHTML) {
 			// An empty editor sends "<p></p>".
 			next.TextHTML = ""

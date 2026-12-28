@@ -298,11 +298,12 @@ func (s *Service) logEvent(ctx context.Context, q database.Querier, actorID, art
 // prepareTranslation validates the input, sanitizes the HTML and fills in
 // the default reading time when the client omitted it.
 func prepareTranslation(in Input) (Translation, error) {
+	content, contentErr := richtext.SanitizeArticleHTML(in.ContentHTML)
 	t := Translation{
 		Language:      editableLanguage,
 		Title:         strings.TrimSpace(in.Title),
 		Perex:         strings.TrimSpace(in.Perex),
-		ContentHTML:   richtext.SanitizeArticleHTML(in.ContentHTML),
+		ContentHTML:   content,
 		CoverImageAlt: trimToNil(in.CoverImageAlt),
 	}
 
@@ -315,6 +316,9 @@ func prepareTranslation(in Input) (Translation, error) {
 	}
 	if utf8.RuneCountInString(t.Perex) > maxPerexLength {
 		errs = append(errs, domain.ValidationError{Field: "perex", Message: "Perex must not exceed 2000 characters."})
+	}
+	if contentErr != nil {
+		errs = append(errs, domain.ValidationError{Field: "content_html", Message: richtext.MsgUnstableHTML})
 	}
 	if in.ReadingMinutes != nil {
 		switch m := *in.ReadingMinutes; {

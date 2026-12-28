@@ -59,8 +59,10 @@ func apply(current *AboutPage, p Patch, maxYear int) (*AboutPage, error) {
 	}
 
 	if p.TextHTML != nil {
-		text := richtext.SanitizeAboutHTML(strings.TrimSpace(*p.TextHTML))
-		if !richtext.HasText(text) {
+		text, err := richtext.SanitizeAboutHTML(strings.TrimSpace(*p.TextHTML))
+		if err != nil {
+			add("text_html", richtext.MsgUnstableHTML)
+		} else if !richtext.HasText(text) {
 			add("text_html", textRequiredMessage)
 		} else if message := textLengthError(text); message != "" {
 			add("text_html", message)

@@ -1,33 +1,12 @@
 package annualreports
 
 import (
-	"errors"
-	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/files"
 )
-
-const (
-	fileFormField = "file"
-	// maxMultipartOverhead allows for the boundaries and part headers around
-	// a file of files.MaxPDFBytes.
-	maxMultipartOverhead = 64 << 10
-)
-
-// Upload messages. The admin translates each of them to Czech.
-const (
-	msgFileMissing     = `A PDF file is required in the "file" field.`
-	msgFileTooLarge    = "The PDF must not exceed 30 MB."
-	msgFileInvalid     = "The file is not a valid PDF."
-	msgFileEncrypted   = "Encrypted or password-protected PDFs are not accepted."
-	msgFileInterrupted = "The upload was interrupted. Try again."
-)
-
-var errNoFile = errors.New("no file part")
 
 // UploadFile stores or replaces the PDF of a report.
 //
@@ -70,9 +49,14 @@ func (h *Handlers) UploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer release()
 
-	pdf, err := h.readPDFUpload(w, r)
+	pdf, err := files.ReceiveUpload(w, r, h.tempDir)
 	if err != nil {
-		h.renderUploadError(w, r, err)
+		message := files.UploadErrorMessage(err)
+		if message == "" {
+			renderInternalError(w, r, err, "failed to receive annual report file")
+			return
+		}
+		renderValidationErrors(w, r, []domain.ValidationError{{Field: files.UploadFormField, Message: message}})
 		return
 	}
 	defer func() {
@@ -87,67 +71,4 @@ func (h *Handlers) UploadFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.renderAdmin(w, r, http.StatusOK, report)
-}
-
-// readPDFUpload streams the first "file" part of the multipart body into a
-// checked temporary PDF. Other parts are skipped. The body is capped, so a
-// client cannot send more than the limit plus the multipart overhead.
-func (h *Handlers) readPDFUpload(w http.ResponseWriter, r *http.Request) (*files.TempPDF, error) {
-	r.Body = http.MaxBytesReader(w, r.Body, files.MaxPDFBytes+maxMultipartOverhead)
-	mr, err := r.MultipartReader()
-	if err != nil {
-		return nil, errNoFile
-	}
-	for {
-		part, err := mr.NextPart()
-		if errors.Is(err, io.EOF) {
-			return nil, errNoFile
-		}
-		if err != nil {
-			return nil, uploadReadError(err, true)
-		}
-		if part.FormName() != fileFormField {
-			continue
-		}
-		pdf, err := files.ReceivePDF(part, h.tempDir)
-		if err != nil {
-			return nil, uploadReadError(err, false)
-		}
-		return pdf, nil
-	}
-}
-
-// uploadReadError reports a body over the hard cap as too large. Other
-// errors of reading the multipart framing mean an interrupted upload; errors
-// of files.ReceivePDF are already classified (a temporary file error stays
-// unclassified and becomes a 500).
-func uploadReadError(err error, framing bool) error {
-	var maxBytesErr *http.MaxBytesError
-	if errors.As(err, &maxBytesErr) {
-		return files.ErrPDFTooLarge
-	}
-	if framing {
-		return fmt.Errorf("%w: %w", files.ErrUploadRead, err)
-	}
-	return err
-}
-
-func (h *Handlers) renderUploadError(w http.ResponseWriter, r *http.Request, err error) {
-	var message string
-	switch {
-	case errors.Is(err, errNoFile):
-		message = msgFileMissing
-	case errors.Is(err, files.ErrPDFTooLarge):
-		message = msgFileTooLarge
-	case errors.Is(err, files.ErrInvalidPDF):
-		message = msgFileInvalid
-	case errors.Is(err, files.ErrEncryptedPDF):
-		message = msgFileEncrypted
-	case errors.Is(err, files.ErrUploadRead):
-		message = msgFileInterrupted
-	default:
-		renderInternalError(w, r, err, "failed to receive annual report file")
-		return
-	}
-	renderValidationErrors(w, r, []domain.ValidationError{{Field: fileFormField, Message: message}})
 }

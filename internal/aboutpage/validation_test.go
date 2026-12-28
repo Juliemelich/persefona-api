@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Juliemelich/persefona-api/internal/richtext"
 	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
@@ -347,5 +348,17 @@ func TestApplyRefusesTheWorkingTextMarker(t *testing.T) {
 	}
 	if _, err := apply(basePage(), Patch{TextHTML: ptr("<p>Náš pracovní text</p>")}, testMaxYear); err != nil {
 		t.Errorf("the words without brackets are allowed: %v", err)
+	}
+}
+
+func TestTextThatCannotBeRepairedIsAFieldError(t *testing.T) {
+	broken := strings.Repeat("<em>", 600) + "x"
+	_, err := apply(basePage(), Patch{TextHTML: &broken}, testMaxYear)
+	if got := fieldErrors(t, err); len(got) != 1 || got["text_html"] != richtext.MsgUnstableHTML {
+		t.Errorf("Czech: got %v", got)
+	}
+	_, err = applyTranslation(basePage(), translated(false), TranslationInput{TextHTML: &broken, StatsLabels: &[]StatLabel{}, PhotoAlt: ptr("")})
+	if got := fieldErrors(t, err); got["text_html"] != richtext.MsgUnstableHTML {
+		t.Errorf("English: got %v", got)
 	}
 }

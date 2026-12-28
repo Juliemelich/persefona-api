@@ -12,6 +12,9 @@ Go REST API for Persefona. It provides:
   (see [About page](#about-page-kdo-jsme))
 - the editable parts of the contacts page: office hours, a note, directions
   and outreach services (see [Contacts page](#contacts-page-kontakty))
+- text pages (`/informace/<slug>`), a shared library of PDF documents and
+  the places of the website that link to them (see
+  [Pages, documents and placements](#pages-documents-and-placements))
 - article cover image upload/removal and the public `GET /images/*` route
   (see [Cover images](#cover-images))
 - an audit log written in the same transaction as every article, course,
@@ -78,6 +81,7 @@ invitation, registration, role or password-reset flows exist.
 | `make seed-articles` | Insert the exact public placeholder articles into the local database; requires an existing staff account and refuses conflicting rows |
 | `make seed-courses` | Insert the six sample courses of the website into the local database as drafts at the end of the order; sample content for development only, never for production. Requires an existing staff account, skips identical courses and refuses conflicting rows; audit as `system` |
 | `make seed-annual-reports` | Insert annual report drafts for 2022–2024 with small generated test PDFs (each page says it is a test file) into the local database and the local Garage; test data for development only. Refuses a non-local database or S3 endpoint, skips years that already have a report; audit as `system` |
+| `make seed-pages` | Insert drafts of the pages the organisation has to write (privacy policy, terms, standards, contract, complaints, house rules) into the local database: an outline of headings with the `[PRACOVNÍ TEXT]` marker and no legal text. Skips existing pages; audit as `system` |
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
@@ -128,8 +132,9 @@ environment. It does not read `.env`, start the HTTP server, or load its other
 settings. It applies only the pending up migrations embedded in that release's
 binary and keeps the existing `schema_migrations` history. Run
 `/bin/api migrate status` with the same database URL to read the default
-migration table without modifying the database. After these migrations it
-prints `version=000006 dirty=false`. An uninitialized database reports
+migration table without modifying the database. When everything is applied it
+prints `version=<newest> dirty=false`, where `<newest>` is the number of the
+last file in `migrations/` of that release. An uninitialized database reports
 `version=none dirty=false`; a dirty version is printed and exits nonzero.
 Keep migrations compatible with the API version still serving requests during
 pre-deploy.
@@ -670,8 +675,8 @@ Validation errors (`400 {message, errors: [{field, message}]}`):
 `annual_report_deleted` (`{was_published}`).
 
 `GET /files/{key}` is public. It serves only keys matching
-`annual-reports/{id}/{uuid}.pdf` that are the current file of a published,
-non-deleted report; a draft, an unpublished, replaced or deleted file and any
+`annual-reports/{id}/{uuid}.pdf` or `documents/{id}/{uuid}.pdf` that are the
+current file of a published, non-deleted record; a draft, an unpublished, replaced or deleted file and any
 other key are `404`. Staff open drafts through
 `GET /v1/admin/annual-reports/{id}/file`. Admin responses keep `file_url`, the
 public address, which works only while the report is published. Headers: `Content-Type:
@@ -688,6 +693,66 @@ locally, `https://api.persefona.cz/files` in production. `go test -tags
 integration ./internal/annualreports/` checks the lifecycle, object cleanup,
 concurrent uploads and constraints against a migrated local database (years
 1991–1999, cleaned up afterwards).
+
+## Pages, documents and placements
+
+Package `internal/pages`, migration `000012`. **Pages** are Czech text pages
+at `/informace/<slug>`, **documents** a shared library of PDFs, and
+**placements** the places of the website with editable links: `legal` (the list
+at `/informace`), `help_violence` and `help_anger` (the two tabs of "Jak
+pomáháme") and `education` ("Vzdělávání").
+Pages and documents have their own draft and published state. A draft may be
+attached and placed; the website gets it only once it is published.
+
+| Route | Description |
+|---|---|
+| `GET /v1/pages` | Public: `slug`, `title`, `updated_at` of every published page, for the sitemap |
+| `GET /v1/pages/{slug}` | Public: also `lead`, `content_html`, `effective_on` and the published `documents`; a draft is `404` |
+| `GET /v1/placements/{placement}` | Public: published items in order, `kind` `page` (with `slug`) or `document` (with `file_url`, `file_size_bytes`), `title`, `language` |
+| `GET`, `POST /v1/admin/pages`; `GET`, `PUT`, `DELETE …/{id}` | Staff: list (without texts), draft, detail, replace texts, soft delete |
+| `PUT /v1/admin/pages/{id}/documents` | `{document_ids}`: the whole list of attachments in order, at most 20 |
+| `GET`, `POST /v1/admin/documents`; `GET`, `PUT`, `DELETE …/{id}` | Staff: `title`, `language` (`cs`, `en`, of the PDF itself), `used_in` (`pages`, `placements`) |
+| `PUT`, `GET /v1/admin/documents/{id}/file` | Upload or replace the PDF; staff preview, also of a draft. Same rules as annual reports |
+| `POST …/{id}/publish`, `…/{id}/unpublish` | Pages and documents (`409` when already in that state) |
+| `PUT /v1/admin/pages/{id}/placements`, `PUT /v1/admin/documents/{id}/placements` | `{placements: ["legal", …]}`: every place of one record at once. A new link goes to the end of its list, the order of the others stays; a full list is an error at `placements[i]` |
+| `GET`, `PUT /v1/admin/placements/{placement}` | `{items: [{kind, id}]}`: the whole content in order, at most 50 |
+
+- **Limits**: page and document title 120 characters, lead 300,
+  `content_html` 100 000 characters of HTML (article profile), `effective_on`
+  `YYYY-MM-DD` from 1990 to 2100.
+- **Publishing a page** needs a lead (also the meta description) and a text;
+  **a document** needs its PDF. `[PRACOVNÍ TEXT]` and `[WORKING DRAFT]` in the
+  title, lead or text block publishing and saving a published record. **What a
+  PDF says is not checked.**
+- **Slug**: made from the title by the article rules, follows it until the
+  first publication and is fixed afterwards. It stays reserved after a delete.
+- **System pages** (`system_key` `privacy`, `recognise_violence`) are created
+  empty by the migration, keep their slug and cannot be deleted.
+- **In use** (`409`): a document on a page or in a placement (`Document is in
+  use.`), a page in a placement (`Page is in use.`). Deleting a page releases
+  its documents.
+- **Files**: keys `documents/{id}/{uuid}.pdf`, served by `GET /files/*` only
+  for a published document, with a file name made from the title.
+- **Audit** (same transaction; subject = entity): `page_created`,
+  `page_updated` (`{changed_fields, slug_changed}`), `page_published`,
+  `page_unpublished`, `page_deleted` (`{was_published, removed_documents}`),
+  `page_documents_changed` (`{added, removed, reordered, ids}`),
+  `document_created` (`{language}`), `document_updated` (`{changed_fields}`),
+  `document_file_uploaded` (`{replaced, size_bytes}`), `document_published`,
+  `document_unpublished`, `document_deleted` (`{was_published}`) and
+  `placement_changed` (no ID, `{placement, added, removed, reordered, ids}`
+  with items as `page:3` and `document:7`; one event per changed place). A save that changes nothing logs
+  nothing.
+
+## Stored HTML
+
+Every formatted text goes through its profile in `internal/richtext`, which
+applies the allowlist and then repairs the markup with the parser browsers use
+(`golang.org/x/net/html`): unclosed tags are closed, wrongly nested ones
+reordered. This repeats until nothing changes, at most 5 times, so saving a
+stored text again never changes it. Markup that cannot be repaired is refused:
+`400` on the field, `The formatting is broken and could not be repaired.
+Remove the formatting and try again.`
 
 ## Cover images
 
