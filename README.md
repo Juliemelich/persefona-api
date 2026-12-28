@@ -699,7 +699,8 @@ concurrent uploads and constraints against a migrated local database (years
 Package `internal/pages`, migration `000012`. **Pages** are Czech text pages
 at `/informace/<slug>`, **documents** a shared library of PDFs, and
 **placements** the places of the website with editable links: `legal` (the list
-at `/informace`), `help` ("Jak pomáháme") and `education` ("Vzdělávání").
+at `/informace`), `help_violence` and `help_anger` (the two tabs of "Jak
+pomáháme") and `education` ("Vzdělávání").
 Pages and documents have their own draft and published state. A draft may be
 attached and placed; the website gets it only once it is published.
 
@@ -713,6 +714,7 @@ attached and placed; the website gets it only once it is published.
 | `GET`, `POST /v1/admin/documents`; `GET`, `PUT`, `DELETE …/{id}` | Staff: `title`, `language` (`cs`, `en`, of the PDF itself), `used_in` (`pages`, `placements`) |
 | `PUT`, `GET /v1/admin/documents/{id}/file` | Upload or replace the PDF; staff preview, also of a draft. Same rules as annual reports |
 | `POST …/{id}/publish`, `…/{id}/unpublish` | Pages and documents (`409` when already in that state) |
+| `PUT /v1/admin/pages/{id}/placements`, `PUT /v1/admin/documents/{id}/placements` | `{placements: ["legal", …]}`: every place of one record at once. A new link goes to the end of its list, the order of the others stays; a full list is an error at `placements[i]` |
 | `GET`, `PUT /v1/admin/placements/{placement}` | `{items: [{kind, id}]}`: the whole content in order, at most 50 |
 
 - **Limits**: page and document title 120 characters, lead 300,
@@ -739,7 +741,7 @@ attached and placed; the website gets it only once it is published.
   `document_file_uploaded` (`{replaced, size_bytes}`), `document_published`,
   `document_unpublished`, `document_deleted` (`{was_published}`) and
   `placement_changed` (no ID, `{placement, added, removed, reordered, ids}`
-  with items as `page:3` and `document:7`). A save that changes nothing logs
+  with items as `page:3` and `document:7`; one event per changed place). A save that changes nothing logs
   nothing.
 
 ## Stored HTML

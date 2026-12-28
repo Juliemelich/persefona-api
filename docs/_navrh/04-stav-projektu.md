@@ -33,19 +33,21 @@ Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-fa
 **Část B, web: hotovo 2026-12-28.**
 
 - **`/informace`** (seznam z umístění `legal`; prázdný má neutrální větu a `noindex` a není v sitemapě) a **`/informace/<slug>`** (`404` pro nepublikovanou stránku, `503` při výpadku). Nová dynamická cesta: větev `preview` pro ni potřebuje `entries`.
-- **Seznamy dokumentů** (`DocumentList.svelte`) jsou i na Jak pomáháme a Vzdělávání. Na Jak pomáháme se při výpadku nebo pomalém API vynechají beze zprávy, na Vzdělávání zůstane nadpis s větou o nenačtení.
+- **Seznamy dokumentů** (`DocumentList.svelte`) jsou i na Vzdělávání a v každé záložce Jak pomáháme zvlášť. Na Jak pomáháme se při výpadku nebo pomalém API vynechají beze zprávy, na Vzdělávání zůstane nadpis s větou o nenačtení.
 - **Patička:** přibyly „Dokumenty“. Odkaz na zásady zpracování osobních údajů **zapne konstanta `PRIVACY_POLICY_PUBLISHED`** v `site.ts`, až bude stránka publikovaná (podmínka spuštění).
 - **Úklid prázdných stránek:** situace a `/podporte-nas` se přesměrují dočasně (`307`), `/projekty`, `/vyrocni-zpravy` a stará adresa zásad trvale (`308`), `/dobrovolnictvi` a `/pro-odborniky` neexistují (`404`). Odkazy webu vedou rovnou na cíl, hlídají to `removed-addresses.test.ts` a `e2e/information-pages.test.ts`. Prázdné zůstávají `/jak-poznam-nasili` (úkol 15) a `/prohlaseni-o-pristupnosti` (K11).
 - **„Podpořte nás“, „Darovat“ a „Chci podpořit“** vedou na `/kontakty#dary`. Dokud je `DONATION_ACCOUNT` prázdný, sekce s dary na stránce není a odkaz skončí nahoře na Kontaktech.
 
 - **U PDF** stojí věta, že v něm není Rychlý odchod, s odkazem „Jak je potom smazat“ na `/jak-skryt-navstevu#cast-4`. Seznamy jsou zatím jen na českých stránkách; anglický cíl `#part-4` je připravený v `i18n/routes.ts` pro úkol 19.
 
-**Část C, admin: hotovo 2026-12-28.** Skupina „Stránky a dokumenty“ v menu:
+**Část C, admin: hotovo 2026-12-28, přepracováno po uživatelském testu.** První podoba (tři obrazovky Stránky, Dokumenty, Umístění) byla pro redakci příliš složitá. Schválený nový postup je v 06, kap. 5.7:
 
-- **Stránky:** formulář s editorem článků, „Platí od“, přílohy s pořadím, adresa na webu a umístění. Publikování je dostupné až po uložení a bez pracovní značky, důvod je vždy napsaný u tlačítka. Podnadpis H3 před prvním H2 ukáže varování. Systémové stránky nejdou smazat.
-- **Dokumenty:** název, jazyk, PDF, kde se dokument používá. Kontrolní seznam upozorňuje, že server obsah PDF nečte, takže nenajde osobní údaje ani pracovní verzi.
-- **Umístění:** tři seznamy (Dokumenty v patičce, Jak pomáháme, Vzdělávání), každý se ukládá zvlášť. Koncepty jsou označené „Na webu není vidět“.
-- **Stažení z webu** vyjmenuje místa, odkud odkaz zmizí. Použitou stránku ani dokument nejde smazat.
+- **Jedna položka menu „Stránky a dokumenty“** se společným seznamem. Dokument i stránka mají jeden formulář včetně PDF, příloh a míst na webu; „Zveřejnit“ uloží a publikuje všechno najednou, i přílohy stránky.
+- **„Změnit pořadí“** je samostatná malá obrazovka se šipkami.
+- **API:** umístění `help` se rozdělilo na `help_violence` a `help_anger` (úprava migrace `000012`, která není v `main`) a přibylo `PUT …/{id}/placements` pro stránku i dokument. **Kdo už má `000012` spuštěnou, musí ji vrátit a spustit znovu;** přijde jen o stránky a dokumenty, audit zůstane.
+- **„Jak poznám násilí“ je v adminu skrytá** (`is_hidden_page`), protože web její text zatím neukazuje. **Úkol 15 ji musí vrátit.**
+- Kontrolní seznam upozorňuje, že server obsah PDF nečte, takže nenajde osobní údaje ani pracovní verzi. Podnadpis H3 před prvním H2 ukáže varování. Systémové stránky nejdou smazat, použitý dokument také ne; stažení z webu vyjmenuje místa, odkud odkaz zmizí.
+- **Po stažení stránky zůstanou její přílohy veřejné**, stahují se zvlášť.
 - Všechny nové hlášky API mají český překlad, i hláška o neopravitelném formátování u článků, Kdo jsme a Kontaktů.
 
 ## Úkol 13: bezpečné psaní online (`feat/safe-chat-entry`)
