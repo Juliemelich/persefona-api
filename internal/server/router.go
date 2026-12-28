@@ -19,6 +19,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/files"
 	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/images"
+	"github.com/Juliemelich/persefona-api/internal/pages"
 	"github.com/Juliemelich/persefona-api/internal/support"
 )
 
@@ -47,7 +48,7 @@ func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
 // objectStore is nil when object storage is not configured. readiness serves
 // GET /ready; GET /health is liveness only and checks no dependency.
-func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, contactsSvc *contactspage.Service, reportsSvc *annualreports.Service, supportSvc *support.Service, objectStore images.ObjectReader, readiness *health.Readiness) http.Handler {
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, contactsSvc *contactspage.Service, reportsSvc *annualreports.Service, supportSvc *support.Service, pagesSvc *pages.Service, objectStore images.ObjectReader, readiness *health.Readiness) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
@@ -56,8 +57,9 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 	contactsHandlers := contactspage.NewHandlers(contactsSvc)
 	reportsHandlers := annualreports.NewHandlers(reportsSvc, files.NewURLBuilder(cfg.PublicFilesBaseURL), cfg.UploadTempDir, objectStore)
 	supportHandlers := support.NewHandlers(supportSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
+	pagesHandlers := pages.NewHandlers(pagesSvc, files.NewURLBuilder(cfg.PublicFilesBaseURL), cfg.UploadTempDir, objectStore)
 	imagesHandlers := images.NewHandlers(objectStore)
-	filesHandlers := files.NewHandlers(objectStore, reportsSvc)
+	filesHandlers := files.NewHandlers(objectStore, files.LookupByPrefix{"annual-reports": reportsSvc, "documents": pagesSvc})
 
 	r := chi.NewRouter()
 
@@ -90,7 +92,7 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 	// (e.g. https://api.persefona.cz/images) so built cover URLs resolve here.
 	r.Get("/images/*", imagesHandlers.Get)
 
-	// Public documents (annual report PDFs). PUBLIC_FILES_BASE_URL must
+	// Public PDFs (annual reports and the document library). PUBLIC_FILES_BASE_URL must
 	// point at this route (e.g. https://api.persefona.cz/files).
 	r.Get("/files/*", filesHandlers.Get)
 
@@ -125,6 +127,10 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 		r.Get("/annual-reports", reportsHandlers.ListPublished)
 
 		r.Get("/support-years", supportHandlers.ListPublishedYears)
+
+		r.Get("/pages", pagesHandlers.ListPublishedPages)
+		r.Get("/pages/{slug}", pagesHandlers.GetPublishedPage)
+		r.Get("/placements/{placement}", pagesHandlers.GetPublishedPlacement)
 
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(auth.NoStore)
@@ -213,6 +219,32 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Post("/{id}/publish", supportHandlers.PublishYear)
 				r.Post("/{id}/unpublish", supportHandlers.UnpublishYear)
 			})
+
+			r.Route("/pages", func(r chi.Router) {
+				r.Get("/", pagesHandlers.ListPages)
+				r.Post("/", pagesHandlers.CreatePage)
+				r.Get("/{id}", pagesHandlers.GetPage)
+				r.Put("/{id}", pagesHandlers.UpdatePage)
+				r.Delete("/{id}", pagesHandlers.DeletePage)
+				r.Put("/{id}/documents", pagesHandlers.SetPageDocuments)
+				r.Post("/{id}/publish", pagesHandlers.PublishPage)
+				r.Post("/{id}/unpublish", pagesHandlers.UnpublishPage)
+			})
+
+			r.Route("/documents", func(r chi.Router) {
+				r.Get("/", pagesHandlers.ListDocuments)
+				r.Post("/", pagesHandlers.CreateDocument)
+				r.Get("/{id}", pagesHandlers.GetDocument)
+				r.Get("/{id}/file", pagesHandlers.GetDocumentFile)
+				r.Put("/{id}", pagesHandlers.UpdateDocument)
+				r.Delete("/{id}", pagesHandlers.DeleteDocument)
+				r.Post("/{id}/publish", pagesHandlers.PublishDocument)
+				r.Post("/{id}/unpublish", pagesHandlers.UnpublishDocument)
+				r.With(uploadTimeout(pdfUploadTimeout)).Put("/{id}/file", pagesHandlers.UploadDocumentFile)
+			})
+
+			r.Get("/placements/{placement}", pagesHandlers.GetPlacement)
+			r.Put("/placements/{placement}", pagesHandlers.SetPlacement)
 		})
 	})
 

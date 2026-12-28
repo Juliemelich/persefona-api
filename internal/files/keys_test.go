@@ -18,6 +18,13 @@ func TestNewAnnualReportKeyIsPublicAndUnique(t *testing.T) {
 	}
 }
 
+func TestNewDocumentKeyIsPublicAndUnique(t *testing.T) {
+	a, b := NewDocumentKey(7), NewDocumentKey(7)
+	if a == b || !strings.HasPrefix(a, "documents/7/") || !IsPublicFileKey(a) {
+		t.Fatalf("unexpected keys %q, %q", a, b)
+	}
+}
+
 func TestIsPublicFileKey(t *testing.T) {
 	if !IsPublicFileKey("annual-reports/7/" + testUUID + ".pdf") {
 		t.Fatal("expected a generated key to be public")
@@ -36,6 +43,9 @@ func TestIsPublicFileKey(t *testing.T) {
 		"/annual-reports/7/" + testUUID + ".pdf",
 		"articles/7/" + testUUID + "/card.jpg",
 		"pages/about/" + testUUID + "/md.jpg",
+		"documents/0/" + testUUID + ".pdf",
+		"documents/7/" + testUUID + "/a.pdf",
+		"xdocuments/7/" + testUUID + ".pdf",
 		"other/7/" + testUUID + ".pdf",
 	} {
 		if IsPublicFileKey(key) {

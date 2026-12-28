@@ -156,3 +156,21 @@ func TestGetErrors(t *testing.T) {
 		t.Fatalf("expected generic 500, got %d %q", rec.Code, rec.Body.String())
 	}
 }
+
+type prefixLookup string
+
+func (p prefixLookup) LookupFile(context.Context, string) (*FileInfo, error) {
+	return &FileInfo{DownloadName: string(p)}, nil
+}
+
+func TestLookupByPrefixAsksTheOwnerOfTheKey(t *testing.T) {
+	lookup := LookupByPrefix{"annual-reports": prefixLookup("report"), "documents": prefixLookup("document")}
+	for key, want := range map[string]string{"annual-reports/7/x.pdf": "report", "documents/7/x.pdf": "document"} {
+		if info, err := lookup.LookupFile(context.Background(), key); err != nil || info.DownloadName != want {
+			t.Errorf("%s: got %+v, %v", key, info, err)
+		}
+	}
+	if _, err := lookup.LookupFile(context.Background(), "other/7/x.pdf"); !errors.Is(err, ErrFileNotFound) {
+		t.Errorf("expected ErrFileNotFound, got %v", err)
+	}
+}

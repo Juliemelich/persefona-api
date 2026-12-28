@@ -389,6 +389,46 @@ components:
           example: "2026-01-02T03:04:05Z"
           type: string
       type: object
+    AdminDocument:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        file_size_bytes:
+          example: 245760
+          type: integer
+          x-nullable: true
+        file_url:
+          type: string
+          x-nullable: true
+        id:
+          example: "7"
+          type: string
+        language:
+          enum:
+          - cs
+          - en
+          example: cs
+          type: string
+        published_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        status:
+          enum:
+          - draft
+          - published
+          example: draft
+          type: string
+        title:
+          example: Formulář stížnosti
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        used_in:
+          $ref: '#/components/schemas/DocumentUsage'
+      type: object
     AdminFunder:
       properties:
         created_at:
@@ -413,6 +453,167 @@ components:
           type: integer
         updated_at:
           example: "2026-01-02T03:04:05Z"
+          type: string
+      type: object
+    AdminPage:
+      properties:
+        content_html:
+          example: <h2>Nadpis</h2>
+          type: string
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        documents:
+          items:
+            $ref: '#/components/schemas/AdminPageDocument'
+          type: array
+          uniqueItems: false
+        effective_on:
+          example: "2027-01-01"
+          type: string
+          x-nullable: true
+        id:
+          example: "3"
+          type: string
+        lead:
+          example: Jak podat stížnost a jak ji vyřídíme.
+          type: string
+        placements:
+          items:
+            enum:
+            - legal
+            - help
+            - education
+            type: string
+          type: array
+          uniqueItems: false
+        published_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        slug:
+          example: stiznosti
+          type: string
+        status:
+          enum:
+          - draft
+          - published
+          example: draft
+          type: string
+        system_key:
+          example: privacy
+          type: string
+          x-nullable: true
+        title:
+          example: Stížnosti
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+      type: object
+    AdminPageDocument:
+      properties:
+        id:
+          example: "7"
+          type: string
+        language:
+          enum:
+          - cs
+          - en
+          example: cs
+          type: string
+        status:
+          enum:
+          - draft
+          - published
+          example: draft
+          type: string
+        title:
+          example: Formulář stížnosti
+          type: string
+      type: object
+    AdminPageMinimal:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        effective_on:
+          example: "2027-01-01"
+          type: string
+          x-nullable: true
+        id:
+          example: "3"
+          type: string
+        lead:
+          example: Jak podat stížnost a jak ji vyřídíme.
+          type: string
+        placements:
+          items:
+            enum:
+            - legal
+            - help
+            - education
+            type: string
+          type: array
+          uniqueItems: false
+        published_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        slug:
+          example: stiznosti
+          type: string
+        status:
+          enum:
+          - draft
+          - published
+          example: draft
+          type: string
+        system_key:
+          example: privacy
+          type: string
+          x-nullable: true
+        title:
+          example: Stížnosti
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+      type: object
+    AdminPlacement:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AdminPlacementItem'
+          type: array
+          uniqueItems: false
+        placement:
+          enum:
+          - legal
+          - help
+          - education
+          example: legal
+          type: string
+      type: object
+    AdminPlacementItem:
+      properties:
+        id:
+          example: "3"
+          type: string
+        kind:
+          enum:
+          - page
+          - document
+          example: page
+          type: string
+        status:
+          enum:
+          - draft
+          - published
+          example: published
+          type: string
+        title:
+          example: Stížnosti
           type: string
       type: object
     AdminProject:
@@ -832,6 +1033,68 @@ components:
           maxLength: 120
           type: string
       type: object
+    Document:
+      properties:
+        file_size_bytes:
+          example: 245760
+          type: integer
+        file_url:
+          example: https://api.persefona.cz/files/documents/7/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a.pdf
+          type: string
+        language:
+          enum:
+          - cs
+          - en
+          example: cs
+          type: string
+        title:
+          example: Formulář stížnosti
+          type: string
+      type: object
+    DocumentRequest:
+      properties:
+        language:
+          enum:
+          - cs
+          - en
+          example: cs
+          type: string
+        title:
+          example: Formulář stížnosti
+          type: string
+      type: object
+    DocumentUsage:
+      properties:
+        pages:
+          items:
+            $ref: '#/components/schemas/DocumentUsagePage'
+          type: array
+          uniqueItems: false
+        placements:
+          items:
+            enum:
+            - legal
+            - help
+            - education
+            type: string
+          type: array
+          uniqueItems: false
+      type: object
+    DocumentUsagePage:
+      properties:
+        id:
+          example: "3"
+          type: string
+        status:
+          enum:
+          - draft
+          - published
+          example: published
+          type: string
+        title:
+          example: Stížnosti
+          type: string
+      type: object
     ErrorResponse:
       properties:
         message:
@@ -862,6 +1125,120 @@ components:
         opens_at:
           example: "09:00"
           type: string
+      type: object
+    Page:
+      properties:
+        content_html:
+          example: <h2>Nadpis</h2>
+          type: string
+        documents:
+          items:
+            $ref: '#/components/schemas/Document'
+          type: array
+          uniqueItems: false
+        effective_on:
+          example: "2027-01-01"
+          type: string
+          x-nullable: true
+        lead:
+          example: Jak podat stížnost a jak ji vyřídíme.
+          type: string
+        slug:
+          example: stiznosti
+          type: string
+        title:
+          example: Stížnosti
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+      type: object
+    PageDocumentsRequest:
+      properties:
+        document_ids:
+          example:
+          - "7"
+          - "4"
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+      type: object
+    PageMinimal:
+      properties:
+        slug:
+          example: stiznosti
+          type: string
+        title:
+          example: Stížnosti
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+      type: object
+    PageRequest:
+      properties:
+        content_html:
+          example: <h2>Nadpis</h2>
+          type: string
+        effective_on:
+          example: "2027-01-01"
+          type: string
+          x-nullable: true
+        lead:
+          example: Jak podat stížnost a jak ji vyřídíme.
+          type: string
+        title:
+          example: Stížnosti
+          type: string
+      type: object
+    PlacementItem:
+      properties:
+        file_size_bytes:
+          type: integer
+          x-nullable: true
+        file_url:
+          type: string
+          x-nullable: true
+        kind:
+          enum:
+          - page
+          - document
+          example: page
+          type: string
+        language:
+          enum:
+          - cs
+          - en
+          example: cs
+          type: string
+        slug:
+          example: stiznosti
+          type: string
+          x-nullable: true
+        title:
+          example: Stížnosti
+          type: string
+      type: object
+    PlacementItemRequest:
+      properties:
+        id:
+          example: "3"
+          type: string
+        kind:
+          enum:
+          - page
+          - document
+          example: page
+          type: string
+      type: object
+    PlacementRequest:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/PlacementItemRequest'
+          type: array
+          uniqueItems: false
       type: object
     ProjectRequest:
       properties:
@@ -915,10 +1292,25 @@ components:
         data:
           $ref: '#/components/schemas/AdminCourse'
       type: object
+    Response-AdminDocument:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminDocument'
+      type: object
     Response-AdminFunder:
       properties:
         data:
           $ref: '#/components/schemas/AdminFunder'
+      type: object
+    Response-AdminPage:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminPage'
+      type: object
+    Response-AdminPlacement:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminPlacement'
       type: object
     Response-AdminProject:
       properties:
@@ -945,6 +1337,11 @@ components:
         data:
           $ref: '#/components/schemas/Course'
       type: object
+    Response-Page:
+      properties:
+        data:
+          $ref: '#/components/schemas/Page'
+      type: object
     Response-array_AdminAnnualReport:
       properties:
         data:
@@ -969,11 +1366,27 @@ components:
           type: array
           uniqueItems: false
       type: object
+    Response-array_AdminDocument:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AdminDocument'
+          type: array
+          uniqueItems: false
+      type: object
     Response-array_AdminFunder:
       properties:
         data:
           items:
             $ref: '#/components/schemas/AdminFunder'
+          type: array
+          uniqueItems: false
+      type: object
+    Response-array_AdminPageMinimal:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AdminPageMinimal'
           type: array
           uniqueItems: false
       type: object
@@ -1014,6 +1427,22 @@ components:
         data:
           items:
             $ref: '#/components/schemas/CourseMinimal'
+          type: array
+          uniqueItems: false
+      type: object
+    Response-array_PageMinimal:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/PageMinimal'
+          type: array
+          uniqueItems: false
+      type: object
+    Response-array_PlacementItem:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/PlacementItem'
           type: array
           uniqueItems: false
       type: object
@@ -1159,13 +1588,14 @@ paths:
         a download). The path is the key that file_url points to (PUBLIC_FILES_BASE_URL
         is this route's base, e.g. https://api.persefona.cz/files). Only current files
         of published, non-deleted annual reports (annual-reports/<id>/<uuid>.pdf)
-        are served; any other key, a replaced file and a draft or deleted report are
-        not found (staff open drafts through GET /v1/admin/annual-reports/{id}/file).
-        Responses carry Content-Disposition inline with a neutral file name (vyrocni-zprava-<year>.pdf),
-        X-Content-Type-Options nosniff, Content-Security-Policy default-src 'none';
-        frame-ancestors 'none', Cross-Origin-Resource-Policy same-site and are immutable
-        and cacheable for a year; the ETag is the SHA-256 of the file and a matching
-        If-None-Match returns 304.
+        and documents (documents/<id>/<uuid>.pdf) are served; any other key, a replaced
+        file and a draft or deleted record are not found (staff open drafts through
+        GET /v1/admin/annual-reports/{id}/file and GET /v1/admin/documents/{id}/file).
+        Responses carry Content-Disposition inline with a neutral file name (vyrocni-zprava-<year>.pdf,
+        or the slug of the document title), X-Content-Type-Options nosniff, Content-Security-Policy
+        default-src 'none'; frame-ancestors 'none', Cross-Origin-Resource-Policy same-site
+        and are immutable and cacheable for a year; the ETag is the SHA-256 of the
+        file and a matching If-None-Match returns 304.
       parameters:
       - description: File key, e.g. annual-reports/7/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a.pdf
         in: path
@@ -3810,6 +4240,549 @@ paths:
       summary: Reorder courses (admin)
       tags:
       - admin-courses
+  /v1/admin/documents:
+    get:
+      description: Returns drafts and published documents by title, without paging.
+        used_in lists the pages and places that link to the document.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_AdminDocument'
+          description: Documents retrieved
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: List documents (admin)
+      tags:
+      - admin-documents
+    post:
+      description: Creates a draft with a title (max. 120 characters) and the language
+        of the PDF (cs by default). The PDF is uploaded separately with PUT /v1/admin/documents/{id}/file.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentRequest'
+              description: Title and language of the PDF
+              summary: request
+        description: Title and language of the PDF
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminDocument'
+          description: Draft created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid request body or fields
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Create document draft (admin)
+      tags:
+      - admin-documents
+  /v1/admin/documents/{id}:
+    delete:
+      description: Soft-deletes a document that no page and no place uses. The stored
+        PDF is deleted after the change is committed and its URL stops working.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "204":
+          description: Document deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid document ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document is in use
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Delete document (admin)
+      tags:
+      - admin-documents
+    get:
+      description: Returns a draft or published document with the pages and places
+        that link to it. Missing and deleted documents are not found.
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminDocument'
+          description: Document retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid document ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Get document (admin)
+      tags:
+      - admin-documents
+    put:
+      description: Replaces the title and language of a draft or published document.
+        The title of a published document must not contain a working text marker.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentRequest'
+              description: Title and language of the PDF
+              summary: request
+        description: Title and language of the PDF
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminDocument'
+          description: Document updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, request body or fields
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Update document (admin)
+      tags:
+      - admin-documents
+  /v1/admin/documents/{id}/file:
+    get:
+      description: 'Streams the current PDF with the session cookie, so staff can
+        open a draft that GET /files/{key} does not serve. Same headers as GET /files/{key},
+        but Cache-Control: no-store. A document without a file is not found.'
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+          description: PDF bytes
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid document ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document or file not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: File storage unavailable
+      security:
+      - CookieAuth: []
+      summary: Open document PDF (admin)
+      tags:
+      - admin-documents
+    put:
+      description: Accepts one PDF of at most 30 MiB in the multipart field "file",
+        checked and stored as an annual report PDF. The file replaces the previous
+        one everywhere the document is used, for a published document at once. File
+        errors are 400 on file. At most two PDF uploads are processed at a time; further
+        uploads wait.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              properties:
+                file:
+                  description: PDF, max 30 MiB, not encrypted
+                  format: binary
+                  type: string
+              required:
+              - file
+              type: object
+        description: PDF, max 30 MiB, not encrypted
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminDocument'
+          description: File uploaded
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, missing, invalid, encrypted or too large PDF, or
+            interrupted upload
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: File storage unavailable
+      security:
+      - CookieAuth: []
+      summary: Upload document PDF (admin)
+      tags:
+      - admin-documents
+  /v1/admin/documents/{id}/publish:
+    post:
+      description: 'Publishes a draft now: its file is served at file_url and the
+        document appears on the published pages and placements that use it. It needs
+        a PDF, and the title must not contain [PRACOVNÍ TEXT] or [WORKING DRAFT].
+        What the PDF itself says is not checked.'
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminDocument'
+          description: Document published
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, no PDF uploaded or working text marker
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document is already published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Publish document (admin)
+      tags:
+      - admin-documents
+  /v1/admin/documents/{id}/unpublish:
+    post:
+      description: The file stops being served and the document disappears from every
+        page and place of the website; it stays assigned to them.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminDocument'
+          description: Document unpublished
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid document ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Document is not published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Unpublish document (admin)
+      tags:
+      - admin-documents
   /v1/admin/funders:
     get:
       description: Returns every non-deleted funder by name, without paging, with
@@ -4218,6 +5191,600 @@ paths:
       summary: Upload funder logo (admin)
       tags:
       - admin-support
+  /v1/admin/pages:
+    get:
+      description: Returns drafts and published pages by title, without paging and
+        without texts.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_AdminPageMinimal'
+          description: Pages retrieved
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: List pages (admin)
+      tags:
+      - admin-pages
+    post:
+      description: Creates a draft; title is required (max. 120 characters), lead
+        has at most 300 characters and content_html at most 100000 characters of HTML;
+        content_html is sanitized with the article profile and broken markup is repaired.
+        The slug is made from the title. Attachments and placements are set separately.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageRequest'
+              description: Texts of the page
+              summary: request
+        description: Texts of the page
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminPage'
+          description: Draft created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid request body or fields
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Could not allocate a unique slug
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Create page draft (admin)
+      tags:
+      - admin-pages
+  /v1/admin/pages/{id}:
+    delete:
+      description: Soft-deletes a page and detaches its documents; they stay in the
+        library. A page in a placement must be removed from it first, a system page
+        cannot be deleted. The slug stays reserved.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Page ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "204":
+          description: Page deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid page ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page is in use or is a system page
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Delete page (admin)
+      tags:
+      - admin-pages
+    get:
+      description: Returns a draft or published page with its text and all attachments.
+        Missing and deleted pages are not found.
+      parameters:
+      - description: Page ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminPage'
+          description: Page retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid page ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Get page (admin)
+      tags:
+      - admin-pages
+    put:
+      description: Replaces the texts of a draft or published page; title is required
+        (max. 120 characters), lead has at most 300 characters and content_html at
+        most 100000 characters of HTML; content_html is sanitized with the article
+        profile and broken markup is repaired. A published page must keep a lead and
+        a text and no field may contain a working text marker. The slug follows the
+        title until the first publication; the slug of a system page never changes.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Page ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageRequest'
+              description: Texts of the page
+              summary: request
+        description: Texts of the page
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminPage'
+          description: Page updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, request body or fields
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Could not allocate a unique slug
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Update page (admin)
+      tags:
+      - admin-pages
+  /v1/admin/pages/{id}/documents:
+    put:
+      description: 'Makes the listed documents the attachments of the page, in this
+        order. The list is complete: documents left out are detached, an empty list
+        detaches all. Drafts may be attached; the website leaves them out. At most
+        20.'
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Page ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageDocumentsRequest'
+              description: All attachments in order
+              summary: request
+        description: All attachments in order
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminPage'
+          description: Attachments saved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, request body, unknown or duplicate document
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Set page documents (admin)
+      tags:
+      - admin-pages
+  /v1/admin/pages/{id}/publish:
+    post:
+      description: Publishes a draft now. It needs a lead (also the meta description)
+        and a text, and no field may contain [PRACOVNÍ TEXT] or [WORKING DRAFT].
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Page ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminPage'
+          description: Page published
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid ID, missing lead or text, or working text marker
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page is already published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Publish page (admin)
+      tags:
+      - admin-pages
+  /v1/admin/pages/{id}/unpublish:
+    post:
+      description: The page is then not found on the website and disappears from its
+        placements there; it stays assigned to them.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Page ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminPage'
+          description: Page unpublished
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid page ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page is not published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Unpublish page (admin)
+      tags:
+      - admin-pages
+  /v1/admin/placements/{placement}:
+    get:
+      description: Returns the pages and documents of a place of the website in order,
+        drafts included.
+      parameters:
+      - description: Place of the website
+        in: path
+        name: placement
+        required: true
+        schema:
+          enum:
+          - legal
+          - help
+          - education
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminPlacement'
+          description: Placement retrieved
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Placement not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Get placement (admin)
+      tags:
+      - admin-pages
+    put:
+      description: 'Makes the listed pages and documents the content of the place,
+        in this order. The list is complete: items left out are removed from the place,
+        an empty list empties it. Drafts may be placed; the website leaves them out.
+        At most 50.'
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Place of the website
+        in: path
+        name: placement
+        required: true
+        schema:
+          enum:
+          - legal
+          - help
+          - education
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlacementRequest'
+              description: All items in order
+              summary: request
+        description: All items in order
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminPlacement'
+          description: Placement saved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid request body, unknown or duplicate item
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Placement not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Set placement (admin)
+      tags:
+      - admin-pages
   /v1/admin/projects:
     get:
       description: Returns every non-deleted project, newest start first, without
@@ -5328,6 +6895,97 @@ paths:
       summary: Get published course
       tags:
       - courses
+  /v1/pages:
+    get:
+      description: Returns every published page by title, without paging and without
+        texts. It is meant for the sitemap; what the website links to is in the placements.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_PageMinimal'
+          description: Pages retrieved
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: List published pages
+      tags:
+      - pages
+  /v1/pages/{slug}:
+    get:
+      description: Returns a published page with its published attachments in order.
+        Drafts and deleted pages are not found.
+      parameters:
+      - description: Page slug
+        in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-Page'
+          description: Page retrieved
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Page not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: Get published page
+      tags:
+      - pages
+  /v1/placements/{placement}:
+    get:
+      description: 'Returns the published pages and documents of a place of the website
+        in order: legal is the list at /informace, help is on Jak pomáháme, education
+        on Vzdělávání. Drafts are left out; an empty placement is an empty array.'
+      parameters:
+      - description: Place of the website
+        in: path
+        name: placement
+        required: true
+        schema:
+          enum:
+          - legal
+          - help
+          - education
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_PlacementItem'
+          description: Placement retrieved
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Placement not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: Get placement
+      tags:
+      - pages
   /v1/support-years:
     get:
       description: Returns the published, non-deleted support years that have at least

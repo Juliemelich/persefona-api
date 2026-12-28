@@ -1,5 +1,5 @@
 // Package files checks, names and serves stored documents (PDF annual
-// reports). Like internal/images it is the single place that knows the
+// reports and the document library). Like internal/images it is the single place that knows the
 // object key scheme: every upload gets a fresh key, and GET /files/* serves
 // only keys that match the allowlist below.
 package files
@@ -27,6 +27,7 @@ const uuidPattern = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 // prefix, so no other bucket object is ever served.
 var publicFileKeys = []*regexp.Regexp{
 	regexp.MustCompile(`\Aannual-reports/[1-9][0-9]{0,9}/` + uuidPattern + `\.pdf\z`),
+	regexp.MustCompile(`\Adocuments/[1-9][0-9]{0,9}/` + uuidPattern + `\.pdf\z`),
 }
 
 // NewAnnualReportKey returns a fresh object key for a PDF of an annual
@@ -34,6 +35,11 @@ var publicFileKeys = []*regexp.Regexp{
 // is never served under the new one.
 func NewAnnualReportKey(reportID int) string {
 	return fmt.Sprintf("annual-reports/%d/%s.pdf", reportID, uuid.NewString())
+}
+
+// NewDocumentKey is NewAnnualReportKey for a document of the library.
+func NewDocumentKey(documentID int) string {
+	return fmt.Sprintf("documents/%d/%s.pdf", documentID, uuid.NewString())
 }
 
 // IsPublicFileKey reports whether key may be served by GET /files/*.
