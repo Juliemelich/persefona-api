@@ -468,7 +468,7 @@ Testy: jeden dokument na dvou stránkách a v umístění, náhrada souboru, kon
 - **Zveřejnění bez zaškrtnutého místa** je dovolené, formulář na to upozorní.
 - **Méně častá pole** (jazyk PDF, „Platí od“) jsou pod „Další možnosti“.
 - **Jak pomáháme** má dva seznamy, jeden v každé záložce.
-- **„Jak poznám násilí“** se v adminu neukazuje, dokud web její text nezobrazuje. Vrátí ji úkol 15.
+- **„Jak poznám násilí“** se v adminu neukazuje, dokud web její text nezobrazuje. Vrátil ji úkol 15.
 - **Uložení je posloupnost požadavků,** publikuje se jako poslední. Když některý selže, nic rozepsaného se neztratí a nové uložení pokračuje bez duplicit.
 
 ---
@@ -745,6 +745,8 @@ Stejné otázky jsou v [03-otevrene-otazky.md](03-otevrene-otazky.md), „Otázk
 ---
 
 ## Příloha A: pracovní texty pojmů
+
+> **Nahrazeno 2026-12-28 (úkol 15):** platný text k revizi je v `cmd/seed-pages/recognise-violence.html` a v adminu. Přibyly varovné signály, cyklus násilí a „Není to vaše vina“. Příloha zůstává jako původní podklad.
 
 **Koncept k revizi organizací, veřejně až po schválení.** Každý oddíl je `h2`. V adminu začíná text značkou `[PRACOVNÍ TEXT]`.
 

@@ -15,14 +15,26 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 11 (`feat/i18n-foundation`) je sloučený ve všech třech repech.
 - Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
 - Úkol 13 (`feat/safe-chat-entry`) je sloučený ve webu i v API repu (API `1d7b35c`, web `4efbfa0`).
-- Rozpracovaná větev `feat/pages-documents` (úkol 14) ve všech třech repech: hotová, čeká na push a sloučení (pořadí API → web → admin).
+- Úkol 14 (`feat/pages-documents`) je sloučený ve všech třech repech (API `3e093f2`, web `327be3d`, admin `8ec4a02`).
+- Rozpracovaná větev `feat/recognizing-violence` (úkol 15) ve všech třech repech: hotová, čeká na push a sloučení (pořadí API → web → admin).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 15: Jak poznám násilí (`feat/recognizing-violence`)
+
+Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 6, čeká na sloučení. **Text musí před zveřejněním schválit organizace** (K14, body k ověření jsou v [03](03-otevrene-otazky.md), otázka 18).
+
+- **API:** `make seed-pages` naplní i systémovou stránku „Jak poznám násilí“ pracovním textem se značkou `[PRACOVNÍ TEXT]` (`cmd/seed-pages/recognise-violence.html`), jen dokud je prázdná. Endpointy, migrace ani kontrakt HTML se nemění.
+- **Web:** `/jak-poznam-nasili` ukazuje text z adminu, nad ním obsah složený z nadpisů H2 a pod ním výzvu z kódu (`Zavolat`, `Napsat`, `Skrýt návštěvu`, `Zvládání vzteku`). Kotvy jsou jen čísla (`#cast-7`). Odkaz z úvodu „Jak poznám násilí?“ zůstal beze změny.
+- **Bez textu není chybová stránka:** nezveřejněný text i výpadek API ukážou krátkou větu, linku a „Napsat online“ (stav `200`). Nezveřejněná stránka má `noindex`, v sitemapě je jen zveřejněná.
+- **Odkazy na vlastní web v textu:** kontrakt HTML nezná relativní odkazy, v textu je proto celá adresa `https://www.persefona.cz/…` a web ji na této stránce převede na relativní. Kdyby se doména změnila, je potřeba upravit `src/lib/recognizing-violence.ts`.
+- **Admin:** stránka je znovu v seznamu, nejde smazat a dialog stažení říká, že na adrese zůstane věta s linkou.
+- **Tísňová čísla** na stránce nejsou, čeká se na K20.
+
 ## Úkol 14: stránky a knihovna dokumentů (`feat/pages-documents`)
 
-Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 5, čeká na sloučení. **Obsah zatím chybí:** všech šest dokumentů organizace je jen osnova v konceptu (K10). Rozhodnutí z 2026-12-28 jsou tamtéž, kap. 5.7.
+Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 5, sloučeno. **Obsah zatím chybí:** všech šest dokumentů organizace je jen osnova v konceptu (K10). Rozhodnutí z 2026-12-28 jsou tamtéž, kap. 5.7.
 
 **Část A, API: hotovo 2026-12-28.**
 
@@ -35,7 +47,7 @@ Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-fa
 - **`/informace`** (seznam z umístění `legal`; prázdný má neutrální větu a `noindex` a není v sitemapě) a **`/informace/<slug>`** (`404` pro nepublikovanou stránku, `503` při výpadku). Nová dynamická cesta: větev `preview` pro ni potřebuje `entries`.
 - **Seznamy dokumentů** (`DocumentList.svelte`) jsou i na Vzdělávání a v každé záložce Jak pomáháme zvlášť. Na Jak pomáháme se při výpadku nebo pomalém API vynechají beze zprávy, na Vzdělávání zůstane nadpis s větou o nenačtení.
 - **Patička:** přibyly „Dokumenty“. Odkaz na zásady zpracování osobních údajů **zapne konstanta `PRIVACY_POLICY_PUBLISHED`** v `site.ts`, až bude stránka publikovaná (podmínka spuštění).
-- **Úklid prázdných stránek:** situace a `/podporte-nas` se přesměrují dočasně (`307`), `/projekty`, `/vyrocni-zpravy` a stará adresa zásad trvale (`308`), `/dobrovolnictvi` a `/pro-odborniky` neexistují (`404`). Odkazy webu vedou rovnou na cíl, hlídají to `removed-addresses.test.ts` a `e2e/information-pages.test.ts`. Prázdné zůstávají `/jak-poznam-nasili` (úkol 15) a `/prohlaseni-o-pristupnosti` (K11).
+- **Úklid prázdných stránek:** situace a `/podporte-nas` se přesměrují dočasně (`307`), `/projekty`, `/vyrocni-zpravy` a stará adresa zásad trvale (`308`), `/dobrovolnictvi` a `/pro-odborniky` neexistují (`404`). Odkazy webu vedou rovnou na cíl, hlídají to `removed-addresses.test.ts` a `e2e/information-pages.test.ts`. Prázdná zůstává `/prohlaseni-o-pristupnosti` (K11); `/jak-poznam-nasili` má obsah od úkolu 15.
 - **„Podpořte nás“, „Darovat“ a „Chci podpořit“** vedou na `/kontakty#dary`. Dokud je `DONATION_ACCOUNT` prázdný, sekce s dary na stránce není a odkaz skončí nahoře na Kontaktech.
 
 - **U PDF** stojí věta, že v něm není Rychlý odchod, s odkazem „Jak je potom smazat“ na `/jak-skryt-navstevu#cast-4`. Seznamy jsou zatím jen na českých stránkách; anglický cíl `#part-4` je připravený v `i18n/routes.ts` pro úkol 19.
@@ -45,7 +57,7 @@ Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-fa
 - **Jedna položka menu „Stránky a dokumenty“** se společným seznamem. Dokument i stránka mají jeden formulář včetně PDF, příloh a míst na webu; „Zveřejnit“ uloží a publikuje všechno najednou, i přílohy stránky.
 - **„Změnit pořadí“** je samostatná malá obrazovka se šipkami.
 - **API:** umístění `help` se rozdělilo na `help_violence` a `help_anger` (úprava migrace `000012`, která není v `main`) a přibylo `PUT …/{id}/placements` pro stránku i dokument. **Kdo už má `000012` spuštěnou, musí ji vrátit a spustit znovu;** přijde jen o stránky a dokumenty, audit zůstane.
-- **„Jak poznám násilí“ je v adminu skrytá** (`is_hidden_page`), protože web její text zatím neukazuje. **Úkol 15 ji musí vrátit.**
+- **„Jak poznám násilí“** byla v adminu skrytá, dokud web její text neukazoval; vrátil ji úkol 15.
 - Kontrolní seznam upozorňuje, že server obsah PDF nečte, takže nenajde osobní údaje ani pracovní verzi. Podnadpis H3 před prvním H2 ukáže varování. Systémové stránky nejdou smazat, použitý dokument také ne; stažení z webu vyjmenuje místa, odkud odkaz zmizí.
 - **Při stažení i smazání zveřejněné stránky** dialog nabízí předem zaškrtnuté „Stáhnout z webu i přílohy“; přílohy použité i jinde vyjmenuje a nechá na webu.
 - Všechny nové hlášky API mají český překlad, i hláška o neopravitelném formátování u článků, Kdo jsme a Kontaktů.
@@ -239,6 +251,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Produkční migrace a kontrolu verze zajišťují `/bin/api migrate` a `/bin/api migrate status`; první účet založí `/bin/api bootstrap-admin`. Statický admin má produkční Dockerfile a nginx se SPA fallbackem (commit `c3de891`, ověřeno v lokálním Dockeru).
 - `/health` ověřuje, že HTTP server odpovídá. Pro Railway nastav `/ready`: kontroluje dostupnost PostgreSQL, Valkey a S3 bucketu souběžně s celkovým limitem 2 s. Odpověď nemá tělo (`200` nebo `503`); podrobnost je jen v logu. Ověřeno na izolovaných lokálních službách. Před nasazením otestovat zálohu a obnovu databáze i objektů.
 - **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) ani neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše). Zaseknuté API nesmí zdržet úvod ani žádnou stránku s linkou pomoci: klient API na webu musí mít časový limit (3 s, `AbortSignal.timeout`), po vypršení se sekce chová jako při chybě API a sekce se načítají souběžně, aby se limity nesčítaly. Ověřují to testy loaderů; hotovo v úkolu 9. Z ukázkových dat zbývají zpětné vazby a mediální výstupy (úkoly 17 a 18, nebo sekce skrýt).
+- **Podmínka spuštění:** admin varuje při odchodu z formuláře s neuloženými změnami (`beforeNavigate`). Dnes to chybí u článků, kurzů, Kdo jsme, kontaktů, stránek a dokumentů, výročních zpráv i roků podpory, projektů a poskytovatelů; v detailu roku se neuložené složení projektů ztratí bez upozornění.
 - Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Ukázkové články web od úkolu 9 nezobrazuje; ukázková data mají jen zpětné vazby a mediální výstupy.
 
 ## Odložené
@@ -249,7 +262,8 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Angličtina nosných stránek je navržená ve fázi 2 ([06](06-navrh-faze-2.md), kap. 2). Angličtina Aktualit a automatický překlad jsou dál odložené.
 - Admin seznam nemá celkový počet z API; čte po 100 položkách pro každý stav. Při růstu zvážit běžné stránkování.
 - Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
-- Admin: varování před opuštěním stránky s neuloženými změnami (`beforeNavigate`) chybí u článků, kurzů, Kdo jsme, výročních zpráv i roků podpory, projektů a poskytovatelů (v detailu roku se neuložené složení projektů ztratí bez upozornění) (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
+- Admin: datum konce projektu se při neúplném zadání uloží prázdné bez upozornění.
+- Web: větev `preview` potřebuje `entries` pro `/informace/[page_slug]`.
 - Admin: úvodní stránka `/` má jen nadpis; přesměrování na články, nebo jednoduchý přehled (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
 - Admin: toasty nejsou vyzkoušené se skutečnou čtečkou obrazovky (VoiceOver, NVDA); ověřeno jen ARIA strukturou a klávesnicí v Playwright.
 - [Otevřené otázky](03-otevrene-otazky.md) evidují zbývající produkční otázky a možná rozšíření Aktualit. Kroky nasazení jsou v [postupu pro Railway](../../deploy/railway/README.md).
