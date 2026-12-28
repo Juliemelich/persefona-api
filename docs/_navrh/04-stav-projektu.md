@@ -254,6 +254,30 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - **Podmínka spuštění:** admin varuje při odchodu z formuláře s neuloženými změnami (`beforeNavigate`). Dnes to chybí u článků, kurzů, Kdo jsme, kontaktů, stránek a dokumentů, výročních zpráv i roků podpory, projektů a poskytovatelů; v detailu roku se neuložené složení projektů ztratí bez upozornění.
 - Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Ukázkové články web od úkolu 9 nezobrazuje; ukázková data mají jen zpětné vazby a mediální výstupy.
 
+## Úkol: oddělená testovací databáze pro integrační testy API
+
+Zapsáno 2026-12-28, neprovedeno. Doporučení: samostatný malý úkol hned po úkolu 16, nečekat na spuštění.
+
+**Dnešní stav:** `make test-integration` čte `DB_CONNECTION_STRING` z `.env`, tedy vývojovou databázi `persefona` na portu 5434, a stejný vývojový Valkey. Produkce ohrožená není, `database.OpenLocalDB` jinou než lokální databázi odmítne.
+
+- Bez trvalé stopy (transakce, kterou test vrátí): `courses`, `support`, `pages`.
+- **Skutečně zapisují a na konci po sobě uklízejí:** `aboutpage`, `contactspage`, `services`, `annualreports` a `server` (kurzy).
+
+**Riziko:**
+
+1. **Ztráta lokálního obsahu.** Testy Kdo jsme a Kontaktů po dobu běhu přepíšou text stránky a smažou její překlady; původní obsah drží jen v paměti. Když se běh přeruší (Ctrl+C, časový limit, pád), úklid neproběhne a zůstane testovací obsah. Lokální data jsou přitom jediná kopie.
+2. **Souběh s adminem.** Co redaktorka v té chvíli uloží, úklid přepíše původním stavem. Web mezitím ukazuje testovací text.
+3. **Závislost na datech.** Výsledek testu se mění podle toho, co je zrovna v databázi (tak selhal `TestSystemPagesKeepTheirSlugAndCannotBeDeleted`, když byla stránka publikovaná).
+
+**Návrh:**
+
+- ve stejném kontejneru druhá databáze `persefona_test`; založí ji `make test-integration`, když chybí, a pustí na ní migrace. Nový kontejner ani volume není potřeba;
+- testy čtou jen `TEST_DB_CONNECTION_STRING` a odmítnou databázi, jejíž název nekončí na `_test`. Tím se vývojová databáze nedá zasáhnout ani omylem;
+- pro Valkey oddělené číslo databáze;
+- jednou ověřit, že testy projdou nad prázdnou databází, jen s migracemi. Stejný postup pak použije CI (backlog v [00](00-pracovni-postup.md)).
+
+**Do té doby:** během `make test-integration` nic neukládat v adminu, běh nepřerušovat a předtím si případně udělat zálohu (`pg_dump`).
+
 ## Odložené
 
 - Výroční zprávy: archivní stránka (adresa `/vyrocni-zpravy` dnes vede na sekci Kdo jsme); hlubší kontrola PDF na škodlivý obsah (rozhodnutí v [03](03-otevrene-otazky.md)); odstranění metadat PDF (autor, název) API nedělá, admin na ně jen upozorňuje.
