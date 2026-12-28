@@ -13,14 +13,27 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - `persefona-admin`: `main` na `0d63b1b` (sloučený úkol 8).
 - Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
 - Úkol 11 (`feat/i18n-foundation`) je sloučený ve všech třech repech.
-- Rozpracovaná větev `feat/contacts-page` (úkol 12) ve všech třech repech, lokálně; hotová, čeká na push a sloučení uživatelky v pořadí API → web → admin. Další v pořadí je úkol 13 (bezpečné psaní online), který čeká na K8.
+- Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
+- Rozpracovaná větev `feat/safe-chat-entry` (úkol 13) ve webu a v API repu (jen dokumentace), lokálně; hotová, čeká na push a sloučení uživatelky. Další v pořadí je úkol 14 (stránky a dokumenty).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 13: bezpečné psaní online (`feat/safe-chat-entry`)
+
+Hotovo 2026-12-28 podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 4, čeká na sloučení. Jen web, v API repu jen dokumentace. **Texty obou stránek musí před spuštěním schválit organizace** (K9), hlavně část o sledovaném zařízení.
+
+- **`/napsat-online` a `/en/write-to-us`** (angličtina za vypínačem): sdílené zařízení, e-mail, telefon a kontakt pro zvládání vzteku. U každé cesty stojí, co po sobě zanechá, s odkazem na návod.
+- **`/jak-skryt-navstevu` a `/en/hide-your-visit`:** Rychlý odchod, anonymní okno, historie, soubory a PDF, chat (skrytá část), e-maily, hovory, sledované zařízení. Kroky pro jednotlivé prohlížeče jsou v `<details>`: fungují bez JavaScriptu a nic nepřidají do historie. Kotvy jsou neutrální a pevné, `#cast-1` až `#cast-8` (anglicky `#part-…`); skrytá část 5 číslování nemění.
+- **Chat je vypnutý:** `CHAT_URL` v `site.ts` je prázdné a web se o chatu nikde nezmiňuje. Adresu smí použít jen `WriteToUs.svelte`, hlídá to test; ostatní texty se řídí příznakem `CHAT_ENABLED`. `CHAT_HOURS` je `null`, dokud organizace nepotvrdí dobu odpovědi.
+- **Podmínky zapnutí chatu:** 1. K8 (citlivé údaje), 2. adresa a nastavení podle K9 a 06, kap. 4.4, 3. prohlédnout skutečnou stránku chatu v nástrojích prohlížeče a **znovu ověřit kroky pro mazání dat webu** v části 5; pro Edge a iPhone zatím chybí.
+- **Opravené tvrzení o Rychlém odchodu:** popisek pro čtečky sliboval, že stránka „nezůstane v historii prohlížeče“. Není to pravda, ověřeno v Chromiu: `location.replace` nahradí jen aktuální krok pro tlačítko Zpět, všechny navštívené adresy v historii zůstanou a Zpět může vést na předchozí stránku webu. Opraveno ve slovnících, v komentáři `app.html` a v docs/02 webu.
+- **Návody** vycházejí z nápovědy výrobců k 2026-12-28. Ručně zbývá ověřit: smazání jedné stránky v Safari na Macu a v Edgi, smazání souboru v aplikaci Soubory na iPhonu, „Vymazat data pro konkrétní stránky“ ve Firefoxu a anglický název „Select Websites“ v Safari na iPhonu. Prohlížeče se mění, návody je vhodné projít aspoň jednou ročně.
+- **Pro úkol 14, část A** (před spuštěním): API při uložení srovná HTML, viz 06, kap. 11.
+
 ## Úkol 12: kontakty a navigace (`feat/contacts-page`)
 
-Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 3, čeká na sloučení. **Stránka zatím nemá obsah od organizace** (K12): úřední hodiny, cesta, terénní služby ani účet pro dary na webu nejsou vidět, dokud je někdo nezadá.
+Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 3, sloučeno. **Stránka zatím nemá obsah od organizace** (K12): úřední hodiny, cesta, terénní služby ani účet pro dary na webu nejsou vidět, dokud je někdo nezadá.
 
 - **API:** migrace `000011` (`contacts_page` s jedním řádkem a `contacts_page_translations`), veřejné `GET /v1/contacts-page`, admin `GET`/`PATCH` a překlad `PUT`, `DELETE`, `publish`, `unpublish`. Nový profil HTML „text se seznamy“ (`richtext.SanitizeListHTML`). Audit `contacts_page_updated` a události překladu.
 - **Angličtina Kontaktů odpovídá vždy `200`:** hodiny jsou společné, nepřeložená cesta a terénní služby se vynechají a poznámka k hodinám se bez aktuálního překladu pošle česky (`office_note_language`), aby nikdo nepřehlédl, že je zavřeno.
@@ -72,7 +85,7 @@ Hotovo 2026-12-27, sloučeno. Jen web, v API repu jen dokumentace.
 
 ## Úkol 10: návrh fáze 2 (`docs/phase-2-design`, sloučeno do `main`)
 
-Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; z něj jsou hotové úkoly 11 a 12. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Rozhodnutí U13–U28 (všude varianta a)) jsou zapsaná v 06, kap. 13.1; otázky K8–K20 čekají na organizaci ([03](03-otevrene-otazky.md), 12–24).
+Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; z něj jsou hotové úkoly 11 až 13. Obsah: angličtina pro šest stránek (`/en/…`, překlady v samostatných tabulkách, tabulky fáze 1 se nemění), kontakty a pátá položka navigace, bezpečný vstup do chatu Smartsupp, stránky a dokumenty se sdílenou knihovnou PDF, pojmy (pracovní texty v příloze A), služby, Vzdělávání se zpětnými vazbami, mediální výstupy a rozdělení na úkoly 11–19. Rozhodnutí U13–U28 (všude varianta a)) jsou zapsaná v 06, kap. 13.1; otázky K8–K20 čekají na organizaci ([03](03-otevrene-otazky.md), 12–24).
 
 - **Pořadí úkolů:** 9 → Linka pomoci na mobilu → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18 → 19.
 - **Nejdřív vyřešit K8:** smlouva Smartsupp vylučuje zvláštní kategorie osobních údajů. Bez posouzení web chat nenabídne.
