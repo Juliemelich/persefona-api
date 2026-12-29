@@ -531,6 +531,75 @@
                 },
                 "type": "object"
             },
+            "AdminCourseFeedback": {
+                "properties": {
+                    "consent_confirmed": {
+                        "example": true,
+                        "type": "boolean"
+                    },
+                    "consent_form": {
+                        "enum": [
+                            "paper",
+                            "email",
+                            "online_form"
+                        ],
+                        "example": "paper",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "consent_given_on": {
+                        "example": "2026-01-02",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "course": {
+                        "example": "Práce s agresí",
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    },
+                    "id": {
+                        "example": "7",
+                        "type": "string"
+                    },
+                    "is_on_website": {
+                        "example": false,
+                        "type": "boolean"
+                    },
+                    "position": {
+                        "example": 0,
+                        "type": "integer"
+                    },
+                    "published_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "quote": {
+                        "example": "Text citace bez uvozovek.",
+                        "type": "string"
+                    },
+                    "signature": {
+                        "example": "sociální pracovnice",
+                        "type": "string"
+                    },
+                    "status": {
+                        "enum": [
+                            "draft",
+                            "published"
+                        ],
+                        "example": "draft",
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "AdminDocument": {
                 "properties": {
                     "created_at": {
@@ -581,6 +650,53 @@
                     },
                     "used_in": {
                         "$ref": "#/components/schemas/DocumentUsage"
+                    }
+                },
+                "type": "object"
+            },
+            "AdminEducationPage": {
+                "properties": {
+                    "created_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
+                    },
+                    "photo_alt": {
+                        "example": "Prázdná učebna připravená na kurz",
+                        "type": "string"
+                    },
+                    "photo_url": {
+                        "example": "https://api.persefona.cz/images/pages/education/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/md.jpg",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "photo_url_large": {
+                        "example": "https://api.persefona.cz/images/pages/education/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/lg.jpg",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "published_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "status": {
+                        "enum": [
+                            "draft",
+                            "published"
+                        ],
+                        "example": "draft",
+                        "type": "string"
+                    },
+                    "steps": {
+                        "items": {
+                            "$ref": "#/components/schemas/EducationStep"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "updated_at": {
+                        "example": "2026-01-02T03:04:05Z",
+                        "type": "string"
                     }
                 },
                 "type": "object"
@@ -1434,6 +1550,83 @@
                 },
                 "type": "object"
             },
+            "CourseFeedback": {
+                "properties": {
+                    "course": {
+                        "example": "Práce s agresí",
+                        "type": "string"
+                    },
+                    "id": {
+                        "example": "7",
+                        "type": "string"
+                    },
+                    "quote": {
+                        "example": "Text citace bez uvozovek.",
+                        "type": "string"
+                    },
+                    "signature": {
+                        "example": "sociální pracovnice",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "CourseFeedbackOrderRequest": {
+                "properties": {
+                    "ids": {
+                        "example": [
+                            "7",
+                            "3",
+                            "12"
+                        ],
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "CourseFeedbackRequest": {
+                "properties": {
+                    "consent_confirmed": {
+                        "example": true,
+                        "type": "boolean"
+                    },
+                    "consent_form": {
+                        "enum": [
+                            "paper",
+                            "email",
+                            "online_form"
+                        ],
+                        "example": "paper",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "consent_given_on": {
+                        "example": "2026-01-02",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "course": {
+                        "example": "Práce s agresí",
+                        "maxLength": 120,
+                        "type": "string"
+                    },
+                    "quote": {
+                        "example": "Text citace bez uvozovek.",
+                        "maxLength": 400,
+                        "type": "string"
+                    },
+                    "signature": {
+                        "example": "sociální pracovnice",
+                        "maxLength": 80,
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "CourseMinimal": {
                 "properties": {
                     "field": {
@@ -1644,6 +1837,65 @@
                     },
                     "title": {
                         "example": "Stížnosti",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "EducationPage": {
+                "properties": {
+                    "photo_alt": {
+                        "example": "Prázdná učebna připravená na kurz",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "photo_url": {
+                        "example": "https://api.persefona.cz/images/pages/education/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/md.jpg",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "photo_url_large": {
+                        "example": "https://api.persefona.cz/images/pages/education/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/lg.jpg",
+                        "type": "string",
+                        "x-nullable": true
+                    },
+                    "steps": {
+                        "items": {
+                            "$ref": "#/components/schemas/EducationStep"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "EducationPageRequest": {
+                "properties": {
+                    "photo_alt": {
+                        "example": "Prázdná učebna připravená na kurz",
+                        "maxLength": 300,
+                        "type": "string"
+                    },
+                    "steps": {
+                        "items": {
+                            "$ref": "#/components/schemas/EducationStep"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "EducationStep": {
+                "properties": {
+                    "text": {
+                        "example": "Kurzy vedeme po celé ČR.",
+                        "maxLength": 400,
+                        "type": "string"
+                    },
+                    "title": {
+                        "example": "Přijedeme k vám",
+                        "maxLength": 60,
                         "type": "string"
                     }
                 },
@@ -2094,10 +2346,26 @@
                 },
                 "type": "object"
             },
+            "Response-AdminCourseFeedback": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/AdminCourseFeedback"
+                    }
+                },
+                "type": "object"
+            },
             "Response-AdminDocument": {
                 "properties": {
                     "data": {
                         "$ref": "#/components/schemas/AdminDocument"
+                    }
+                },
+                "type": "object"
+            },
+            "Response-AdminEducationPage": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/AdminEducationPage"
                     }
                 },
                 "type": "object"
@@ -2174,6 +2442,14 @@
                 },
                 "type": "object"
             },
+            "Response-EducationPage": {
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/EducationPage"
+                    }
+                },
+                "type": "object"
+            },
             "Response-Page": {
                 "properties": {
                     "data": {
@@ -2211,6 +2487,18 @@
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/AdminCourse"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "Response-array_AdminCourseFeedback": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/AdminCourseFeedback"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -2307,6 +2595,18 @@
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/ArticleMinimal"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "type": "object"
+            },
+            "Response-array_CourseFeedback": {
+                "properties": {
+                    "data": {
+                        "items": {
+                            "$ref": "#/components/schemas/CourseFeedback"
                         },
                         "type": "array",
                         "uniqueItems": false
@@ -2651,7 +2951,7 @@
         },
         "/images/{key}": {
             "get": {
-                "description": "Streams a generated image variant. The path is the variant key that cover_image_url, photo_url or funder_logo_url points to (PUBLIC_IMAGES_BASE_URL is this route's base, e.g. https://api.persefona.cz/images). Only generated article cover variants (articles/\u003cid\u003e/\u003cuuid\u003e/card|detail.jpg) and \"Kdo jsme\" photo variants (pages/about/\u003cuuid\u003e/md|lg.jpg), served as image/jpeg, and funder logos (funders/\u003cid\u003e/\u003cuuid\u003e/logo.png), served as image/png, are served; any other key is not found. Responses are immutable and cacheable for a year; a matching If-None-Match returns 304.",
+                "description": "Streams a generated image variant. The path is the variant key that cover_image_url, photo_url or funder_logo_url points to (PUBLIC_IMAGES_BASE_URL is this route's base, e.g. https://api.persefona.cz/images). Only generated article cover variants (articles/\u003cid\u003e/\u003cuuid\u003e/card|detail.jpg) and page photo variants of \"Kdo jsme\" and \"Vzdělávání\" (pages/about|education/\u003cuuid\u003e/md|lg.jpg), served as image/jpeg, and funder logos (funders/\u003cid\u003e/\u003cuuid\u003e/logo.png), served as image/png, are served; any other key is not found. Responses are immutable and cacheable for a year; a matching If-None-Match returns 304.",
                 "parameters": [
                     {
                         "description": "Variant key, e.g. articles/42/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/card.jpg",
@@ -5882,6 +6182,722 @@
                 ]
             }
         },
+        "/v1/admin/course-feedbacks": {
+            "get": {
+                "description": "Returns the drafts and published quotes in the order set by staff. is_on_website is false for a published quote beyond the first 6.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_AdminCourseFeedback"
+                                }
+                            }
+                        },
+                        "description": "Feedbacks retrieved"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "List course feedbacks (admin)",
+                "tags": [
+                    "admin-course-feedbacks"
+                ]
+            },
+            "post": {
+                "description": "Creates a draft at the end of the order. The quote is required (at most 400 characters, plain text without quotation marks); the signature (at most 80, a profession or a general description, never a name) and the course (at most 120) can wait until publishing. consent_given_on is a date from 2005 to today, consent_form is paper, email or online_form. consent_confirmed true states that the participant consented in writing to exactly these texts and requires both. The document itself stays with the organisation.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourseFeedbackRequest",
+                                "summary": "request",
+                                "description": "Feedback"
+                            }
+                        }
+                    },
+                    "description": "Feedback",
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourseFeedback"
+                                }
+                            }
+                        },
+                        "description": "Draft created"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body or field values"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Create course feedback draft (admin)",
+                "tags": [
+                    "admin-course-feedbacks"
+                ]
+            }
+        },
+        "/v1/admin/course-feedbacks/order": {
+            "put": {
+                "description": "ids must list every quote (drafts and published) exactly once, as decimal strings in the new order. A malformed list is 400 on ids; a list that does not match the stored quotes is 409. Returns the list in the new order. updated_at is not changed.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourseFeedbackOrderRequest",
+                                "summary": "request",
+                                "description": "Feedback IDs in the new order"
+                            }
+                        }
+                    },
+                    "description": "Feedback IDs in the new order",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_AdminCourseFeedback"
+                                }
+                            }
+                        },
+                        "description": "Order saved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body or list"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Feedback list changed"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Reorder course feedbacks (admin)",
+                "tags": [
+                    "admin-course-feedbacks"
+                ]
+            }
+        },
+        "/v1/admin/course-feedbacks/{id}": {
+            "delete": {
+                "description": "Removes a draft or published quote for good, with the signature, the course and the data of the consent; it cannot be restored. The one step to take when the participant withdraws the consent. Only an audit event with the ID stays, without any of the texts.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Feedback ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Feedback deleted"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid feedback ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Feedback not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Withdraw consent and delete course feedback (admin)",
+                "tags": [
+                    "admin-course-feedbacks"
+                ]
+            },
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Feedback ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourseFeedback"
+                                }
+                            }
+                        },
+                        "description": "Feedback retrieved"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid feedback ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Feedback not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Get course feedback (admin)",
+                "tags": [
+                    "admin-course-feedbacks"
+                ]
+            },
+            "put": {
+                "description": "Replaces the texts and the consent of a draft or published quote. consent_confirmed is about the texts of this request: a client must ask for it again after every change of a text. A draft saved without it loses an earlier confirmation; a published quote is refused without it (\"Confirm the written consent to exactly this text.\") and must stay complete and without the marker [PRACOVNÍ TEXT]. Saving unchanged content changes nothing.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Feedback ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourseFeedbackRequest",
+                                "summary": "request",
+                                "description": "Feedback"
+                            }
+                        }
+                    },
+                    "description": "Feedback",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourseFeedback"
+                                }
+                            }
+                        },
+                        "description": "Feedback updated"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid feedback ID, request body or field values"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Feedback not found"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Update course feedback (admin)",
+                "tags": [
+                    "admin-course-feedbacks"
+                ]
+            }
+        },
+        "/v1/admin/course-feedbacks/{id}/publish": {
+            "post": {
+                "description": "Requires the quote, the signature and the course, no marker [PRACOVNÍ TEXT] in them, and a confirmed consent.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Feedback ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourseFeedback"
+                                }
+                            }
+                        },
+                        "description": "Feedback published"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid feedback ID, missing text or consent, or working text marker"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Feedback not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Feedback is already published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Publish course feedback (admin)",
+                "tags": [
+                    "admin-course-feedbacks"
+                ]
+            }
+        },
+        "/v1/admin/course-feedbacks/{id}/unpublish": {
+            "post": {
+                "description": "Hides the quote but keeps it stored. When the participant withdraws the consent, delete the quote instead.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Feedback ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminCourseFeedback"
+                                }
+                            }
+                        },
+                        "description": "Feedback unpublished"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid feedback ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Feedback not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Feedback is not published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Unpublish course feedback (admin)",
+                "tags": [
+                    "admin-course-feedbacks"
+                ]
+            }
+        },
         "/v1/admin/courses": {
             "get": {
                 "description": "Returns non-deleted drafts and published courses in the public order: position ascending, then id ascending.",
@@ -7637,6 +8653,492 @@
                 "summary": "Unpublish document (admin)",
                 "tags": [
                     "admin-documents"
+                ]
+            }
+        },
+        "/v1/admin/education-page": {
+            "get": {
+                "description": "Returns the editable parts of „Vzdělávání“, draft or published.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminEducationPage"
+                                }
+                            }
+                        },
+                        "description": "Education page retrieved"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Get education page (admin)",
+                "tags": [
+                    "admin-education-page"
+                ]
+            },
+            "patch": {
+                "description": "Changes only the fields present in the body; null is a 400 error on that field (\"Must not be null.\"). steps is sent whole, at most 8 items with a title (at most 60 characters, unique letter case aside) and a text (at most 400 characters), both plain text and required. photo_alt (at most 300 characters) can be changed only while there is a photo and must not be empty then. A published page is changed on the website at once, so it must keep at least one item or a photo and must not contain the marker [PRACOVNÍ TEXT] (\"Remove the working text marker before publishing.\"). A body that changes nothing returns the page unchanged.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EducationPageRequest",
+                                "summary": "request",
+                                "description": "Changed fields"
+                            }
+                        }
+                    },
+                    "description": "Changed fields",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminEducationPage"
+                                }
+                            }
+                        },
+                        "description": "Education page updated"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request body or field values"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Update education page (admin)",
+                "tags": [
+                    "admin-education-page"
+                ]
+            }
+        },
+        "/v1/admin/education-page/image": {
+            "delete": {
+                "description": "Removes the photo with its alt text; also from a published page. Removing a missing photo is a no-op. The stored objects are deleted after the change is committed.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminEducationPage"
+                                }
+                            }
+                        },
+                        "description": "Photo removed"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Image storage unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Remove education page photo (admin)",
+                "tags": [
+                    "admin-education-page"
+                ]
+            },
+            "put": {
+                "description": "Accepts one JPEG, PNG or WebP image (detected from the file bytes, not the name or declared type) of at most 10 MiB and 8000×8000 pixels in the multipart field \"file\" and its alt text (required, at most 300 characters) in the field \"alt\". Stores freshly encoded JPEG variants, so no source metadata (Exif with GPS, XMP, IPTC) is kept, without cropping (md up to 960 px and lg up to 1920 px wide, aspect ratio kept, never enlarged) under new URLs and replaces any previous photo. On a published page the photo is public at once and the alt text must not contain the marker [PRACOVNÍ TEXT].",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "alt": {
+                                        "description": "Alt text of the photo (max 300 characters)",
+                                        "type": "string"
+                                    },
+                                    "file": {
+                                        "description": "Photo (JPEG, PNG or WebP, max 10 MiB, max 8000×8000 px)",
+                                        "format": "binary",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file",
+                                    "alt"
+                                ],
+                                "type": "object"
+                            }
+                        }
+                    },
+                    "description": "Photo (JPEG, PNG or WebP, max 10 MiB, max 8000×8000 px)",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminEducationPage"
+                                }
+                            }
+                        },
+                        "description": "Photo uploaded"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid or too large image, or missing alt text"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Image storage unavailable"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Upload education page photo (admin)",
+                "tags": [
+                    "admin-education-page"
+                ]
+            }
+        },
+        "/v1/admin/education-page/publish": {
+            "post": {
+                "description": "Requires at least one item or a photo and no marker [PRACOVNÍ TEXT] in any text.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminEducationPage"
+                                }
+                            }
+                        },
+                        "description": "Education page published"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Nothing to publish or working text marker"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Education page is already published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Publish education page (admin)",
+                "tags": [
+                    "admin-education-page"
+                ]
+            }
+        },
+        "/v1/admin/education-page/unpublish": {
+            "post": {
+                "description": "Takes the photo and the items off the website; the rest of „Vzdělávání“ stays.",
+                "parameters": [
+                    {
+                        "description": "Any non-empty value (CSRF protection)",
+                        "in": "header",
+                        "name": "X-Requested-With",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-AdminEducationPage"
+                                }
+                            }
+                        },
+                        "description": "Education page unpublished"
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Missing X-Requested-With header"
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Education page is not published"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "summary": "Unpublish education page (admin)",
+                "tags": [
+                    "admin-education-page"
                 ]
             }
         },
@@ -12116,6 +13618,37 @@
                 ]
             }
         },
+        "/v1/course-feedbacks": {
+            "get": {
+                "description": "Returns at most 6 published quotes of course participants in the order set by staff; an empty result is an empty array. Nothing about the consent is returned. The response must not be cached, so a withdrawn quote does not outlive its deletion.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-array_CourseFeedback"
+                                }
+                            }
+                        },
+                        "description": "Feedbacks retrieved"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "summary": "List published course feedbacks",
+                "tags": [
+                    "course-feedbacks"
+                ]
+            }
+        },
         "/v1/courses": {
             "get": {
                 "description": "Returns published, non-deleted courses ordered by their admin-controlled position, then by creation order. An empty result is an empty array. hours is a display string.",
@@ -12227,6 +13760,37 @@
                 "summary": "Get published course",
                 "tags": [
                     "courses"
+                ]
+            }
+        },
+        "/v1/education-page": {
+            "get": {
+                "description": "Returns the editable parts of „Vzdělávání“: the photo of a course and the items of „Jak kurzy probíhají“ in the order set by staff. Always 200: while the page is not published, steps is [] and the photo fields are null, the same as without content.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Response-EducationPage"
+                                }
+                            }
+                        },
+                        "description": "Education page retrieved"
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "summary": "Get education page",
+                "tags": [
+                    "education-page"
                 ]
             }
         },
