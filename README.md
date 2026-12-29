@@ -53,6 +53,7 @@ make seed-admin               # prompts for email, full name and password (hidde
 make seed-articles             # imports the public placeholder articles (local DB only)
 make seed-courses             # inserts the six sample courses as drafts (local DB only)
 make seed-services            # inserts the six services as drafts (local DB only)
+make seed-education           # fills the draft of the education page (local DB only)
 make dev                      # Air hot reload, http://localhost:3001
 ```
 
@@ -88,6 +89,7 @@ invitation, registration, role or password-reset flows exist.
 | `make seed-annual-reports` | Insert annual report drafts for 2022–2024 with small generated test PDFs (each page says it is a test file) into the local database and the local Garage; test data for development only. Refuses a non-local database or S3 endpoint, skips years that already have a report; audit as `system` |
 | `make seed-pages` | Insert drafts of the pages the organisation has to write (privacy policy, terms, standards, contract, complaints, house rules) into the local database: an outline of headings with the `[PRACOVNÍ TEXT]` marker and no legal text. Also fills the system page „Jak poznám násilí“ with the working text that waits for approval of the organisation (`cmd/seed-pages/recognise-violence.html`), with the same marker. Skips existing pages; audit as `system` |
 | `make seed-services` | Insert the six services the website used to carry in its code into the local database as drafts, with a working translation to English: `[PRACOVNÍ TEXT]` and `[WORKING DRAFT]` in the descriptions, no details. For development only; the texts wait for approval of the organisation. Skips a title the group already has, also a deleted one; audit as `system` |
+| `make seed-education` | Fill the empty draft of the education page in the local database with the four former website texts of "Jak kurzy probíhají", each with the `[PRACOVNÍ TEXT]` marker. Changes nothing once the page has content or was edited; audit as `system`. There is no seed of course feedbacks on purpose: no quote may be invented |
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
@@ -474,7 +476,8 @@ Request body: `{"field","title","lead","hours","meta","detail_lead","for_whom","
   title until the first publication and are then preserved, also after
   unpublishing. Concurrent conflicts on `uq_courses_slug` are retried; after
   five attempts the API answers `409`. Updates and state changes lock the row.
-- The slug `feedbacks` is reserved for a future course feedback endpoint; a
+- The slug `feedbacks` stays reserved (the website once asked for course
+  feedbacks there; they are at `/v1/course-feedbacks`); a
   course titled so gets `feedbacks-2`.
 - Publishing a published course or unpublishing a draft is `409`; missing or
   deleted courses are `404`.
@@ -676,6 +679,71 @@ reading. The documents of a tab are not here, they are the placements
   (`was_published`), `services_reordered` (`{group, count, ids}`, without a
   subject ID) and the `translation_*` events above.
 
+## Education page (Vzdělávání)
+
+Package `internal/educationpage`, migration `000014`. A single row
+(`education_page`, `id = 1`) with the items of "Jak kurzy probíhají" and one
+photo from a course. Unlike "Kdo jsme" it has a draft: the migration inserts it
+empty and the staff publish it. The other texts of the page stay in the website
+code; courses and documents (placement `education`) have their own endpoints.
+Czech only.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /v1/education-page` | Public, always `200`: `steps: [{title, text}]`, `photo_url` (md), `photo_url_large` (lg), `photo_alt`. A draft answers with `steps: []` and `null` photo fields |
+| `GET`, `PATCH /v1/admin/education-page` | Detail with `status`; change `steps` (sent whole) and `photo_alt`; a missing field is not changed, a body that changes nothing writes no audit event |
+| `POST /v1/admin/education-page/publish`, `/unpublish` | `409` when already in that state |
+| `PUT`, `DELETE /v1/admin/education-page/image` | Upload the photo (`multipart/form-data` with `file` and `alt`) or remove it |
+
+- **Items**: at most 8, `title` (60 characters, unique) and `text` (400), plain
+  text. **Publishing** needs an item or a photo and no working text marker; a
+  published page must stay that way.
+- **Photo**: the `page_photo` profile and limits of
+  [Kdo jsme](#about-page-kdo-jsme) (JPEG, PNG or WebP, 10 MiB, 8000×8000 px).
+  The alt text is sent with every upload, because it describes that photo, and
+  it is cleared when the photo is removed. The photo is always encoded again,
+  so EXIF with the position, XMP, IPTC and comments never reach the storage
+  (`internal/images/metadata_test.go`). Keys `pages/education/{uuid}/md.jpg`
+  and `lg.jpg`. As with article covers, the photo of a draft can be opened by
+  whoever knows its random address, and browsers may keep a removed photo.
+- **Audit** (subject `education_page`, ID 1): `education_page_updated`
+  (`changed_fields`), `education_page_published`, `education_page_unpublished`,
+  `education_page_photo_uploaded` (entity `image`, `{replaced, alt_changed}`)
+  and `education_page_photo_removed` (entity `image`).
+
+## Course feedbacks (zpětné vazby ke kurzům)
+
+Package `internal/coursefeedbacks`, migration `000014`. Real quotes of course
+participants, published only with their written consent. The consent itself stays
+with the organisation; here is only its date, its form and the confirmation that
+it covers exactly this text. A quote is signed by a profession or a general
+description, never by a name.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /v1/course-feedbacks` | Public: `{id, quote, signature, course}` of the first 6 published feedbacks, `Cache-Control: no-store` so that a withdrawn quote does not stay in a cache |
+| `GET`, `POST /v1/admin/course-feedbacks` | List in the order of the website (`is_on_website` marks those among the first 6); create a draft at the end |
+| `GET`, `PUT`, `DELETE /v1/admin/course-feedbacks/{id}` | Detail; replace all fields; **delete the row for good** (`204`) |
+| `POST /v1/admin/course-feedbacks/{id}/publish`, `/unpublish` | `409` when already in that state |
+| `PUT /v1/admin/course-feedbacks/order` | `{ids}`: every feedback exactly once; `409` when the list changed meanwhile |
+
+- **Fields**: `quote` (required, 400 characters), `signature` (80), `course`
+  (120, a text and not a reference), `consent_given_on` (`YYYY-MM-DD`, 2005 to
+  today), `consent_form` (`paper`, `email` or `online_form`) and
+  `consent_confirmed`.
+- **Publishing** needs all of them and no working text marker; the database
+  checks the consent too. Changing the quote, signature or course of a published
+  feedback is refused without `consent_confirmed: true` for the new text.
+- **Withdrawn consent** is `DELETE`, a hard delete, not the soft delete of
+  articles, courses or services. Nothing of the text stays in the tables. It stays in database backups
+  until they expire, see `docs/_navrh/03-otevrene-otazky.md`, question 2.
+- **Audit** (subject = entity = `course_feedback`): `course_feedback_created`,
+  `course_feedback_updated` (`changed_fields`, names only),
+  `course_feedback_published`, `course_feedback_unpublished`,
+  `course_feedback_deleted` (`{was_published}`) and `course_feedbacks_reordered`
+  (`{count, ids}`, without IDs of subject and entity). The quote, the signature,
+  the course and the consent never appear in the audit or in logs.
+
 ## Annual reports (výroční zprávy)
 
 One report per year from 1990 to the current year (`annual_reports`,
@@ -849,8 +917,8 @@ staff session and `X-Requested-With`, and return the updated article (`200`).
 
 `GET /images/{key}` is public (no session, no `X-Requested-With`). It serves
 only generated variant keys: article covers (`articles/{id}/{uuid}/card.jpg`
-or `detail.jpg`) and the "Kdo jsme" photo (`pages/about/{uuid}/md.jpg` or
-`lg.jpg`); everything else is `404`. Responses are `image/jpeg` with
+or `detail.jpg`) and the photos of "Kdo jsme" and "Vzdělávání" (`pages/about/{uuid}/md.jpg` or
+`lg.jpg`, `pages/education/…`); everything else is `404`. Responses are `image/jpeg` with
 `Content-Length`, `ETag`, `X-Content-Type-Options: nosniff` and
 `Cache-Control: public, max-age=31536000, immutable`; a matching
 `If-None-Match` returns `304`. Missing objects are `404`, storage problems

@@ -210,7 +210,7 @@ Formát odpovědí webu je vždy `{ data: … }`, stejně jako v API.
 - **Typ:** `types/feedback.ts`: `Feedback { id, quote, role, course }`. `course` je název kurzu jako text (ne vazba), `role` je profese, nikdy jméno.
 - **Web:** 3 karty na `/vzdelavani`, bez detailu, slugu, řazení a filtru (vypíše, co přijde).
 - **Endpoint:** `GET /v1/courses/feedbacks` (`limit`). **API ho nemá.** Pozor: na `main` by požadavek padl do `GET /v1/courses/{slug}` se slugem `feedbacks` a vrátil 404. Kdyby někdy vznikl kurz se slugem `feedbacks`, endpoint by kolidoval; při implementaci volit jinou cestu (např. `/v1/course-feedbacks`) nebo slug rezervovat.
-- **Stav:** odloženo v `03-otevrene-otazky.md` (souhlasy, identifikovatelnost kombinace profese + kurz).
+- **Stav:** úkol 17, API hotové na `GET /v1/course-feedbacks` (pole `signature` místo `role`), web a admin zbývají. Zveřejnění čeká na K15 (`03-otevrene-otazky.md`, otázka 19).
 
 ### 4.3 Výroční zprávy
 

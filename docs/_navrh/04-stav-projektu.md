@@ -18,14 +18,22 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 14 (`feat/pages-documents`) je sloučený ve všech třech repech (API `3e093f2`, web `327be3d`, admin `8ec4a02`).
 - Úkol 15 (`feat/recognizing-violence`) je sloučený ve všech třech repech (API `822c0df`, web `8f776bf`, admin `33f3185`).
 - Úkol 16 (`feat/editable-services`) je sloučený ve všech třech repech (API `7ae074f`, web `7c7dac2`, admin `7124238`).
-- Rozpracovaná větev `chore/test-database` (úkol 16b), jen `persefona-api`: hotová, čeká na push a sloučení.
+- Úkol 16b (`chore/test-database`), jen `persefona-api`, je sloučený (`a0546a6`).
+- **Rozpracovaný úkol 17** (`feat/education-page` ve všech třech repech): hotová část A (API), zbývá B (web) a C (admin).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 17: Vzdělávání (`feat/education-page`)
+
+Rozpracováno, podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 8. **Žádná zpětná vazba se nezveřejní, dokud organizace neodpoví na K15** ([03](03-otevrene-otazky.md), otázka 19); „Jak kurzy probíhají“ čeká na potvrzení podmínek (K16, otázka 20).
+
+- **API (hotovo):** migrace `000014`; stránka s konceptem a fotkou (`/v1/education-page`), zpětné vazby (`/v1/course-feedbacks`), `make seed-education`. Odvolání souhlasu řádek skutečně smaže, audit nese jen názvy polí. Podrobnosti v README.
+- **Web a admin:** zatím beze změny. Web dál ukazuje vymyšlené ukázkové citace, dokud nebude hotová část B.
+
 ## Úkol 16b: oddělená testovací databáze (`chore/test-database`)
 
-Hotovo 2026-12-29, jen API repo, čeká na sloučení. Žádný test nečte ani nezapisuje vývojová data. Postup a pojistky jsou v README, „Integration tests“.
+Hotovo 2026-12-29, jen API repo, sloučeno. Žádný test nečte ani nezapisuje vývojová data. Postup a pojistky jsou v README, „Integration tests“.
 
 - **PostgreSQL:** databáze `persefona_test` ve stávajícím kontejneru, založí ji `make test-db` (volá ho `make test-integration`), migrace pouští testy samy. Databázi, jejíž název nekončí na `_test`, testy odmítnou. Testy s databází na sebe čekají, takže se neovlivňují.
 - **Valkey:** testy používají databázi 1, API databázi 0. **Garage** testy nepoužívají.

@@ -539,34 +539,39 @@ Testy: 1, 4 a 7 služeb ve skupině, prázdná skupina, dlouhý název a štítk
 
 ### 8.1 Stránka (singleton)
 
-`education_page` podle Kdo jsme: `photo_key`, `photo_alt` a `steps` JSONB (`{title, text}`, 0 až 8, název 60, text 400, bez duplicit). Fotka používá profil `page_photo` beze změny, klíč `pages/education/<uuid>/…`; admin upozorní: „Účastníci nesmí být poznat bez souhlasu.“ Endpointy a audit jako `about-page` (`education_page_updated`, `…_photo_uploaded`, `…_photo_removed`).
+Upřesněno a schváleno 2026-12-29 při úkolu 17.
 
-„Jak kurzy probíhají“: migrace vloží dnešní čtyři texty, stejně jako u Kdo jsme. Obsahují podmínky (90% účast, maturita, týdenní lhůty), které musí organizace potvrdit ([K16]). Podtitul „Čtyři věci, na které…“ se změní na text bez počtu.
+`education_page` podle Kdo jsme: `photo_key`, `photo_alt` a `steps` JSONB (`{title, text}`, 0 až 8, název 60, text 400, bez duplicit), navíc `published_at`. Fotka používá profil `page_photo` beze změny, klíč `pages/education/<uuid>/…`; metadata (EXIF s polohou, XMP, IPTC) se odstraní překódováním, alternativní text je povinný. Admin upozorní: bez rozpoznatelných účastníků, nebo jen s jejich souhlasem. Bez fotky se na webu nezobrazí ani prázdný rámeček.
 
-Dokumenty kurzů řeší umístění `education` (kap. 5.3). Text o vzdělávání, „Kurz na míru“ a hero zůstávají v kódu.
+„Jak kurzy probíhají“: **stránka má koncept a „Zveřejnit“**, na rozdíl od Kdo jsme. Texty obsahují podmínky (90% účast, maturita, týdenní lhůty), které musí organizace potvrdit ([K16]). Migrace proto vloží prázdný řádek, dnešní čtyři texty vloží jen `make seed-education` se značkou `[PRACOVNÍ TEXT]`. Podtitul „Čtyři věci, na které…“ se změní na „Na co se nejčastěji ptáte.“
+
+Dokumenty kurzů řeší umístění `education` (kap. 5.3). Ukážou se i bez zveřejněných kroků. Text o vzdělávání, „Kurz na míru“ a hero zůstávají v kódu.
 
 ### 8.2 Zpětné vazby
+
+Upřesněno a schváleno 2026-12-29 při úkolu 17.
 
 ```sql
 CREATE TABLE course_feedbacks (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     author_id INT NOT NULL REFERENCES staff (id) ON DELETE RESTRICT,
-    quote TEXT NOT NULL, role TEXT NOT NULL, course TEXT NOT NULL,
-    consent_confirmed_at TIMESTAMPTZ, consent_reference TEXT NOT NULL DEFAULT '',
-    position INT NOT NULL CHECK (position >= 0),
-    published_at, created_at, updated_at, deleted_at,
-    CHECK (published_at IS NULL OR consent_confirmed_at IS NOT NULL)
+    quote, signature, course TEXT NOT NULL,
+    consent_given_on DATE, consent_form TEXT,  -- paper | email | online_form
+    consent_confirmed_at TIMESTAMPTZ,
+    position INT NOT NULL, published_at, created_at, updated_at
+    -- bez deleted_at; zveřejněný řádek musí mít celý souhlas
 );
 ```
 
-- **Veřejně** `GET /v1/course-feedbacks` → `{id, quote, role, course}`. Mimo `/v1/courses/{slug}`; slug `feedbacks` zůstává rezervovaný. Kurz je text, ne vazba (citace platí, i když kurz z nabídky zmizí).
-- **Souhlas:** bez potvrzení „Máme písemný souhlas se zveřejněním“ nejde publikovat, hlídá API i databáze. `consent_reference` je interní značka, podle které organizace souhlas dohledá u sebe („dotazník 2026/14“). **Jméno ani kontakt do systému nepatří** a na web se značka neposílá. Změna citace, profese nebo kurzu potvrzení zruší a záznam stáhne, protože souhlas platí ke konkrétnímu znění.
-- **Neidentifikovatelnost:** profese i kurz dohromady mohou člověka prozradit, zvlášť z malé skupiny. Kontrolní seznam v adminu: obecná profese („sociální pracovnice“, ne „vedoucí terénního týmu“), bez pracoviště, města a data, bez příběhu klienta, kurz s dost účastníky (hranici určí [K15]). `role` nejvýš 60 znaků, `quote` 400.
-- **Odvolání souhlasu:** smazání vyprázdní citaci, profesi, kurz i značku ve stejné transakci a zůstane jen technický řádek s auditem (schváleno **[U28]** a)). Běžný soft delete by text uchovával dál.
-- Žádný veřejný formulář ani sběr přes web.
-- Pořadí `PUT …/order`, audit `course_feedback_*` bez textů. Web ukáže nejvýš 6.
+- **Veřejně** `GET /v1/course-feedbacks` → `{id, quote, signature, course}`, nejvýš 6 prvních. Mimo `/v1/courses/{slug}`; slug `feedbacks` zůstává rezervovaný. Kurz je text, ne vazba (citace platí, i když kurz z nabídky zmizí).
+- **Podpis bez jména:** jedno pole do 80 znaků s nápovědou „profese nebo obecné označení, bez jména“. Kdyby organizace v [K15] chtěla jména, změní se jen nápověda.
+- **Souhlas:** doklad je u organizace. Systém ukládá jen datum, formu a potvrzení, že souhlas platí přesně pro toto znění; bez nich nejde publikovat, hlídá API i databáze. Interní značka dokladu z původního návrhu se neukládá. Změna citace, podpisu nebo kurzu u zveřejněného záznamu se bez nového potvrzení odmítne.
+- **Neidentifikovatelnost:** profese i kurz dohromady mohou člověka prozradit, zvlášť z malé skupiny. Admin to připomene: obecná profese („sociální pracovnice“, ne „vedoucí terénního týmu“), bez pracoviště, města a data, bez příběhu klienta. Počet účastníků se neuvádí, dokud ho neurčí [K15]. `quote` nejvýš 400 znaků.
+- **Odvolání souhlasu:** řádek se **skutečně smaže** (změna **[U28]**), jedinou akcí „Odvolat souhlas a smazat“. „Stáhnout z webu“ je jen dočasné skrytí. V zálohách text zůstane do jejich vypršení, viz [03](03-otevrene-otazky.md), otázka 2.
+- Žádný veřejný formulář ani sběr přes web. Do odpovědi na [K15] se nic nezveřejní.
+- Pořadí `PUT …/order`, audit `course_feedback_*` jen s názvy změněných polí, nikdy s texty ani údaji o souhlasu.
 
-Přenos: `placeholder-feedbacks.ts` je vymyšlený, nepřenáší se nic a maže se i s fallbackem a stubem `courses.feedbacks()`. Testy: publikace bez souhlasu, změna textu po souhlasu, vyprázdnění při smazání, žádná interní pole ve veřejné odpovědi.
+Přenos: `placeholder-feedbacks.ts` je vymyšlený, nepřenáší se nic a maže se i s fallbackem a stubem `courses.feedbacks()`. Seed zpětné vazby nezakládá.
 
 ---
 
@@ -621,7 +626,7 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 | 14 | **Stránky a dokumenty** `feat/pages-documents` | **část A: srovnání HTML při uložení** (viz níže); knihovna, stránky, umístění, seed | `/informace`, sekce Dokumenty, patička, úklid prázdných stránek | společný seznam, dva formuláře, pořadí (kap. 5.7) |
 | 15 | **Jak poznám násilí** `feat/recognise-violence` | seed textů | stránka s obsahem a výzvou | znovu ukázat systémovou stránku (`is_hidden_page`) |
 | 16 | **Služby** `feat/editable-services` | kolekce, seed | karty z API, dialog | seznam, formulář, pořadí |
-| 17 | **Vzdělávání** `feat/education-content` | singleton, zpětné vazby | fotka, kroky, dokumenty, zpětné vazby z API | dvě obrazovky |
+| 17 | **Vzdělávání** `feat/education-page` | singleton, zpětné vazby | fotka, kroky, dokumenty, zpětné vazby z API | dvě obrazovky |
 | 18 | **Mediální výstupy** `feat/media-items` | kolekce | seznam z API | seznam a formulář |
 | 19 | **Angličtina: obsah a zapnutí** `feat/english-pages` | — | zbylých pět stránek, přepínač, `hreflang`, sitemap | — |
 
@@ -722,7 +727,7 @@ Doporučuji **a)**.
 
 **U28. Smazání zpětné vazby.** a) vyprázdnit texty · b) běžný soft delete. Doporučuji **a)**.
 
-**Rozhodnutí:** a).
+**Rozhodnutí:** a), 2026-12-29 změněno na **c) skutečné smazání řádku** (úkol 17): po odvolání souhlasu nemá v databázi zůstat ani datum a forma souhlasu. Co se stalo, dokládá audit bez textů.
 
 ### 13.2 Rozhoduje organizace
 
