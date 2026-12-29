@@ -139,7 +139,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 // Update replaces the content of an item.
 //
 //	@Summary		Update media item (admin)
-//	@Description	Replaces every field of a draft or published item, with the rules of creating. A published item must stay without the marker [PRACOVNÍ TEXT]. Saving unchanged content changes nothing.
+//	@Description	Replaces every field of a draft or published item, with the rules of creating. A published item must stay without the marker [PRACOVNÍ TEXT] or [WORKING DRAFT]. Saving unchanged content changes nothing.
 //	@Tags			admin-media
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"
@@ -166,7 +166,7 @@ func (h *Handlers) Update(w http.ResponseWriter, r *http.Request) {
 // Publish makes a draft public.
 //
 //	@Summary		Publish media item (admin)
-//	@Description	Refuses an item with the marker [PRACOVNÍ TEXT] in the outlet, title or kind.
+//	@Description	Refuses an item with the marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in the outlet, title or kind.
 //	@Tags			admin-media
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"

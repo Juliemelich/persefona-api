@@ -146,7 +146,7 @@ func publishErrors(t Texts, consentConfirmed bool, consentMessage string) fieldE
 	check := func(field, value, neededMessage string) {
 		if value == "" {
 			errs.add(field, neededMessage)
-		} else if translation.HasWorkingTextMarker(value) {
+		} else if translation.HasWorkingMarker(value) {
 			errs.add(field, translation.MsgWorkingText)
 		}
 	}

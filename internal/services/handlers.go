@@ -146,7 +146,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 // Update replaces the Czech texts and the group of a service.
 //
 //	@Summary		Update service (admin)
-//	@Description	Replaces the Czech texts and the group of a draft or published service. A published one must keep a title and a description and must not contain the marker [PRACOVNÍ TEXT] in any field ("Remove the working text marker before publishing."). A service moved to the other group goes to its end; otherwise the position is kept. Saving unchanged content changes nothing.
+//	@Description	Replaces the Czech texts and the group of a draft or published service. A published one must keep a title and a description and must not contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in any field ("Remove the working text marker before publishing."). A service moved to the other group goes to its end; otherwise the position is kept. Saving unchanged content changes nothing.
 //	@Tags			admin-services
 //	@Produce		json
 //	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"
@@ -173,7 +173,7 @@ func (h *Handlers) Update(w http.ResponseWriter, r *http.Request) {
 // Publish makes a draft service public.
 //
 //	@Summary		Publish service (admin)
-//	@Description	Requires a title and a description and no marker [PRACOVNÍ TEXT] in any field.
+//	@Description	Requires a title and a description and no marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in any field.
 //	@Tags			admin-services
 //	@Produce		json
 //	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"
@@ -281,7 +281,7 @@ func (h *Handlers) Reorder(w http.ResponseWriter, r *http.Request) {
 // UpdateTranslation stores the whole translation of a service.
 //
 //	@Summary		Save service translation (admin)
-//	@Description	Stores the whole translation; without one, a draft is created. Every field is required ("Field is required." when missing or null), but a draft may leave them empty. The limits are those of the Czech texts. Saving marks the translation as up to date with the current Czech texts. A published translation must keep a title and a description and must not contain the marker [WORKING DRAFT] in any field. Saving unchanged content changes nothing.
+//	@Description	Stores the whole translation; without one, a draft is created. Every field is required ("Field is required." when missing or null), but a draft may leave them empty. The limits are those of the Czech texts. Saving marks the translation as up to date with the current Czech texts. A published translation must keep a title and a description and must not contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in any field. Saving unchanged content changes nothing.
 //	@Tags			admin-services
 //	@Produce		json
 //	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"
@@ -309,7 +309,7 @@ func (h *Handlers) UpdateTranslation(w http.ResponseWriter, r *http.Request) {
 // PublishTranslation makes the translation public.
 //
 //	@Summary		Publish service translation (admin)
-//	@Description	Requires a title and a description and no marker [WORKING DRAFT] in any field. The website shows the translation only while the Czech service is published too. An outdated translation can be published.
+//	@Description	Requires a title and a description and no marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in any field. The website shows the translation only while the Czech service is published too. An outdated translation can be published.
 //	@Tags			admin-services
 //	@Produce		json
 //	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"

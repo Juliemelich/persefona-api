@@ -142,7 +142,7 @@ func (s *Service) RemovePhoto(ctx context.Context, actorID int) (*EducationPage,
 // published: the photo is public at once.
 func checkPublicAlt(p *EducationPage, alt string) error {
 	var errs fieldErrors
-	if p.PublishedAt != nil && translation.HasWorkingTextMarker(alt) {
+	if p.PublishedAt != nil && translation.HasWorkingMarker(alt) {
 		errs.add("photo_alt", translation.MsgWorkingText)
 	}
 	return errs.err()

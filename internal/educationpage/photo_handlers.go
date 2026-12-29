@@ -27,7 +27,7 @@ var errUploadTooLarge = errors.New("upload is too large")
 // UploadPhoto replaces the photo of the page.
 //
 //	@Summary		Upload education page photo (admin)
-//	@Description	Accepts one JPEG, PNG or WebP image (detected from the file bytes, not the name or declared type) of at most 10 MiB and 8000×8000 pixels in the multipart field "file" and its alt text (required, at most 300 characters) in the field "alt". Stores freshly encoded JPEG variants, so no source metadata (Exif with GPS, XMP, IPTC) is kept, without cropping (md up to 960 px and lg up to 1920 px wide, aspect ratio kept, never enlarged) under new URLs and replaces any previous photo. On a published page the photo is public at once and the alt text must not contain the marker [PRACOVNÍ TEXT].
+//	@Description	Accepts one JPEG, PNG or WebP image (detected from the file bytes, not the name or declared type) of at most 10 MiB and 8000×8000 pixels in the multipart field "file" and its alt text (required, at most 300 characters) in the field "alt". Stores freshly encoded JPEG variants, so no source metadata (Exif with GPS, XMP, IPTC) is kept, without cropping (md up to 960 px and lg up to 1920 px wide, aspect ratio kept, never enlarged) under new URLs and replaces any previous photo. On a published page the photo is public at once and the alt text must not contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT].
 //	@Tags			admin-education-page
 //	@Accept			multipart/form-data
 //	@Produce		json

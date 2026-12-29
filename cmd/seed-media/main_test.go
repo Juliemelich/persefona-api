@@ -12,7 +12,7 @@ import (
 func TestSeedItemsAreMarkedTestData(t *testing.T) {
 	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
 	for _, item := range seedItems {
-		if !translation.HasWorkingTextMarker(item.Title) {
+		if !translation.HasWorkingMarker(item.Title) {
 			t.Errorf("%s: the marker must keep it from being published", item.URL)
 		}
 		if !strings.HasPrefix(item.Outlet, "Testovací ") || !strings.HasPrefix(item.URL, "https://example.com/testovaci-") {

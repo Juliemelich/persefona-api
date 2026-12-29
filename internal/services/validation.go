@@ -136,12 +136,11 @@ func prepareDetail(text string, errs *fieldErrors) string {
 }
 
 // publishable reports why a text cannot be public: the card would miss its
-// title or description, or a field still contains the working text marker of
-// its language.
-func publishable(c Content, hasMarker func(string) bool) error {
+// title or description, or a field still contains a working text marker.
+func publishable(c Content) error {
 	var errs fieldErrors
 	check := func(field, text string) {
-		if hasMarker(text) {
+		if translation.HasWorkingMarker(text) {
 			errs.add(field, translation.MsgWorkingText)
 		}
 	}

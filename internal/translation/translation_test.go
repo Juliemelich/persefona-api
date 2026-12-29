@@ -58,28 +58,18 @@ func TestSourceHash(t *testing.T) {
 	}
 }
 
-func TestHasWorkingDraftMarker(t *testing.T) {
-	for _, s := range []string{"[WORKING DRAFT]", "Text [working draft] text", "[WORKING\u00a0DRAFT]", "[ WORKING \n DRAFT ]"} {
-		if !HasWorkingDraftMarker(s) {
-			t.Errorf("%q must contain the marker", s)
+func TestHasWorkingMarker(t *testing.T) {
+	for _, s := range []string{
+		"[WORKING DRAFT]", "Text [working draft] text", "[WORKING\u00a0DRAFT]", "[ WORKING \n DRAFT ]",
+		"[PRACOVNÍ TEXT]", "Text [pracovní text] text", "[PRACOVNÍ\u00a0TEXT]",
+	} {
+		if !HasWorkingMarker(s) {
+			t.Errorf("%q must contain a marker", s)
 		}
 	}
-	for _, s := range []string{"", "a working draft of the law", "[draft]"} {
-		if HasWorkingDraftMarker(s) {
-			t.Errorf("%q must not contain the marker", s)
-		}
-	}
-}
-
-func TestHasWorkingTextMarker(t *testing.T) {
-	for _, s := range []string{"[PRACOVNÍ TEXT]", "Text [pracovní text] text", "[PRACOVNÍ\u00a0TEXT]"} {
-		if !HasWorkingTextMarker(s) {
-			t.Errorf("%q must contain the marker", s)
-		}
-	}
-	for _, s := range []string{"", "pracovní text zákona", "[WORKING DRAFT]"} {
-		if HasWorkingTextMarker(s) {
-			t.Errorf("%q must not contain the marker", s)
+	for _, s := range []string{"", "a working draft of the law", "[draft]", "pracovní text zákona"} {
+		if HasWorkingMarker(s) {
+			t.Errorf("%q must not contain a marker", s)
 		}
 	}
 }

@@ -112,26 +112,23 @@ func IsOutdated(storedHash, currentHash string) bool {
 	return storedHash != currentHash
 }
 
-// WorkingDraftMarker marks a working translation nobody has approved yet. It
-// blocks publishing and saving a published translation, so approving a text
-// means removing the marker on purpose.
-const WorkingDraftMarker = "[WORKING DRAFT]"
+// WorkingDraftMarker marks a working translation nobody has approved yet and
+// WorkingTextMarker its Czech original. A record with a draft refuses either of
+// them on publishing and on saving what is published, so approving a text means
+// removing the marker on purpose. A page that is always public has no draft, so
+// it refuses them on every save.
+const (
+	WorkingDraftMarker = "[WORKING DRAFT]"
+	WorkingTextMarker  = "[PRACOVNÍ TEXT]"
+)
 
-// WorkingTextMarker marks a Czech working text nobody has approved yet. A
-// record with a draft refuses it on publishing; a page that is always public
-// has no draft, so it refuses the marker on every save.
-const WorkingTextMarker = "[PRACOVNÍ TEXT]"
-
-// HasWorkingTextMarker is HasWorkingDraftMarker for WorkingTextMarker.
-func HasWorkingTextMarker(text string) bool {
-	return strings.Contains(squash(text), squash(WorkingTextMarker))
-}
-
-// HasWorkingDraftMarker reports whether plain text contains the marker,
-// ignoring letter case and whitespace. HTML must be converted with
-// richtext.PlainText first, so formatting inside the marker cannot hide it.
-func HasWorkingDraftMarker(text string) bool {
-	return strings.Contains(squash(text), squash(WorkingDraftMarker))
+// HasWorkingMarker reports whether plain text contains either marker, ignoring
+// letter case and whitespace. Both count in every language: a Czech marker left
+// in a translation is still a text nobody has approved. HTML must be converted
+// with richtext.PlainText first, so formatting inside the marker cannot hide it.
+func HasWorkingMarker(text string) bool {
+	squashed := squash(text)
+	return strings.Contains(squashed, squash(WorkingDraftMarker)) || strings.Contains(squashed, squash(WorkingTextMarker))
 }
 
 func squash(s string) string {

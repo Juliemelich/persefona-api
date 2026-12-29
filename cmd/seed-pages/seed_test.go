@@ -21,10 +21,10 @@ func TestSeedPagesAreValidWorkingTextsThatCannotBePublished(t *testing.T) {
 		if in.ContentHTML != req.ContentHTML {
 			t.Errorf("%s: the API would store different HTML: %q", seed.title, in.ContentHTML)
 		}
-		if !translation.HasWorkingTextMarker(in.Lead) {
+		if !translation.HasWorkingMarker(in.Lead) {
 			t.Errorf("%s: the lead must carry the marker", seed.title)
 		}
-		if !translation.HasWorkingTextMarker(in.ContentHTML) {
+		if !translation.HasWorkingMarker(in.ContentHTML) {
 			t.Errorf("%s: the text must carry the marker", seed.title)
 		}
 		if seed.contentHTML != "" {

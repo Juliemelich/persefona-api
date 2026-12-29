@@ -232,7 +232,7 @@ func TestSavingAPublishedTranslationKeepsItPublishable(t *testing.T) {
 	_, err := applyTranslation(page, translated(true), TranslationInput{
 		TextHTML: ptr("<p>[WORKING <strong>DRAFT</strong>] Text</p>"),
 		// The index is that of the request, although the blank label is dropped.
-		StatsLabels: &[]StatLabel{{SourceLabel: "a", Label: ""}, {SourceLabel: "b", Label: "[working draft] b"}},
+		StatsLabels: &[]StatLabel{{SourceLabel: "a", Label: ""}, {SourceLabel: "b", Label: "[pracovní text] b"}},
 		PhotoAlt:    ptr("Room [WORKING DRAFT]"),
 	})
 	got := fieldErrors(t, err)

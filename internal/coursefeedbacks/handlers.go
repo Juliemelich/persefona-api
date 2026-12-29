@@ -134,7 +134,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 // Update replaces the texts and the consent of a quote.
 //
 //	@Summary		Update course feedback (admin)
-//	@Description	Replaces the texts and the consent of a draft or published quote. The texts are compared with the stored ones (spaces aside). When the quote, the signature or the course changed, only confirm_consent true in this request confirms the consent to the new wording: without it a draft loses the earlier confirmation and a published quote is refused with 400 on consent_confirmed ("The text changed. Confirm the written consent to the new wording."). When they did not change, an omitted confirm_consent keeps the confirmation and false takes it back. A consent_confirmed sent back from a response is ignored. A published quote must stay complete and without the marker [PRACOVNÍ TEXT]. Saving unchanged content changes nothing.
+//	@Description	Replaces the texts and the consent of a draft or published quote. The texts are compared with the stored ones (spaces aside). When the quote, the signature or the course changed, only confirm_consent true in this request confirms the consent to the new wording: without it a draft loses the earlier confirmation and a published quote is refused with 400 on consent_confirmed ("The text changed. Confirm the written consent to the new wording."). When they did not change, an omitted confirm_consent keeps the confirmation and false takes it back. A consent_confirmed sent back from a response is ignored. A published quote must stay complete and without the marker [PRACOVNÍ TEXT] or [WORKING DRAFT]. Saving unchanged content changes nothing.
 //	@Tags			admin-course-feedbacks
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"
@@ -161,7 +161,7 @@ func (h *Handlers) Update(w http.ResponseWriter, r *http.Request) {
 // Publish makes a draft quote public.
 //
 //	@Summary		Publish course feedback (admin)
-//	@Description	Requires the quote, the signature and the course, no marker [PRACOVNÍ TEXT] in them, and a confirmed consent.
+//	@Description	Requires the quote, the signature and the course, no marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in them, and a confirmed consent.
 //	@Tags			admin-course-feedbacks
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"

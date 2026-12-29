@@ -78,7 +78,7 @@ func (h *Handlers) GetAdmin(w http.ResponseWriter, r *http.Request) {
 // Update changes the sent fields of the page.
 //
 //	@Summary		Update education page (admin)
-//	@Description	Changes only the fields present in the body; null is a 400 error on that field ("Must not be null."). steps is sent whole, at most 8 items with a title (at most 60 characters, unique letter case aside) and a text (at most 400 characters), both plain text and required. photo_alt (at most 300 characters) can be changed only while there is a photo and must not be empty then. A published page is changed on the website at once, so it must keep at least one item or a photo and must not contain the marker [PRACOVNÍ TEXT] ("Remove the working text marker before publishing."). A body that changes nothing returns the page unchanged.
+//	@Description	Changes only the fields present in the body; null is a 400 error on that field ("Must not be null."). steps is sent whole, at most 8 items with a title (at most 60 characters, unique letter case aside) and a text (at most 400 characters), both plain text and required. photo_alt (at most 300 characters) can be changed only while there is a photo and must not be empty then. A published page is changed on the website at once, so it must keep at least one item or a photo and must not contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT] ("Remove the working text marker before publishing."). A body that changes nothing returns the page unchanged.
 //	@Tags			admin-education-page
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"
@@ -103,7 +103,7 @@ func (h *Handlers) Update(w http.ResponseWriter, r *http.Request) {
 // Publish makes the page public.
 //
 //	@Summary		Publish education page (admin)
-//	@Description	Requires at least one item or a photo and no marker [PRACOVNÍ TEXT] in any text.
+//	@Description	Requires at least one item or a photo and no marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in any text.
 //	@Tags			admin-education-page
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"

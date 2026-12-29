@@ -24,7 +24,7 @@ func TestSeedServicesAreValidWorkingTextsThatCannotBePublished(t *testing.T) {
 		if !reflect.DeepEqual(in.Content, seed.cs) || !reflect.DeepEqual(en, seed.en) {
 			t.Errorf("%s: the API would store different texts", seed.cs.Title)
 		}
-		if !translation.HasWorkingTextMarker(in.Description) || !translation.HasWorkingDraftMarker(en.Description) {
+		if !strings.Contains(in.Description, translation.WorkingTextMarker) || !strings.Contains(en.Description, translation.WorkingDraftMarker) {
 			t.Errorf("%s: both descriptions must carry their marker", seed.cs.Title)
 		}
 		if in.DetailHTML != "" || en.DetailHTML != "" {

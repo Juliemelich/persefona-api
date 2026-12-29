@@ -13,7 +13,7 @@ func TestSeedStepsAreMarkedAndFitTheLimits(t *testing.T) {
 		t.Fatalf("got %d items", len(seedSteps))
 	}
 	for _, s := range seedSteps {
-		if !translation.HasWorkingTextMarker(s.Text) {
+		if !translation.HasWorkingMarker(s.Text) {
 			t.Errorf("%s: the marker must keep it from being published", s.Title)
 		}
 		if utf8.RuneCountInString(s.Title) > 60 || utf8.RuneCountInString(s.Text) > 400 || strings.TrimSpace(s.Text) != s.Text {

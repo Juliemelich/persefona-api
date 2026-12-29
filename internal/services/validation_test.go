@@ -86,17 +86,17 @@ func TestPrepareInputRejects(t *testing.T) {
 
 func TestPublishable(t *testing.T) {
 	marker := translation.WorkingTextMarker
-	checkErrors(t, publishable(Content{}, translation.HasWorkingTextMarker), map[string]string{
+	checkErrors(t, publishable(Content{}), map[string]string{
 		"title": "Title is required for publishing.", "description": "Description is required for publishing.",
 	})
 	// The marker counts also when formatting splits it.
 	checkErrors(t, publishable(Content{
-		Title: marker, Eyebrow: marker, Description: marker, Tags: []string{"a", marker}, DetailHTML: "<p>[PRACOVNÍ <strong>TEXT]</strong></p>",
-	}, translation.HasWorkingTextMarker), map[string]string{
+		Title: marker, Eyebrow: marker, Description: translation.WorkingDraftMarker, Tags: []string{"a", "[working draft] b"}, DetailHTML: "<p>[PRACOVNÍ <strong>TEXT]</strong></p>",
+	}), map[string]string{
 		"title": translation.MsgWorkingText, "eyebrow": translation.MsgWorkingText, "description": translation.MsgWorkingText,
 		"tags[1]": translation.MsgWorkingText, "detail_html": translation.MsgWorkingText,
 	})
-	if err := publishable(Content{Title: "A", Description: "B"}, translation.HasWorkingTextMarker); err != nil {
+	if err := publishable(Content{Title: "A", Description: "B"}); err != nil {
 		t.Error(err)
 	}
 }

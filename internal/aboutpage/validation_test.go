@@ -329,7 +329,7 @@ func TestApplyNullYearClearsOnlyWithoutFigures(t *testing.T) {
 func TestApplyRefusesTheWorkingTextMarker(t *testing.T) {
 	_, err := apply(basePage(), Patch{
 		TextHTML: ptr("<p>[PRACOVNÍ <strong>TEXT</strong>] Text</p>"),
-		Stats:    &[]Stat{{Value: "1", Label: "a"}, {Value: "2", Label: "[pracovní text] b"}},
+		Stats:    &[]Stat{{Value: "1", Label: "a"}, {Value: "2", Label: "[working draft] b"}},
 		PhotoAlt: ptr("Místnost [PRACOVNÍ TEXT]"),
 	}, testMaxYear)
 	got := fieldErrors(t, err)

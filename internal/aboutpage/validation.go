@@ -49,7 +49,7 @@ func apply(current *AboutPage, p Patch, maxYear int) (*AboutPage, error) {
 	// The page has no draft: whatever is saved is public at once.
 	checkMarker := func(field, text string) {
 		reported := slices.ContainsFunc(errs, func(e domain.ValidationError) bool { return e.Field == field })
-		if !reported && translation.HasWorkingTextMarker(text) {
+		if !reported && translation.HasWorkingMarker(text) {
 			add(field, translation.MsgWorkingText)
 		}
 	}

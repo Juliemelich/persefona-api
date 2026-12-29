@@ -16,7 +16,7 @@ import (
 // UpdateTranslation stores the whole translation of the page.
 //
 //	@Summary		Save about page translation (admin)
-//	@Description	Stores the whole translation; without one, a draft is created. All three fields are required ("Field is required." when missing or null), but a draft may leave them empty. text_html uses the same HTML profile and limits as the Czech text. stats_labels pairs a translated label (at most 120 characters, unique) with a figure by its Czech source_label, which must belong to a current figure; a blank label means the figure is not translated. photo_alt has at most 300 characters. Saving marks the translation as up to date with the current Czech texts. A published translation must keep its text and must not contain the marker [WORKING DRAFT] in any field ("Remove the working text marker before publishing."). Saving unchanged content changes nothing.
+//	@Description	Stores the whole translation; without one, a draft is created. All three fields are required ("Field is required." when missing or null), but a draft may leave them empty. text_html uses the same HTML profile and limits as the Czech text. stats_labels pairs a translated label (at most 120 characters, unique) with a figure by its Czech source_label, which must belong to a current figure; a blank label means the figure is not translated. photo_alt has at most 300 characters. Saving marks the translation as up to date with the current Czech texts. A published translation must keep its text and must not contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in any field ("Remove the working text marker before publishing."). Saving unchanged content changes nothing.
 //	@Tags			admin-about-page
 //	@Produce		json
 //	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"
@@ -42,7 +42,7 @@ func (h *Handlers) UpdateTranslation(w http.ResponseWriter, r *http.Request) {
 // PublishTranslation makes the translation public.
 //
 //	@Summary		Publish about page translation (admin)
-//	@Description	Makes the translation available at GET /v1/about-page?lang=…. It must have a text and no field may contain the marker [WORKING DRAFT]. An outdated translation can be published.
+//	@Description	Makes the translation available at GET /v1/about-page?lang=…. It must have a text and no field may contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT]. An outdated translation can be published.
 //	@Tags			admin-about-page
 //	@Produce		json
 //	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"

@@ -169,7 +169,7 @@ func isDomainName(host string) bool {
 func publishable(c Content) error {
 	var errs fieldErrors
 	for _, f := range []struct{ name, value string }{{"outlet", c.Outlet}, {"title", c.Title}, {"kind", c.Kind}} {
-		if translation.HasWorkingTextMarker(f.value) {
+		if translation.HasWorkingMarker(f.value) {
 			errs.add(f.name, translation.MsgWorkingText)
 		}
 	}

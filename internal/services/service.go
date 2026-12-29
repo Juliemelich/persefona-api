@@ -10,7 +10,6 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
-	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 const (
@@ -70,7 +69,7 @@ func (s *Service) Update(ctx context.Context, actorID, id int, in Input) (*HelpS
 	}
 	return s.inServiceTx(ctx, id, func(ctx context.Context, tx *sql.Tx, current *HelpService) error {
 		if current.PublishedAt != nil {
-			if err := publishable(in.Content, translation.HasWorkingTextMarker); err != nil {
+			if err := publishable(in.Content); err != nil {
 				return err
 			}
 		}
@@ -96,7 +95,7 @@ func (s *Service) Publish(ctx context.Context, actorID, id int) (*HelpService, e
 		if current.PublishedAt != nil {
 			return ErrAlreadyPublished
 		}
-		if err := publishable(current.Content, translation.HasWorkingTextMarker); err != nil {
+		if err := publishable(current.Content); err != nil {
 			return err
 		}
 		if err := s.repo.SetPublished(ctx, tx, id, true); err != nil {
