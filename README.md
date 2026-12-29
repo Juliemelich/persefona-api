@@ -547,7 +547,7 @@ return the admin shape (`200`).
   non-breaking space. `label` is required, at most 120 characters and unique
   (case and whitespace ignored).
 - `photo_alt`: at most 300 characters; required while there is a photo.
-- No text may contain `[PRACOVNÍ TEXT]` (`Remove the working text marker
+- No text may contain `[PRACOVNÍ TEXT]` or `[WORKING DRAFT]` (`Remove the working text marker
   before publishing.`), also `alt` of the photo upload: the page has no
   draft, so the text would be public at once.
 - All field errors come at once:
@@ -600,6 +600,7 @@ validation belong to the domain package.
   and limits as for Czech. Saving confirms the translation against the current
   Czech texts.
 - **Publishing** needs a text, and no field may contain `[WORKING DRAFT]`
+  or `[PRACOVNÍ TEXT]`
   (`Remove the working text marker before publishing.`; letter case, spaces and
   formatting inside the marker are ignored). The same applies to saving a
   published translation.
@@ -632,7 +633,7 @@ code.
 - **`directions_html`, `outreach_html`**: the "text with lists" profile
   (`richtext.SanitizeListHTML`: `p br strong em ul ol li a[href]`), at most
   5 000 characters of text and 20 000 of HTML.
-- No Czech text may contain `[PRACOVNÍ TEXT]`, as for the "Kdo jsme" page.
+- No Czech text may contain either marker, as for the "Kdo jsme" page.
 - **`?lang=en` always answers `200`**: the hours are the same in every
   language. `directions_html` and `outreach_html` are the published
   translation, also an outdated one, or `""`. `office_note` is English only
@@ -641,7 +642,7 @@ code.
   the only place where the API returns Czech in an English response. A part
   that is empty in Czech is empty in English too.
 - **Publishing** needs at least one text (`Translation has no text.`) and no
-  `[WORKING DRAFT]` marker.
+  working text marker, in either language.
 - **Audit** (subject `contacts_page`, ID 1): `contacts_page_updated`
   (`changed_fields`) and the `translation_*` events above.
 
@@ -776,8 +777,8 @@ version, because "Aktuality" is not translated.
   The scheme and the host are stored in lower case. The API checks only the form
   and never opens the address. An address can be listed once; a deleted item
   frees it.
-- **Publishing**, and saving a published item, refuse the `[PRACOVNÍ TEXT]`
-  marker in `outlet`, `title` and `kind`.
+- **Publishing**, and saving a published item, refuse a working
+  text marker in `outlet`, `title` and `kind`.
 - **Audit** (subject = entity = `media_item`): `media_item_created`,
   `media_item_updated` (`changed_fields`, names only), `media_item_published`,
   `media_item_unpublished` and `media_item_deleted` (`{was_published}`).

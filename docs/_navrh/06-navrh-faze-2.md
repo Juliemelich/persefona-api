@@ -40,8 +40,10 @@ Pojmy, dokumenty, služby i pracovní překlady vzniknou jako koncepty k revizi.
    | Obsah | Kdy API značku odmítne |
    |---|---|
    | záznamy s konceptem (pojmy, dokumenty, služby) | při publikaci a při uložení publikovaného záznamu; v konceptu smí být |
-   | anglické překlady (`[WORKING DRAFT]`) | při publikaci a při uložení publikovaného překladu; v konceptu smí být |
-   | vždy veřejné stránky **Kontakty** a **Kdo jsme**, česká pole (`[PRACOVNÍ TEXT]`) | **při každém uložení**, i u popisu fotky: nemají koncept a text by byl hned veřejný |
+   | anglické překlady | při publikaci a při uložení publikovaného překladu; v konceptu smí být |
+   | vždy veřejné stránky **Kontakty** a **Kdo jsme**, česká pole | **při každém uložení**, i u popisu fotky: nemají koncept a text by byl hned veřejný |
+
+   **Platí obě značky v obou jazycích** (upřesněno 2026-12-29 v úkolu 19): API i formuláře adminu odmítnou `[PRACOVNÍ TEXT]` i `[WORKING DRAFT]` v češtině i v překladu. Původní kontrola hledala jen značku daného jazyka a překlad s českou značkou by šel zveřejnit.
 
    Lokální testovací obsah vždy veřejných stránek se proto vkládá bez značky; lokální databáze není veřejná.
 
@@ -80,7 +82,7 @@ Klient API na webu (`src/lib/api/client.ts`) dnes nemá časový limit: když AP
 | Česky | Anglicky | Poznámka |
 |---|---|---|
 | `/` | `/en` | bez bloku Aktualit |
-| `/jak-pomahame` | `/en/how-we-help` | `?sluzba=vztek` → `?service=anger` |
+| `/jak-pomahame` | `/en/how-we-help` | `?sluzba=vztek` → `?service=anger`; dokumenty: jen anglická PDF s upozorněním na Rychlý odchod, místo českých jeden odkaz „More documents (in Czech)“, výpadek beze zprávy (rozhodnuto 2026-12-29) |
 | `/kontakty` | `/en/contacts` | |
 | `/kdo-jsme` | `/en/about-us` | |
 | `/jak-skryt-navstevu` | `/en/hide-your-visit` | bezpečnostní, nutná |
@@ -93,11 +95,11 @@ Poslední dvě stránky nejsou mezi čtyřmi nosnými, ale bez nich by anglická
 - **Adresy:** čeština beze změny a bez prefixu, angličtina `/en/…` s anglickými slugy (schváleno **[U15]** a)). České odkazy se nerozbijí. Mapa dvojic je jedna typovaná konstanta (`src/lib/i18n/routes.ts`), ze které čte přepínač, `hreflang` i sitemap.
 - **Žádné automatické přesměrování** podle jazyka prohlížeče a **žádná cookie** ani `localStorage` s volbou jazyka. Jazyk určuje jen adresa. Odpovídá to pravidlu, že návštěva nezanechává stopu.
 - **Přepínač:** segmentované přepínátko „CZ | EN“ (bez vlajek). Obě volby jsou vždy vidět, aktuální je vyplněná a má `aria-current`; každá má `lang`, `hreflang`, cíl 44 px a přístupný název „CZ Čeština“ nebo „EN English“ (obsahuje viditelný text, WCAG 2.5.3). Vede na protějšek stránky a dělá plné načtení (`data-sveltekit-reload`), aby se změnil i `<html lang>`.
-- **Stránka bez anglické verze** (schváleno **[U16]** a)): EN vede na `/en` a přístupný název to říká („EN English (home page)“). Dokud `/en` neexistuje (úkol 19), je EN na těchto stránkách neaktivní: zůstává na svém místě, je přeškrtnuté a čtečce i v popisku po najetí myší říká „tato stránka zatím není v angličtině“.
+- **Stránka bez anglické verze** (schváleno **[U16]** a)): EN vede na `/en` a přístupný název to říká („EN English (home page)“). Totéž říká popisek po najetí myší „English (home page)“.
 - **Umístění:** od 768 px v hlavičce, vždy na stejném místě na světlé i tmavé (poslední v řádku, pod 1024 px před tlačítkem menu); pod 768 px nahoře v otevřeném menu; na všech šířkách v patičce.
 - **Menu a patička** mají v obou jazycích stejné položky ve stejném pořadí. Položka na stránku bez anglické verze má v angličtině označení „in Czech“ a `hreflang="cs"`. `lang="cs"` nemá, protože její popisek je anglický (WCAG 3.1.2).
 - **`<html lang>`:** dnes napevno `cs` v `app.html`. Nahradí ho zástupný text `%lang%`, který doplní nový `src/hooks.server.ts` (`transformPageChunk`) podle cesty; funguje i při prerenderu větve `preview`. Český úsek na anglické stránce dostane `lang="cs"` (WCAG 3.1.1 a 3.1.2).
-- **`hreflang`:** v `<svelte:head>` jen u stránek, které mají obě verze: `cs`, `en` a `x-default` = čeština, absolutní adresy, vždy vzájemně a včetně sebe. Google bere značky v HTML a v sitemap jako rovnocenné, stačí jedny ([Google](https://developers.google.com/search/docs/specialty/international/localized-versions)). Každá verze má vlastní `canonical`. Sitemap doplní anglické adresy.
+- **`hreflang`:** v `<svelte:head>` jen u stránek, které mají obě verze: `cs`, `en` a `x-default` = čeština, absolutní adresy, vždy vzájemně a včetně sebe. Google bere značky v HTML a v sitemap jako rovnocenné, stačí jedny ([Google](https://developers.google.com/search/docs/specialty/international/localized-versions)). Každá verze má vlastní `canonical`. Sitemapa má anglické adresy jen se zapnutou angličtinou a jen u stránek, které existují.
 - **Vypínač:** `PUBLIC_ENGLISH_ENABLED`. Bez něj `/en/…` vrací `404` a přepínač se nezobrazí. Angličtina se tak může stavět po částech a zapnout najednou.
 
 ### 2.3 Texty v kódu
@@ -164,7 +166,15 @@ CREATE TABLE about_page_translations (
 ### 2.6 Bezpečnostní prvky
 
 - **Rychlý odchod** je v `app.html` a funguje na všech cestách. Nahradí jen aktuální stránku pro tlačítko Zpět, historii prohlížeče nesmaže; žádný text nesmí tvrdit opak (ověřeno v úkolu 13). Přeloží se jen popisek („Quick exit · Esc“) a text pro čtečky. Cíl i titulek „Počasí“ zůstávají stejné: jedna cesta kódem znamená méně míst, kde se může rozbít.
-- **CrisisBar** platí stejně (od úkolu L jediné místo linky pomoci, hery ji nenesou). **Jestli se na lince domluví anglicky, musí potvrdit organizace** ([K18]); do té doby web anglickou pomoc po telefonu neslibuje.
+- **CrisisBar** platí stejně (od úkolu L jediné místo linky pomoci, hery ji nenesou). **Jestli se na lince domluví anglicky, musí potvrdit organizace** ([K18]); do té doby web anglickou pomoc po telefonu neslibuje. **Odpověď je podmínkou zapnutí angličtiny.** Připravené věty, dnes na webu není žádná:
+
+  | Odpověď organizace | Věta |
+  |---|---|
+  | ano, po celou dobu linky | You can speak English with us on the helpline. |
+  | jen někdy | Someone who speaks English is available [dny a hodiny]. |
+  | ne | We cannot promise that someone on the helpline speaks English. You can write to us in English. |
+
+  Druhá věta u „ne“ platí jen tehdy, když organizace na anglické e-maily odpovídá.
 - **`/en/hide-your-visit` je podmínkou zapnutí angličtiny**, ne doplněk.
 - Odkazy na jen české stránky nesou „(in Czech)“.
 
@@ -181,10 +191,13 @@ Pravidla docs/02 platí stejně: popisujeme situaci, neslibujeme, nepředpoklád
 | osoba se zkušeností se sexualizovaným násilím | person with experience of sexualised violence | rape victim |
 | osoba s problémem se zvládáním vzteku v blízkých vztazích | person who struggles with anger in close relationships | abuser, perpetrator, aggressor |
 | klienti | clients, people who contact us | |
-| vykázání | removal order (*vykázání*) | |
+| vykázání | an order that removes the violent person from the home (vykázání) | removal order |
+| trestní oznámení | report to the police | criminal complaint |
+| péče o děti (po rozchodu) | arrangements for the children | care of children |
+| diskrétně | in confidence | confidential, discreet |
 | předběžné opatření | interim protection order (*předběžné opatření*) | |
 
-„Violence in a close relationship“ není v angličtině zažité. Navrhuji ho při prvním výskytu na stránce doplnit: „…, often called domestic abuse“, aby ho lidé i vyhledávače poznali. České právní pojmy ponechat v závorce s `lang="cs"`; anglický ekvivalent potvrdí právnička ([K18]).
+„Violence in a close relationship“ není v angličtině zažité. Navrhuji ho při prvním výskytu na stránce doplnit: „…, often called domestic abuse“, aby ho lidé i vyhledávače poznali. České právní pojmy ponechat v závorce, **bez `lang="cs"`** (rozhodnuto 2026-12-29): kontrakt HTML v API povoluje jen `href`, popis služby je prostý text a WCAG 3.1.2 odborné termíny vyjímá; anglický ekvivalent potvrdí právnička ([K18]).
 
 | Prvek | Česky | Anglicky |
 |---|---|---|
@@ -204,7 +217,7 @@ Pravidla docs/02 platí stejně: popisujeme situaci, neslibujeme, nepředpoklád
 1. Pracovní překlad připraví Claude Code v úkolu: texty v kódu jako commit, editovatelné jako koncepty se značkou `[WORKING DRAFT]`. Žádná automatická překladová služba se nezapojuje, texty tak neopustí organizaci.
 2. Redaktorka porovná v adminu s originálem a upraví.
 3. Člověk s odbornou angličtinou zkontroluje slovník, bezpečnostní texty a právní pojmy ([K18]).
-4. Redaktorka odstraní značku a publikuje. `PUBLIC_ENGLISH_ENABLED` se zapne, až když je hotových všech šest stránek.
+4. Redaktorka odstraní značku a publikuje. `PUBLIC_ENGLISH_ENABLED` se zapne, až když je hotových všech šest stránek (splněno v úkolu 19), organizace odpověděla na [K18] a texty schválila.
 
 ---
 
@@ -633,7 +646,7 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 | 16 | **Služby** `feat/editable-services` | kolekce, seed | karty z API, dialog | seznam, formulář, pořadí |
 | 17 | **Vzdělávání** `feat/education-page` | singleton, zpětné vazby | fotka, kroky, dokumenty, zpětné vazby z API | dvě obrazovky |
 | 18 | **Mediální výstupy** `feat/media-items` | kolekce | seznam z API | seznam a formulář |
-| 19 | **Angličtina: obsah a zapnutí** `feat/english-pages` | — | zbylých pět stránek, přepínač, `hreflang`, sitemap | — |
+| 19 | **Angličtina: obsah** `feat/english-pages` (hotovo, zapnutí čeká na K18 a schválení textů) | — | zbylých pět stránek, přepínač, `hreflang`, sitemap | — |
 
 **Proč v tomto pořadí** (schváleno **[U27]** a)):
 

@@ -115,6 +115,11 @@ func TestLifecycleAgainstPostgres(t *testing.T) {
 	must(svc.UpdateTranslation(ctx, actorID, first.ID, en, tr))
 	_, err = svc.PublishTranslation(ctx, actorID, first.ID, en)
 	checkErrors(t, err, map[string]string{"description": translation.MsgWorkingText})
+	// A Czech marker left in the translation counts as well.
+	tr.Description = ptr("[PRACOVNÍ TEXT] Text")
+	must(svc.UpdateTranslation(ctx, actorID, first.ID, en, tr))
+	_, err = svc.PublishTranslation(ctx, actorID, first.ID, en)
+	checkErrors(t, err, map[string]string{"description": translation.MsgWorkingText})
 	tr.Description = ptr("Text")
 	must(svc.UpdateTranslation(ctx, actorID, first.ID, en, tr))
 	must(svc.PublishTranslation(ctx, actorID, first.ID, en))
@@ -195,6 +200,7 @@ func TestLifecycleAgainstPostgres(t *testing.T) {
 		`service_updated service same {"group": "violence", "changed_fields": ["description", "detail_html"]}`,
 		`service_published service same {"group": "violence"}`,
 		`translation_updated translation - {"language": "en", "changed_fields": ["title", "description", "tags", "source_hash"]}`,
+		`translation_updated translation - {"language": "en", "changed_fields": ["description"]}`,
 		`translation_updated translation - {"language": "en", "changed_fields": ["description"]}`,
 		`translation_published translation - {"language": "en"}`,
 		`services_reordered service - {"ids": [` + strings.Join(order, ", ") + `], "count": ` + strconv.Itoa(len(order)) + `, "group": "violence"}`,

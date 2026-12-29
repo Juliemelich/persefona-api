@@ -337,7 +337,7 @@ func prepareStatLabels(stats []Stat, in []StatLabel, add func(field, message str
 func publishErrors(textHTML string, labels []StatLabel, photoAlt string) []domain.ValidationError {
 	errs := []domain.ValidationError{}
 	check := func(field, text string) {
-		if translation.HasWorkingDraftMarker(text) {
+		if translation.HasWorkingMarker(text) {
 			errs = append(errs, domain.ValidationError{Field: field, Message: translation.MsgWorkingText})
 		}
 	}

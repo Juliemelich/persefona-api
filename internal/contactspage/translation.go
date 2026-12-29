@@ -251,7 +251,7 @@ func publishable(tr *Translation) error {
 	}
 	errs := []domain.ValidationError{}
 	check := func(field, text string) {
-		if translation.HasWorkingDraftMarker(text) {
+		if translation.HasWorkingMarker(text) {
 			errs = append(errs, domain.ValidationError{Field: field, Message: translation.MsgWorkingText})
 		}
 	}

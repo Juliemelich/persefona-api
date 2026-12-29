@@ -2395,9 +2395,9 @@ paths:
         with at least one digit, a space between digits is stored as U+00A0; label
         at most 120 characters and unique) and photo_alt (at most 300 characters,
         required while there is a photo). No text may contain the marker [PRACOVNÍ
-        TEXT]: the page has no draft, so it would be public at once ("Remove the working
-        text marker before publishing."). All errors are reported at once. A body
-        that changes nothing returns the page unchanged.'
+        TEXT] or [WORKING DRAFT]: the page has no draft, so it would be public at
+        once ("Remove the working text marker before publishing."). All errors are
+        reported at once. A body that changes nothing returns the page unchanged.'
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -2504,11 +2504,11 @@ paths:
         multipart field "file", and optionally its alt text (at most 300 characters)
         in the field "alt". The photo needs a non-blank alt text: the one sent or
         the one stored before; otherwise 400 on photo_alt. It must not contain the
-        marker [PRACOVNÍ TEXT]. Stores freshly encoded JPEG variants without source
-        metadata and without cropping (md up to 960 px and lg up to 1920 px wide,
-        aspect ratio kept, never enlarged) under new URLs and replaces any previous
-        photo. The alt text of every translation is cleared, because it described
-        the previous photo.'
+        marker [PRACOVNÍ TEXT] or [WORKING DRAFT]. Stores freshly encoded JPEG variants
+        without source metadata and without cropping (md up to 960 px and lg up to
+        1920 px wide, aspect ratio kept, never enlarged) under new URLs and replaces
+        any previous photo. The alt text of every translation is cleared, because
+        it described the previous photo.'
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -2645,8 +2645,9 @@ paths:
         to a current figure; a blank label means the figure is not translated. photo_alt
         has at most 300 characters. Saving marks the translation as up to date with
         the current Czech texts. A published translation must keep its text and must
-        not contain the marker [WORKING DRAFT] in any field ("Remove the working text
-        marker before publishing."). Saving unchanged content changes nothing.
+        not contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in any field ("Remove
+        the working text marker before publishing."). Saving unchanged content changes
+        nothing.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -2710,8 +2711,8 @@ paths:
   /v1/admin/about-page/translations/{lang}/publish:
     post:
       description: Makes the translation available at GET /v1/about-page?lang=…. It
-        must have a text and no field may contain the marker [WORKING DRAFT]. An outdated
-        translation can be published.
+        must have a text and no field may contain the marker [PRACOVNÍ TEXT] or [WORKING
+        DRAFT]. An outdated translation can be published.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -3997,10 +3998,10 @@ paths:
         office_note (plain text, at most 300 characters), directions_html and outreach_html
         (sanitized with the "text with lists" profile p, br, strong, em, ul, ol, li,
         a[href] with http, https or mailto; at most 5 000 characters of text and 20
-        000 of HTML). No text may contain the marker [PRACOVNÍ TEXT]: the page has
-        no draft, so it would be public at once ("Remove the working text marker before
-        publishing."). All errors are reported at once. A body that changes nothing
-        returns the page unchanged.'
+        000 of HTML). No text may contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT]:
+        the page has no draft, so it would be public at once ("Remove the working
+        text marker before publishing."). All errors are reported at once. A body
+        that changes nothing returns the page unchanged.'
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -4120,9 +4121,9 @@ paths:
         but a draft may leave them empty. They use the same HTML profile and limits
         as the Czech texts. Saving marks the translation as up to date with the current
         Czech texts. A published translation must keep at least one text ("Translation
-        has no text.") and must not contain the marker [WORKING DRAFT] in any field
-        ("Remove the working text marker before publishing."). Saving unchanged content
-        changes nothing.
+        has no text.") and must not contain the marker [PRACOVNÍ TEXT] or [WORKING
+        DRAFT] in any field ("Remove the working text marker before publishing.").
+        Saving unchanged content changes nothing.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -4187,9 +4188,9 @@ paths:
     post:
       description: Makes the translation available at GET /v1/contacts-page?lang=….
         At least one text is required ("Translation has no text.") and no field may
-        contain the marker [WORKING DRAFT]. An outdated translation can be published,
-        but its office note stays hidden behind the Czech one until the translation
-        is saved again.
+        contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT]. An outdated translation
+        can be published, but its office note stays hidden behind the Czech one until
+        the translation is saved again.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -4518,8 +4519,8 @@ paths:
         ("The text changed. Confirm the written consent to the new wording."). When
         they did not change, an omitted confirm_consent keeps the confirmation and
         false takes it back. A consent_confirmed sent back from a response is ignored.
-        A published quote must stay complete and without the marker [PRACOVNÍ TEXT].
-        Saving unchanged content changes nothing.'
+        A published quote must stay complete and without the marker [PRACOVNÍ TEXT]
+        or [WORKING DRAFT]. Saving unchanged content changes nothing.'
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -4587,7 +4588,7 @@ paths:
   /v1/admin/course-feedbacks/{id}/publish:
     post:
       description: Requires the quote, the signature and the course, no marker [PRACOVNÍ
-        TEXT] in them, and a confirmed consent.
+        TEXT] or [WORKING DRAFT] in them, and a confirmed consent.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -5927,8 +5928,8 @@ paths:
         300 characters) can be changed only while there is a photo and must not be
         empty then. A published page is changed on the website at once, so it must
         keep at least one item or a photo and must not contain the marker [PRACOVNÍ
-        TEXT] ("Remove the working text marker before publishing."). A body that changes
-        nothing returns the page unchanged.
+        TEXT] or [WORKING DRAFT] ("Remove the working text marker before publishing.").
+        A body that changes nothing returns the page unchanged.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -6037,7 +6038,7 @@ paths:
         (Exif with GPS, XMP, IPTC) is kept, without cropping (md up to 960 px and
         lg up to 1920 px wide, aspect ratio kept, never enlarged) under new URLs and
         replaces any previous photo. On a published page the photo is public at once
-        and the alt text must not contain the marker [PRACOVNÍ TEXT].
+        and the alt text must not contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT].
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -6109,7 +6110,7 @@ paths:
   /v1/admin/education-page/publish:
     post:
       description: Requires at least one item or a photo and no marker [PRACOVNÍ TEXT]
-        in any text.
+        or [WORKING DRAFT] in any text.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -6801,8 +6802,8 @@ paths:
       - admin-media
     put:
       description: Replaces every field of a draft or published item, with the rules
-        of creating. A published item must stay without the marker [PRACOVNÍ TEXT].
-        Saving unchanged content changes nothing.
+        of creating. A published item must stay without the marker [PRACOVNÍ TEXT]
+        or [WORKING DRAFT]. Saving unchanged content changes nothing.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -6869,8 +6870,8 @@ paths:
       - admin-media
   /v1/admin/media/{id}/publish:
     post:
-      description: Refuses an item with the marker [PRACOVNÍ TEXT] in the outlet,
-        title or kind.
+      description: Refuses an item with the marker [PRACOVNÍ TEXT] or [WORKING DRAFT]
+        in the outlet, title or kind.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -8111,9 +8112,10 @@ paths:
     put:
       description: Replaces the Czech texts and the group of a draft or published
         service. A published one must keep a title and a description and must not
-        contain the marker [PRACOVNÍ TEXT] in any field ("Remove the working text
-        marker before publishing."). A service moved to the other group goes to its
-        end; otherwise the position is kept. Saving unchanged content changes nothing.
+        contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in any field ("Remove
+        the working text marker before publishing."). A service moved to the other
+        group goes to its end; otherwise the position is kept. Saving unchanged content
+        changes nothing.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -8181,7 +8183,7 @@ paths:
   /v1/admin/services/{id}/publish:
     post:
       description: Requires a title and a description and no marker [PRACOVNÍ TEXT]
-        in any field.
+        or [WORKING DRAFT] in any field.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -8316,7 +8318,8 @@ paths:
         draft may leave them empty. The limits are those of the Czech texts. Saving
         marks the translation as up to date with the current Czech texts. A published
         translation must keep a title and a description and must not contain the marker
-        [WORKING DRAFT] in any field. Saving unchanged content changes nothing.
+        [PRACOVNÍ TEXT] or [WORKING DRAFT] in any field. Saving unchanged content
+        changes nothing.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header
@@ -8392,9 +8395,9 @@ paths:
       - admin-services
   /v1/admin/services/{id}/translations/{lang}/publish:
     post:
-      description: Requires a title and a description and no marker [WORKING DRAFT]
-        in any field. The website shows the translation only while the Czech service
-        is published too. An outdated translation can be published.
+      description: Requires a title and a description and no marker [PRACOVNÍ TEXT]
+        or [WORKING DRAFT] in any field. The website shows the translation only while
+        the Czech service is published too. An outdated translation can be published.
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header

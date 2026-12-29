@@ -182,7 +182,7 @@ func validatePhotoAlt(current *AboutPage, alt *string) error {
 	if strings.TrimSpace(effective) == "" {
 		return &ValidationError{Errors: []domain.ValidationError{{Field: "photo_alt", Message: photoAltRequiredMessage}}}
 	}
-	if translation.HasWorkingTextMarker(effective) {
+	if translation.HasWorkingMarker(effective) {
 		return &ValidationError{Errors: []domain.ValidationError{{Field: "photo_alt", Message: translation.MsgWorkingText}}}
 	}
 	return nil

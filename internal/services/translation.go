@@ -74,7 +74,7 @@ func (s *Service) UpdateTranslation(ctx context.Context, actorID, id int, lang t
 			return err
 		}
 		if current.PublishedAt != nil {
-			if err := publishable(content, translation.HasWorkingDraftMarker); err != nil {
+			if err := publishable(content); err != nil {
 				return err
 			}
 		}
@@ -101,7 +101,7 @@ func (s *Service) PublishTranslation(ctx context.Context, actorID, id int, lang 
 		if tr.PublishedAt != nil {
 			return translation.ErrAlreadyPublished
 		}
-		if err := publishable(tr.Content, translation.HasWorkingDraftMarker); err != nil {
+		if err := publishable(tr.Content); err != nil {
 			return err
 		}
 		if err := s.repo.SetTranslationPublished(ctx, tx, id, lang, true); err != nil {

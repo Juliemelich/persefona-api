@@ -60,7 +60,7 @@ func (l *errorList) title(raw string) string {
 
 // marker reports a working text nobody has approved yet, in either language.
 func (l *errorList) marker(field, text string) {
-	if translation.HasWorkingTextMarker(text) || translation.HasWorkingDraftMarker(text) {
+	if translation.HasWorkingMarker(text) {
 		l.add(field, translation.MsgWorkingText)
 	}
 }

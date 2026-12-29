@@ -16,7 +16,7 @@ import (
 // UpdateTranslation stores the whole translation of the page.
 //
 //	@Summary		Save contacts page translation (admin)
-//	@Description	Stores the whole translation; without one, a draft is created. All three fields are required ("Field is required." when missing or null), but a draft may leave them empty. They use the same HTML profile and limits as the Czech texts. Saving marks the translation as up to date with the current Czech texts. A published translation must keep at least one text ("Translation has no text.") and must not contain the marker [WORKING DRAFT] in any field ("Remove the working text marker before publishing."). Saving unchanged content changes nothing.
+//	@Description	Stores the whole translation; without one, a draft is created. All three fields are required ("Field is required." when missing or null), but a draft may leave them empty. They use the same HTML profile and limits as the Czech texts. Saving marks the translation as up to date with the current Czech texts. A published translation must keep at least one text ("Translation has no text.") and must not contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT] in any field ("Remove the working text marker before publishing."). Saving unchanged content changes nothing.
 //	@Tags			admin-contacts-page
 //	@Produce		json
 //	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"
@@ -42,7 +42,7 @@ func (h *Handlers) UpdateTranslation(w http.ResponseWriter, r *http.Request) {
 // PublishTranslation makes the translation public.
 //
 //	@Summary		Publish contacts page translation (admin)
-//	@Description	Makes the translation available at GET /v1/contacts-page?lang=…. At least one text is required ("Translation has no text.") and no field may contain the marker [WORKING DRAFT]. An outdated translation can be published, but its office note stays hidden behind the Czech one until the translation is saved again.
+//	@Description	Makes the translation available at GET /v1/contacts-page?lang=…. At least one text is required ("Translation has no text.") and no field may contain the marker [PRACOVNÍ TEXT] or [WORKING DRAFT]. An outdated translation can be published, but its office note stays hidden behind the Czech one until the translation is saved again.
 //	@Tags			admin-contacts-page
 //	@Produce		json
 //	@Param			X-Requested-With	header		string									true	"Any non-empty value (CSRF protection)"

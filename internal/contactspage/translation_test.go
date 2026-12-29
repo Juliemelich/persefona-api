@@ -133,7 +133,7 @@ func TestApplyTranslationErrors(t *testing.T) {
 
 func TestSavingAPublishedTranslationKeepsItPublishable(t *testing.T) {
 	_, err := applyTranslation(basePage(), translated(true), TranslationInput{
-		OfficeNote:     ptr("[working draft] Closed"),
+		OfficeNote:     ptr("[pracovní text] Closed"),
 		DirectionsHTML: ptr("<p>[WORKING <strong>DRAFT</strong>] x</p>"),
 		OutreachHTML:   ptr("<ul><li>[WORKING DRAFT]</li></ul>"),
 	})

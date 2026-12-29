@@ -54,7 +54,7 @@ var seedServices = []seedService{
 		},
 		en: services.Content{
 			Title:       "Legal advice",
-			Description: translation.WorkingDraftMarker + " Clearly and without pressure: divorce, maintenance, care of children, property, a removal order or a criminal complaint. We explain your rights in the proceedings, help you draft submissions and prepare you for what will happen in court.",
+			Description: translation.WorkingDraftMarker + " Clearly and without pressure: divorce, maintenance, arrangements for the children, property, an order that removes the violent person from the home (vykázání) or a report to the police. We explain your rights in the proceedings, help you draft submissions and prepare you for what will happen in court.",
 			Tags:        []string{"legal information", "preparing for court", "going with you"},
 		},
 	},
@@ -98,7 +98,7 @@ var seedServices = []seedService{
 		en: services.Content{
 			Title:       "Individual therapy programme",
 			Description: translation.WorkingDraftMarker + " One-to-one sessions with a therapist. We look for the situations in which anger comes, what comes before it and what to do differently, in specific terms rather than in general.",
-			Tags:        []string{"at your own pace", "fully confidential"},
+			Tags:        []string{"at your own pace", "in confidence"},
 		},
 	},
 	{

@@ -194,7 +194,7 @@ func TestApplyRefusesTheWorkingTextMarker(t *testing.T) {
 	_, err := apply(basePage(), Patch{
 		OfficeNote:     ptr("[pracovní text] Zavřeno"),
 		DirectionsHTML: ptr("<p>[PRACOVNÍ <strong>TEXT</strong>] Cesta</p>"),
-		OutreachHTML:   ptr("<ul><li>[PRACOVNÍ TEXT]</li></ul>"),
+		OutreachHTML:   ptr("<ul><li>[WORKING DRAFT]</li></ul>"),
 	})
 	checkErrors(t, err, map[string]string{
 		"office_note": translation.MsgWorkingText, "directions_html": translation.MsgWorkingText, "outreach_html": translation.MsgWorkingText,

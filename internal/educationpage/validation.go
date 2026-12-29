@@ -106,7 +106,7 @@ func publishable(p *EducationPage, emptyMessage string) error {
 		errs.add("steps", emptyMessage)
 	}
 	check := func(field, text string) {
-		if translation.HasWorkingTextMarker(text) {
+		if translation.HasWorkingMarker(text) {
 			errs.add(field, translation.MsgWorkingText)
 		}
 	}
