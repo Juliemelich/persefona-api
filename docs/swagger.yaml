@@ -648,6 +648,45 @@ components:
         en:
           $ref: '#/components/schemas/AdminHelpServiceTranslation'
       type: object
+    AdminMediaItem:
+      properties:
+        created_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        date:
+          example: "2026-01-02"
+          format: date
+          type: string
+        id:
+          example: "7"
+          type: string
+        kind:
+          example: Rozhovor
+          type: string
+        outlet:
+          example: Název média
+          type: string
+        published_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+          x-nullable: true
+        status:
+          enum:
+          - draft
+          - published
+          example: draft
+          type: string
+        title:
+          example: Titulek přesně podle redakce
+          type: string
+        updated_at:
+          example: "2026-01-02T03:04:05Z"
+          type: string
+        url:
+          example: https://example.com/clanek
+          format: uri
+          type: string
+      type: object
     AdminPage:
       properties:
         content_html:
@@ -1516,6 +1555,53 @@ components:
           maxLength: 80
           type: string
       type: object
+    MediaItem:
+      properties:
+        date:
+          example: "2026-01-02"
+          format: date
+          type: string
+        id:
+          example: "7"
+          type: string
+        kind:
+          example: Rozhovor
+          type: string
+        outlet:
+          example: Název média
+          type: string
+        title:
+          example: Titulek přesně podle redakce
+          type: string
+        url:
+          example: https://example.com/clanek
+          format: uri
+          type: string
+      type: object
+    MediaItemRequest:
+      properties:
+        date:
+          example: "2026-01-02"
+          format: date
+          type: string
+        kind:
+          example: Rozhovor
+          maxLength: 30
+          type: string
+        outlet:
+          example: Název média
+          maxLength: 60
+          type: string
+        title:
+          example: Titulek přesně podle redakce
+          maxLength: 200
+          type: string
+        url:
+          example: https://example.com/clanek
+          format: uri
+          maxLength: 2000
+          type: string
+      type: object
     OfficeHours:
       properties:
         closes_at:
@@ -1736,6 +1822,11 @@ components:
         data:
           $ref: '#/components/schemas/AdminHelpService'
       type: object
+    Response-AdminMediaItem:
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminMediaItem'
+      type: object
     Response-AdminPage:
       properties:
         data:
@@ -1837,6 +1928,14 @@ components:
           type: array
           uniqueItems: false
       type: object
+    Response-array_AdminMediaItem:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/AdminMediaItem'
+          type: array
+          uniqueItems: false
+      type: object
     Response-array_AdminPageMinimal:
       properties:
         data:
@@ -1898,6 +1997,14 @@ components:
         data:
           items:
             $ref: '#/components/schemas/HelpService'
+          type: array
+          uniqueItems: false
+      type: object
+    Response-array_MediaItem:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/MediaItem'
           type: array
           uniqueItems: false
       type: object
@@ -6507,6 +6614,388 @@ paths:
       summary: Upload funder logo (admin)
       tags:
       - admin-support
+  /v1/admin/media:
+    get:
+      description: Returns the drafts and published items, newest first by the date
+        of the medium.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_AdminMediaItem'
+          description: Items retrieved
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: List media items (admin)
+      tags:
+      - admin-media
+    post:
+      description: Creates a draft. Every field is required. outlet (at most 60 characters,
+        written as the medium writes itself, e.g. MF DNES), title (200, word for word
+        as the medium published it) and kind (30) are plain text; date is the day
+        the medium published it, from 2005 to today; url is an https address (at most
+        2000 characters) with a domain name, without a user name, port or IP address.
+        The API does not open the address. An address already in the list is refused.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaItemRequest'
+              description: Item
+              summary: request
+        description: Item
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminMediaItem'
+          description: Draft created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid request body or field values
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Create media item draft (admin)
+      tags:
+      - admin-media
+  /v1/admin/media/{id}:
+    delete:
+      description: Soft-deletes a draft or published item and frees its address.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "204":
+          description: Item deleted
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid item ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Item not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Delete media item (admin)
+      tags:
+      - admin-media
+    get:
+      parameters:
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminMediaItem'
+          description: Item retrieved
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid item ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Item not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Get media item (admin)
+      tags:
+      - admin-media
+    put:
+      description: Replaces every field of a draft or published item, with the rules
+        of creating. A published item must stay without the marker [PRACOVNÍ TEXT].
+        Saving unchanged content changes nothing.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaItemRequest'
+              description: Item
+              summary: request
+        description: Item
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminMediaItem'
+          description: Item updated
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid item ID, request body or field values
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Item not found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Update media item (admin)
+      tags:
+      - admin-media
+  /v1/admin/media/{id}/publish:
+    post:
+      description: Refuses an item with the marker [PRACOVNÍ TEXT] in the outlet,
+        title or kind.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminMediaItem'
+          description: Item published
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+          description: Invalid item ID or working text marker
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Item not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Item is already published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Publish media item (admin)
+      tags:
+      - admin-media
+  /v1/admin/media/{id}/unpublish:
+    post:
+      description: Turns a published item back into a draft.
+      parameters:
+      - description: Any non-empty value (CSRF protection)
+        in: header
+        name: X-Requested-With
+        required: true
+        schema:
+          type: string
+      - description: Item ID
+        in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-AdminMediaItem'
+          description: Item unpublished
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Invalid item ID
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Missing X-Requested-With header
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Item not found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Item is not published
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - CookieAuth: []
+      summary: Unpublish media item (admin)
+      tags:
+      - admin-media
   /v1/admin/pages:
     get:
       description: Returns drafts and published pages by title, without paging and
@@ -9075,6 +9564,28 @@ paths:
       summary: Get education page
       tags:
       - education-page
+  /v1/media:
+    get:
+      description: Returns links to articles, interviews and reports about Persefona
+        in other media, newest first by the date of the medium; an empty result is
+        an empty array. The title is the one of the medium, word for word. Every url
+        is a public https address; it leads to another website.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response-array_MediaItem'
+          description: Items retrieved
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: List published media items
+      tags:
+      - media
   /v1/pages:
     get:
       description: Returns every published page by title, without paging and without

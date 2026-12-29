@@ -577,6 +577,8 @@ Přenos: `placeholder-feedbacks.ts` je vymyšlený, nepřenáší se nic a maže
 
 ## 9. Mediální výstupy
 
+Upřesněno a schváleno 2026-12-29 při úkolu 18.
+
 ```sql
 CREATE TABLE media_items (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -588,10 +590,13 @@ CREATE TABLE media_items (
 ```
 
 - `GET /v1/media` → `{id, outlet, title, date, kind, url}`, řazení `published_on DESC, id DESC`, bez ručního pořadí. Web klíčuje podle `id`, ne podle titulku.
-- Limity: médium 60, titulek 200, druh 30. `outlet` se kontroluje proti zápisu verzálkami jako obor kurzu. `url` povinná, jen `http` a `https`.
+- Limity: médium 60, titulek 200, druh 30, adresa 2000. Všechna pole jsou povinná i v konceptu, datum je 2005 až dnešek. Název média je vlastní jméno a píše se tak, jak ho píše médium (MF DNES, DVTV, iROZHLAS): API velká písmena nekontroluje, web je nemění a v adminu je jen nápověda.
+- **Adresa jen `https`** (dřív i `http`), s názvem domény, bez jména uživatele, portu a IP adresy. API ověří jen tvar a cizí stránku nikdy neotevře. Stejná adresa smí být v seznamu jednou.
+- **Jen odkazy:** žádný přehrávač, `iframe`, obrázek, logo ani náhled, žádný text článku. Vlastní popis záznam nemá.
 - **Titulek se přebírá doslova**, i se slovem „oběť“ (docs/02 mluví o našem hlasu, ne o citacích). Admin to vysvětlí v nápovědě.
-- Odkaz se dnes otevírá v novém panelu. Změní se na stejný panel, ze stejného důvodu jako chat, a dostane `rel="noreferrer"`.
-- Sekce bez položek se nevykreslí. Audit `media_item_*`. `placeholder-media.ts` se maže, první skutečné položky dodá organizace ([K17]).
+- Odkaz se dnes otevírá v novém panelu. Změní se na stejný panel, ze stejného důvodu jako chat, a dostane `rel="noopener noreferrer"`.
+- **Nad seznamem** stojí: „Odkazy vedou mimo tento web. Tlačítko Rychlý odchod tam nefunguje, zavřete celý panel.“ s odkazem na „Jak skrýt návštěvu“. U PDF je věta pod seznamem; seznam médií poroste a pod ním by si jí člověk všiml až po kliknutí.
+- Web ukáže všechny zveřejněné záznamy. Sekce bez položek se nevykreslí. Angličtina není, Aktuality se nepřekládají. Audit `media_item_*`. `make seed-media` vkládá jen testovací koncepty se značkou. `placeholder-media.ts` se maže, první skutečné položky dodá organizace ([K17]).
 
 ---
 
@@ -641,7 +646,7 @@ Pravidla z 05, kap. 7: jeden úkol = jedna větev, pořadí API → web → admi
 
 **Úkol L, měření z úkolu 9** (svislá pozice linky pomoci, podrobně v [04-stav-projektu.md](04-stav-projektu.md)): na úvodu začíná na 320 × 568 px až na 948 px a na 375 × 667 px na 824 px, tedy pod okrajem. U článku s názvem na limitu 300 znaků je pod okrajem na mobilu i na 1280 × 800 px (916–960 px), řešení jen pro mobil proto nestačí.
 
-**Úkol 9 se mění:** přibyl časový limit klienta API (kap. 1.4), ubyly zpětné vazby a média. Zpětné vazby a média odstraní z ukázek úkoly 17 a 18. Kdyby se web spouštěl **dřív** než ony, musí úkol 9 obě sekce skrýt, jak počítal původní plán. Seznam výjimek v `placeholder-imports.test.ts` bude po úkolech 9, 17 a 18 prázdný.
+**Úkol 9 se mění:** přibyl časový limit klienta API (kap. 1.4), ubyly zpětné vazby a média. Zpětné vazby a média odstranily z ukázek úkoly 17 a 18, seznam výjimek v `placeholder-imports.test.ts` je prázdný.
 
 **Nejmenší rozsah pro spuštění:** 9, L, 12, 13 a 14 s publikovanými zásadami zpracování údajů, dále schválené služby (16, nebo potvrzení dnešních textů v kódu bez štítku akreditace). Ostatní se může bez náhrady skrýt a doplnit později.
 

@@ -162,7 +162,7 @@ Na konci každého úkolu aktualizuj `04-stav-projektu.md` (co je hotové, rozpr
 
 - Vizuálně se ověřuje přes Playwright MCP (výstup ve `.playwright-mcp/`, ignorovaný gitem).
 - Dev servery a procesy, které spustíš, na konci ukonči.
-- Web při chybě API ukázková data nezobrazuje: sekce se nevykreslí nebo ukáže neutrální větu, detail vrátí `503`. Výjimkou jsou zpětné vazby a mediální výstupy, které do úkolů 17 a 18 potichu ukazují data z `src/lib/const/placeholder-*.ts`; u nich stránka, která vypadá správně, nedokazuje napojení na API. Napojení ověřuj změnou, která je vidět jen z API (upravený text v adminu nebo v lokální DB), a ověř, že požadavek do API přišel. API dnes nezapisuje jednotlivé požadavky do logu, příchod požadavku se proto dokládá auditním záznamem v lokální DB (tabulka `audit_logs`, např. `course_updated` s `changed_fields`), až bude logování požadavků, tak i logem API. Po ověření takovou změnu vrať.
+- Web při chybě API ukázková data nezobrazuje: sekce se nevykreslí nebo ukáže neutrální větu, detail vrátí `503`. Ukázková data web už nemá v žádné sekci. Napojení ověřuj změnou, která je vidět jen z API (upravený text v adminu nebo v lokální DB), a ověř, že požadavek do API přišel. API dnes nezapisuje jednotlivé požadavky do logu, příchod požadavku se proto dokládá auditním záznamem v lokální DB (tabulka `audit_logs`, např. `course_updated` s `changed_fields`), až bude logování požadavků, tak i logem API. Po ověření takovou změnu vrať.
 
 ## Responzivita
 
