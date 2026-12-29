@@ -174,6 +174,13 @@ var (
 	CourseFeedbackUnpublished = Action{"course_feedback_unpublished"}
 	CourseFeedbackDeleted     = Action{"course_feedback_deleted"}
 	CourseFeedbacksReordered  = Action{"course_feedbacks_reordered"}
+	// Media item events record staff changes to a link to another medium
+	// (subject and entity media_item): names of changed fields and flags only.
+	MediaItemCreated     = Action{"media_item_created"}
+	MediaItemUpdated     = Action{"media_item_updated"}
+	MediaItemPublished   = Action{"media_item_published"}
+	MediaItemUnpublished = Action{"media_item_unpublished"}
+	MediaItemDeleted     = Action{"media_item_deleted"}
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}
@@ -218,6 +225,7 @@ var (
 	HelpService    = Entity{"service"}
 	EducationPage  = Entity{"education_page"}
 	CourseFeedback = Entity{"course_feedback"}
+	MediaItem      = Entity{"media_item"}
 )
 
 type SubjectType struct{ name string }
@@ -246,6 +254,7 @@ var (
 	SubjectService        = SubjectType{"service"}
 	SubjectEducationPage  = SubjectType{"education_page"}
 	SubjectCourseFeedback = SubjectType{"course_feedback"}
+	SubjectMediaItem      = SubjectType{"media_item"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never

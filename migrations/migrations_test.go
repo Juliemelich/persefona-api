@@ -67,8 +67,8 @@ func TestMigrationsAreSequentialUpDownPairs(t *testing.T) {
 			t.Fatalf("version %s must have both up and down files", v)
 		}
 	}
-	if len(keys) != 14 {
-		t.Fatalf("expected 14 migrations, got %d", len(keys))
+	if len(keys) != 15 {
+		t.Fatalf("expected 15 migrations, got %d", len(keys))
 	}
 }
 
