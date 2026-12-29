@@ -577,6 +577,8 @@ Přenos: `placeholder-feedbacks.ts` je vymyšlený, nepřenáší se nic a maže
 
 ## 9. Mediální výstupy
 
+Upřesněno a schváleno 2026-12-29 při úkolu 18.
+
 ```sql
 CREATE TABLE media_items (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -588,10 +590,13 @@ CREATE TABLE media_items (
 ```
 
 - `GET /v1/media` → `{id, outlet, title, date, kind, url}`, řazení `published_on DESC, id DESC`, bez ručního pořadí. Web klíčuje podle `id`, ne podle titulku.
-- Limity: médium 60, titulek 200, druh 30. `outlet` se kontroluje proti zápisu verzálkami jako obor kurzu. `url` povinná, jen `http` a `https`.
+- Limity: médium 60, titulek 200, druh 30, adresa 2000. Všechna pole jsou povinná i v konceptu, datum je 2005 až dnešek. `outlet` se kontroluje proti zápisu verzálkami od pěti písmen (u oboru kurzu od čtyř), aby prošla značka jako DVTV.
+- **Adresa jen `https`** (dřív i `http`), s názvem domény, bez jména uživatele, portu a IP adresy. API ověří jen tvar a cizí stránku nikdy neotevře. Stejná adresa smí být v seznamu jednou.
+- **Jen odkazy:** žádný přehrávač, `iframe`, obrázek, logo ani náhled, žádný text článku. Vlastní popis záznam nemá.
 - **Titulek se přebírá doslova**, i se slovem „oběť“ (docs/02 mluví o našem hlasu, ne o citacích). Admin to vysvětlí v nápovědě.
-- Odkaz se dnes otevírá v novém panelu. Změní se na stejný panel, ze stejného důvodu jako chat, a dostane `rel="noreferrer"`.
-- Sekce bez položek se nevykreslí. Audit `media_item_*`. `placeholder-media.ts` se maže, první skutečné položky dodá organizace ([K17]).
+- Odkaz se dnes otevírá v novém panelu. Změní se na stejný panel, ze stejného důvodu jako chat, a dostane `rel="noopener noreferrer"`.
+- **Nad seznamem** stojí: „Odkazy vedou mimo tento web. Tlačítko Rychlý odchod tam nefunguje, zavřete celý panel.“ s odkazem na „Jak skrýt návštěvu“. U PDF je věta pod seznamem; seznam médií poroste a pod ním by si jí člověk všiml až po kliknutí.
+- Web ukáže všechny zveřejněné záznamy. Sekce bez položek se nevykreslí. Angličtina není, Aktuality se nepřekládají. Audit `media_item_*`. `make seed-media` vkládá jen testovací koncepty se značkou. `placeholder-media.ts` se maže, první skutečné položky dodá organizace ([K17]).
 
 ---
 

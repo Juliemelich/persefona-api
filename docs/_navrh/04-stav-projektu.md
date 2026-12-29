@@ -19,14 +19,24 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 15 (`feat/recognizing-violence`) je sloučený ve všech třech repech (API `822c0df`, web `8f776bf`, admin `33f3185`).
 - Úkol 16 (`feat/editable-services`) je sloučený ve všech třech repech (API `7ae074f`, web `7c7dac2`, admin `7124238`).
 - Úkol 16b (`chore/test-database`), jen `persefona-api`, je sloučený (`a0546a6`).
-- **Úkol 17** (`feat/education-page` ve všech třech repech) je hotový, čeká na push a sloučení v pořadí API → web → admin.
+- Úkol 17 (`feat/education-page`) je sloučený ve všech třech repech (API `e7b32fa`, web `357f962`, admin `6a7f94c`).
+- **Úkol 18** (`feat/media-items` ve všech třech repech) je rozpracovaný: hotová je část A (API).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 18: Mediální výstupy (`feat/media-items`)
+
+Rozpracováno od 2026-12-29 podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 9. Skutečný seznam výstupů a kdo ho bude udržovat, dodá organizace (K17, [03](03-otevrene-otazky.md), otázka 21); do té doby je sekce skrytá.
+
+- **API (hotovo):** migrace `000015`, veřejné `GET /v1/media`, správa v `/v1/admin/media`, `make seed-media`. Jen odkazy s `https`, žádný obrázek ani text článku. Podrobnosti v README.
+- **Web:** zbývá.
+- **Admin:** zbývá.
+- **Pořadí nasazení:** API s migrací `000015` musí běžet dřív než nový web, jinak sekce médií hlásí nenačtení.
+
 ## Úkol 17: Vzdělávání (`feat/education-page`)
 
-Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 8, čeká na sloučení. **Žádná zpětná vazba se nezveřejní, dokud organizace neodpoví na K15** ([03](03-otevrene-otazky.md), otázka 19); „Jak kurzy probíhají“ čeká na potvrzení podmínek (K16, otázka 20).
+Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 8, sloučeno. **Žádná zpětná vazba se nezveřejní, dokud organizace neodpoví na K15** ([03](03-otevrene-otazky.md), otázka 19); „Jak kurzy probíhají“ čeká na potvrzení podmínek (K16, otázka 20).
 
 - **API (hotovo):** migrace `000014`; stránka s konceptem a fotkou (`/v1/education-page`), zpětné vazby (`/v1/course-feedbacks`), `make seed-education`. Odvolání souhlasu řádek skutečně smaže, audit nese jen názvy polí. Změna citace, podpisu nebo kurzu potřebuje v témže požadavku nové potvrzení (`confirm_consent`); bez něj koncept potvrzení ztratí a zveřejněný záznam se neuloží. Hlídá to API, admin zaškrtnutí navíc ruší hned při psaní. Podrobnosti v README.
 - **Web (hotovo):** fotka, „Jak kurzy probíhají“ a zpětné vazby jsou z API, vymyšlené ukázkové citace jsou smazané. Nezveřejněný obsah se vynechá beze zprávy, dokumenty mají pak vlastní sekci. Při výpadku zůstanou nadpisy s větou o nenačtení, fotka se vynechá.
@@ -299,6 +309,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
 - Admin: sjednotit Zveřejnit / Publikováno (jeden výraz).
 - Admin: datum konce projektu se při neúplném zadání uloží prázdné bez upozornění.
+- Šipka zpět na předchozí sekci na textových stránkách webu (`/informace/…`) a v detailu stránky/dokumentu v adminu – upřesnit s uživatelkou.
 - Web: větev `preview` potřebuje `entries` pro `/informace/[page_slug]`.
 - Admin: úvodní stránka `/` má jen nadpis; přesměrování na články, nebo jednoduchý přehled (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
 - Admin: toasty nejsou vyzkoušené se skutečnou čtečkou obrazovky (VoiceOver, NVDA); ověřeno jen ARIA strukturou a klávesnicí v Playwright.

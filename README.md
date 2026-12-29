@@ -90,6 +90,7 @@ invitation, registration, role or password-reset flows exist.
 | `make seed-pages` | Insert drafts of the pages the organisation has to write (privacy policy, terms, standards, contract, complaints, house rules) into the local database: an outline of headings with the `[PRACOVNÍ TEXT]` marker and no legal text. Also fills the system page „Jak poznám násilí“ with the working text that waits for approval of the organisation (`cmd/seed-pages/recognise-violence.html`), with the same marker. Skips existing pages; audit as `system` |
 | `make seed-services` | Insert the six services the website used to carry in its code into the local database as drafts, with a working translation to English: `[PRACOVNÍ TEXT]` and `[WORKING DRAFT]` in the descriptions, no details. For development only; the texts wait for approval of the organisation. Skips a title the group already has, also a deleted one; audit as `system` |
 | `make seed-education` | Fill the empty draft of the education page in the local database with the four former website texts of "Jak kurzy probíhají", each with the `[PRACOVNÍ TEXT]` marker. Changes nothing once the page has content or was edited; audit as `system`. There is no seed of course feedbacks on purpose: no quote may be invented |
+| `make seed-media` | Insert three links to other media into the local database as drafts: test data only, with made-up test outlets, addresses on `example.com` and the `[PRACOVNÍ TEXT]` marker, so they cannot be published. Requires an existing staff account and skips an address the table already has, also of a deleted item; audit as `system` |
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
@@ -749,6 +750,37 @@ description, never by a name.
   `course_feedback_deleted` (`{was_published}`) and `course_feedbacks_reordered`
   (`{count, ids}`, without IDs of subject and entity). The quote, the signature,
   the course and the consent never appear in the audit or in logs.
+
+## Media items (mediální výstupy)
+
+Package `internal/mediaitems`, migration `000015`. Links to articles, interviews
+and reports about Persefona in other media, shown on "Aktuality". Only links: no
+text, picture, logo or preview of the medium is ever stored. There is no English
+version, because "Aktuality" is not translated.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /v1/media` | Public: `{id, outlet, title, date, kind, url}` of every published item, newest first |
+| `GET`, `POST /v1/admin/media` | List of drafts and published items in the same order; create a draft |
+| `GET`, `PUT`, `DELETE /v1/admin/media/{id}` | Detail; replace all fields; soft delete (`204`) |
+| `POST /v1/admin/media/{id}/publish`, `/unpublish` | `409` when already in that state |
+
+- **Order**: `date` descending, then `id` descending; there is no manual order.
+- **Fields**, all required in a draft too: `outlet` (60 characters; five or more
+  letters all in capitals are refused, the website capitalises it itself; DVTV
+  passes), `title` (200, word for word as the medium published it), `date` (the
+  day the medium published it, `YYYY-MM-DD`, 2005 to today), `kind` (30, free
+  text) and `url` (2000).
+- **Address**: only `https` with a domain name. A user name in front of the
+  host, a port, an IP address, a local name, spaces and backslashes are refused.
+  The scheme and the host are stored in lower case. The API checks only the form
+  and never opens the address. An address can be listed once; a deleted item
+  frees it.
+- **Publishing**, and saving a published item, refuse the `[PRACOVNÍ TEXT]`
+  marker in `outlet`, `title` and `kind`.
+- **Audit** (subject = entity = `media_item`): `media_item_created`,
+  `media_item_updated` (`changed_fields`, names only), `media_item_published`,
+  `media_item_unpublished` and `media_item_deleted` (`{was_published}`).
 
 ## Annual reports (výroční zprávy)
 
