@@ -20,18 +20,19 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 16 (`feat/editable-services`) je sloučený ve všech třech repech (API `7ae074f`, web `7c7dac2`, admin `7124238`).
 - Úkol 16b (`chore/test-database`), jen `persefona-api`, je sloučený (`a0546a6`).
 - Úkol 17 (`feat/education-page`) je sloučený ve všech třech repech (API `e7b32fa`, web `357f962`, admin `6a7f94c`).
-- **Úkol 18** (`feat/media-items` ve všech třech repech) je rozpracovaný: hotové jsou části A (API) a B (web).
+- **Úkol 18** (`feat/media-items` ve všech třech repech) je hotový a čeká na push, pull requesty a sloučení v pořadí API → web → admin.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
 ## Úkol 18: Mediální výstupy (`feat/media-items`)
 
-Rozpracováno od 2026-12-29 podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 9. Skutečný seznam výstupů a kdo ho bude udržovat, dodá organizace (K17, [03](03-otevrene-otazky.md), otázka 21); do té doby je sekce skrytá.
+Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 9, čeká na sloučení. Skutečný seznam výstupů a kdo ho bude udržovat, dodá organizace (K17, [03](03-otevrene-otazky.md), otázka 21); do té doby je sekce skrytá.
 
 - **API (hotovo):** migrace `000015`, veřejné `GET /v1/media`, správa v `/v1/admin/media`, `make seed-media`. Jen odkazy s `https`, žádný obrázek ani text článku. Podrobnosti v README.
 - **Web (hotovo):** sekce „Mluvíme o tom i jinde“ na `/aktuality` je z API, vymyšlená ukázková data jsou smazaná a výjimka v `placeholder-imports.test.ts` zrušená. Nad seznamem stojí věta, že odkazy vedou mimo web a Rychlý odchod tam nefunguje. Bez zveřejněného záznamu sekce není, při výpadku zůstane nadpis s větou o nenačtení.
-- **Admin:** zbývá.
+- **Admin (hotovo):** položka „Mediální výstupy“ pod Články, jeden seznam a jeden formulář. „Zveřejnit“ uloží a zveřejní najednou, „Vyzkoušet odkaz“ otevře jen adresu, která projde kontrolou tvaru. Před stažením nebo smazáním posledního zveřejněného výstupu admin varuje, že z webu zmizí celá část; odchod s neuloženými změnami se ptá.
+- **Obsah:** v lokální databázi jsou jen tři testovací koncepty se značkou `[PRACOVNÍ TEXT]`, zveřejněný není žádný.
 - **Pořadí nasazení:** API s migrací `000015` musí běžet dřív než nový web, jinak sekce médií hlásí nenačtení.
 
 ## Úkol 17: Vzdělávání (`feat/education-page`)
@@ -167,7 +168,7 @@ Hotovo 2026-12-27, sloučeno. Jen web, v API repu jen dokumentace.
 - **Souběžné načítání:** Kdo jsme, Vzdělávání, Aktuality a sitemap načítají sekce najednou. Změřeno na produkčním buildu proti API, které neodpovídá: stránky se načtou za 3,1–3,5 s, stránka bez dat z API hned.
 - **Aktuality jen z API:** `placeholder-articles.ts` je smazaný. Úvod: bez článků se blok novinek nevykreslí, při chybě nadpis a neutrální věta. `/aktuality`: „Zatím tu nic nového nemáme.“, při chybě „Seznam se teď nepodařilo načíst…“. Detail: `404` jen při skutečném `404` z API, jinak `503`. Dlouhá slova v článcích se zalamují.
 - **Stub `sponsors`** je smazaný (endpoint, typ, registrace).
-- **Zbývají ukázková data mediálních výstupů** (jediná výjimka v `placeholder-imports.test.ts`), odstraní je úkol 18; ukázkové zpětné vazby smazal úkol 17. **Kdyby se web spouštěl před úkolem 18, musí se sekce skrýt**, jinak by se vymyšlené výstupy zobrazily veřejně.
+- **Ukázková data:** zbylé ukázkové zpětné vazby smazal úkol 17 a mediální výstupy úkol 18. `placeholder-imports.test.ts` už žádnou výjimku nemá.
 - Linka pomoci je na úvodu, `/aktuality` i detailu ve všech stavech (data, prázdno, vypnuté i zaseknuté API). Viditelnost na mobilu vyřešil úkol L.
 
 ## Úkol 10: návrh fáze 2 (`docs/phase-2-design`, sloučeno do `main`)
@@ -177,7 +178,7 @@ Návrh v [06-navrh-faze-2.md](06-navrh-faze-2.md), **schválený 2026-12-27**; z
 - **Pořadí úkolů:** 9 → Linka pomoci na mobilu → 11 → 12 → 13 → 14 → 15 → 16 → oddělená testovací databáze (16b, viz výše) → 17 → 18 → 19.
 - **Nejdřív vyřešit K8:** smlouva Smartsupp vylučuje zvláštní kategorie osobních údajů. Bez posouzení web chat nenabídne.
 - **Změřeno:** pátá položka navigace se na tmavou hlavičku mezi 1024 a 1279 px nevejde (chybí 89 px).
-- **Úkol 9 „Podmínka spuštění“ se zmenšil** na Aktuality bez ukázek a smazání stubu `sponsors` a přibyl v něm časový limit klienta API; zpětné vazby a média převezmou úkoly 17 a 18. Při dřívějším spuštění se musí obě sekce skrýt.
+- **Úkol 9 „Podmínka spuštění“ se zmenšil** na Aktuality bez ukázek a smazání stubu `sponsors` a přibyl v něm časový limit klienta API; zpětné vazby a média převzaly úkoly 17 a 18 (obě hotové).
 - **Splněný požadavek organizace:** statistiky na Kdo jsme mají volitelné popisky a čísla (0 až 8 údajů), ověřeno v kódu.
 
 ## Úkol 8: projekty a roky podpory (`feat/support-years`, sloučeno do `main`)
@@ -295,9 +296,9 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Produkční topologie: `admin.persefona.cz` a `api.persefona.cz` přes HTTPS, soukromé PostgreSQL, Valkey a S3-kompatibilní úložiště. Cookie není sdílená na `persefona.cz`: prohlížeč ji přidává výhradně k požadavkům na API. Přesný produkční CORS allowlist je nutný pro požadavky z adminu.
 - Produkční migrace a kontrolu verze zajišťují `/bin/api migrate` a `/bin/api migrate status`; první účet založí `/bin/api bootstrap-admin`. Statický admin má produkční Dockerfile a nginx se SPA fallbackem (commit `c3de891`, ověřeno v lokálním Dockeru).
 - `/health` ověřuje, že HTTP server odpovídá. Pro Railway nastav `/ready`: kontroluje dostupnost PostgreSQL, Valkey a S3 bucketu souběžně s celkovým limitem 2 s. Odpověď nemá tělo (`200` nebo `503`); podrobnost je jen v logu. Ověřeno na izolovaných lokálních službách. Před nasazením otestovat zálohu a obnovu databáze i objektů.
-- **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data (vymyšlené citace, mediální výstupy) ani neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše). Zaseknuté API nesmí zdržet úvod ani žádnou stránku s linkou pomoci: klient API na webu musí mít časový limit (3 s, `AbortSignal.timeout`), po vypršení se sekce chová jako při chybě API a sekce se načítají souběžně, aby se limity nesčítaly. Ověřují to testy loaderů; hotovo v úkolu 9. Z ukázkových dat zbývají zpětné vazby a mediální výstupy (úkoly 17 a 18, nebo sekce skrýt).
+- **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data ani neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše). Zaseknuté API nesmí zdržet úvod ani žádnou stránku s linkou pomoci: klient API na webu musí mít časový limit (3 s, `AbortSignal.timeout`), po vypršení se sekce chová jako při chybě API a sekce se načítají souběžně, aby se limity nesčítaly. Ověřují to testy loaderů; hotovo v úkolu 9. Ukázková data už web nemá žádná (úkoly 9, 17 a 18).
 - **Podmínka spuštění:** varování před odchodem s neuloženými změnami ve všech formulářích adminu (`beforeNavigate`) a dotaz při odhlášení s neuloženými změnami. Varování dnes chybí u článků, kurzů, Kdo jsme, kontaktů, stránek a dokumentů, výročních zpráv i roků podpory, projektů a poskytovatelů; v detailu roku se neuložené složení projektů ztratí bez upozornění.
-- Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Ukázkové články web od úkolu 9 nezobrazuje; ukázková data mají jen mediální výstupy.
+- Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Ukázková data web nezobrazuje v žádné sekci.
 
 ## Odložené
 
