@@ -66,17 +66,19 @@ type AdminCourseFeedback struct {
 	UpdatedAt        string  `json:"updated_at" example:"2026-01-02T03:04:05Z"`
 } // @name AdminCourseFeedback
 
-// CourseFeedbackRequest creates or replaces a quote. consent_confirmed true
+// CourseFeedbackRequest creates or replaces a quote. confirm_consent true
 // states that the participant gave a written consent to exactly the quote,
-// signature and course of this request; without it consent_confirmed is
-// stored as false. The position and the publication state cannot be set here.
+// signature and course of this request. It is not called consent_confirmed as
+// in the response on purpose: a client that sends back what it has read must
+// not confirm a consent to a changed text. The position and the publication
+// state cannot be set here.
 type CourseFeedbackRequest struct {
-	Quote            string  `json:"quote" maxLength:"400" example:"Text citace bez uvozovek."`
-	Signature        string  `json:"signature" maxLength:"80" example:"sociální pracovnice"`
-	Course           string  `json:"course" maxLength:"120" example:"Práce s agresí"`
-	ConsentGivenOn   *string `json:"consent_given_on" extensions:"x-nullable" example:"2026-01-02"`
-	ConsentForm      *string `json:"consent_form" extensions:"x-nullable" enums:"paper,email,online_form" example:"paper"`
-	ConsentConfirmed bool    `json:"consent_confirmed" example:"true"`
+	Quote          string  `json:"quote" maxLength:"400" example:"Text citace bez uvozovek."`
+	Signature      string  `json:"signature" maxLength:"80" example:"sociální pracovnice"`
+	Course         string  `json:"course" maxLength:"120" example:"Práce s agresí"`
+	ConsentGivenOn *string `json:"consent_given_on" extensions:"x-nullable" example:"2026-01-02"`
+	ConsentForm    *string `json:"consent_form" extensions:"x-nullable" enums:"paper,email,online_form" example:"paper"`
+	ConfirmConsent *bool   `json:"confirm_consent,omitempty" example:"true"`
 } // @name CourseFeedbackRequest
 
 // CourseFeedbackOrderRequest lists every quote (drafts and published) exactly

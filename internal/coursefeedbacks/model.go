@@ -55,19 +55,34 @@ type Texts struct {
 // RawInput is a request of staff before validation.
 type RawInput struct {
 	Texts
-	ConsentGivenOn   *string
-	ConsentForm      *string
-	ConsentConfirmed bool
+	ConsentGivenOn *string
+	ConsentForm    *string
+	ConfirmConsent *bool
 }
 
-// Input is a validated request. ConsentConfirmed states that the consent
-// covers exactly Texts; a change of a text therefore needs a new
-// confirmation, which only the person who saw the document can give.
+// Input is a validated request. ConfirmConsent true is an explicit statement
+// that the written consent covers exactly Texts, which only the person who saw
+// the document can make; false takes an earlier one back. Nil says nothing: an
+// earlier confirmation then holds only while Texts stay the same.
 type Input struct {
 	Texts
-	ConsentGivenOn   *time.Time
-	ConsentForm      *ConsentForm
-	ConsentConfirmed bool
+	ConsentGivenOn *time.Time
+	ConsentForm    *ConsentForm
+	ConfirmConsent *bool
+}
+
+// confirmsConsent tells whether the request itself confirms the consent.
+func (in Input) confirmsConsent() bool {
+	return in.ConfirmConsent != nil && *in.ConfirmConsent
+}
+
+// consentAfter tells whether the consent is confirmed once in replaces
+// current. The confirmation of the old wording never passes to a new one.
+func (in Input) consentAfter(current *Feedback) bool {
+	if in.ConfirmConsent != nil {
+		return *in.ConfirmConsent
+	}
+	return current.ConsentConfirmedAt != nil && current.Texts == in.Texts
 }
 
 // Feedback is a stored quote. IsOnWebsite tells whether a published one is

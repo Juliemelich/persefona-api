@@ -100,7 +100,7 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 // Create stores a new draft quote.
 //
 //	@Summary		Create course feedback draft (admin)
-//	@Description	Creates a draft at the end of the order. The quote is required (at most 400 characters, plain text without quotation marks); the signature (at most 80, a profession or a general description, never a name) and the course (at most 120) can wait until publishing. consent_given_on is a date from 2005 to today, consent_form is paper, email or online_form. consent_confirmed true states that the participant consented in writing to exactly these texts and requires both. The document itself stays with the organisation.
+//	@Description	Creates a draft at the end of the order. The quote is required (at most 400 characters, plain text without quotation marks); the signature (at most 80, a profession or a general description, never a name) and the course (at most 120) can wait until publishing. consent_given_on is a date from 2005 to today, consent_form is paper, email or online_form. confirm_consent true states that the participant consented in writing to exactly these texts and requires both. The document itself stays with the organisation.
 //	@Tags			admin-course-feedbacks
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"
@@ -134,7 +134,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 // Update replaces the texts and the consent of a quote.
 //
 //	@Summary		Update course feedback (admin)
-//	@Description	Replaces the texts and the consent of a draft or published quote. consent_confirmed is about the texts of this request: a client must ask for it again after every change of a text. A draft saved without it loses an earlier confirmation; a published quote is refused without it ("Confirm the written consent to exactly this text.") and must stay complete and without the marker [PRACOVNÍ TEXT]. Saving unchanged content changes nothing.
+//	@Description	Replaces the texts and the consent of a draft or published quote. The texts are compared with the stored ones (spaces aside). When the quote, the signature or the course changed, only confirm_consent true in this request confirms the consent to the new wording: without it a draft loses the earlier confirmation and a published quote is refused with 400 on consent_confirmed ("The text changed. Confirm the written consent to the new wording."). When they did not change, an omitted confirm_consent keeps the confirmation and false takes it back. A consent_confirmed sent back from a response is ignored. A published quote must stay complete and without the marker [PRACOVNÍ TEXT]. Saving unchanged content changes nothing.
 //	@Tags			admin-course-feedbacks
 //	@Produce		json
 //	@Param			X-Requested-With	header		string										true	"Any non-empty value (CSRF protection)"
@@ -301,10 +301,10 @@ func decodeInput(w http.ResponseWriter, r *http.Request) (RawInput, error) {
 		return RawInput{}, errInvalidBody
 	}
 	return RawInput{
-		Texts:            Texts{Quote: body.Quote, Signature: body.Signature, Course: body.Course},
-		ConsentGivenOn:   body.ConsentGivenOn,
-		ConsentForm:      body.ConsentForm,
-		ConsentConfirmed: body.ConsentConfirmed,
+		Texts:          Texts{Quote: body.Quote, Signature: body.Signature, Course: body.Course},
+		ConsentGivenOn: body.ConsentGivenOn,
+		ConsentForm:    body.ConsentForm,
+		ConfirmConsent: body.ConfirmConsent,
 	}, nil
 }
 

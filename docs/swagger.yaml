@@ -1167,7 +1167,7 @@ components:
       type: object
     CourseFeedbackRequest:
       properties:
-        consent_confirmed:
+        confirm_consent:
           example: true
           type: boolean
         consent_form:
@@ -4246,7 +4246,7 @@ paths:
         (at most 400 characters, plain text without quotation marks); the signature
         (at most 80, a profession or a general description, never a name) and the
         course (at most 120) can wait until publishing. consent_given_on is a date
-        from 2005 to today, consent_form is paper, email or online_form. consent_confirmed
+        from 2005 to today, consent_form is paper, email or online_form. confirm_consent
         true states that the participant consented in writing to exactly these texts
         and requires both. The document itself stays with the organisation.
       parameters:
@@ -4404,11 +4404,15 @@ paths:
       - admin-course-feedbacks
     put:
       description: 'Replaces the texts and the consent of a draft or published quote.
-        consent_confirmed is about the texts of this request: a client must ask for
-        it again after every change of a text. A draft saved without it loses an earlier
-        confirmation; a published quote is refused without it ("Confirm the written
-        consent to exactly this text.") and must stay complete and without the marker
-        [PRACOVNÍ TEXT]. Saving unchanged content changes nothing.'
+        The texts are compared with the stored ones (spaces aside). When the quote,
+        the signature or the course changed, only confirm_consent true in this request
+        confirms the consent to the new wording: without it a draft loses the earlier
+        confirmation and a published quote is refused with 400 on consent_confirmed
+        ("The text changed. Confirm the written consent to the new wording."). When
+        they did not change, an omitted confirm_consent keeps the confirmation and
+        false takes it back. A consent_confirmed sent back from a response is ignored.
+        A published quote must stay complete and without the marker [PRACOVNÍ TEXT].
+        Saving unchanged content changes nothing.'
       parameters:
       - description: Any non-empty value (CSRF protection)
         in: header

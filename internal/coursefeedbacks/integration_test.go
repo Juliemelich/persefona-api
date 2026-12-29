@@ -60,11 +60,11 @@ func TestLifecycleAgainstPostgres(t *testing.T) {
 	secret := "tajne" + run
 	complete := RawInput{
 		Texts:          Texts{Quote: "Citace " + secret, Signature: "Podpis " + secret, Course: "Kurz " + secret},
-		ConsentGivenOn: ptr("2026-01-02"), ConsentForm: ptr("paper"), ConsentConfirmed: true,
+		ConsentGivenOn: ptr("2026-01-02"), ConsentForm: ptr("paper"), ConfirmConsent: ptr(true),
 	}
 
 	draft := complete
-	draft.ConsentConfirmed = false
+	draft.ConfirmConsent = nil
 	first := must(svc.Create(ctx, actorID, draft))
 	if first.PublishedAt != nil || first.ConsentConfirmedAt != nil || formatDate(first.ConsentGivenOn) != "2026-01-02" {
 		t.Errorf("created %+v", first)
@@ -83,15 +83,24 @@ func TestLifecycleAgainstPostgres(t *testing.T) {
 	// A new wording on the website needs a new confirmation; the old text stays.
 	changed := complete
 	changed.Quote += " jinak"
-	changed.ConsentConfirmed = false
+	changed.ConfirmConsent = nil
 	_, err = svc.Update(ctx, actorID, first.ID, changed)
-	checkErrors(t, err, map[string]string{"consent_confirmed": consentNeeded})
+	checkErrors(t, err, map[string]string{"consent_confirmed": consentNeededForChange})
 	if f := must(svc.GetByID(ctx, first.ID)); f.Quote != complete.Quote || f.PublishedAt == nil {
 		t.Errorf("after a refused change: %+v", f)
 	}
-	changed.ConsentConfirmed = true
+	changed.ConfirmConsent = ptr(true)
+	before := must(svc.GetByID(ctx, first.ID))
+	confirmed := must(svc.Update(ctx, actorID, first.ID, changed))
+	if confirmed.Quote != changed.Quote || confirmed.PublishedAt == nil || !confirmed.ConsentConfirmedAt.After(*before.ConsentConfirmedAt) {
+		t.Errorf("after a confirmed change: %+v", confirmed)
+	}
+	// Another field keeps the confirmation with its time.
+	changed.ConfirmConsent = nil
 	changed.ConsentGivenOn = ptr("2026-01-03")
-	must(svc.Update(ctx, actorID, first.ID, changed))
+	if f := must(svc.Update(ctx, actorID, first.ID, changed)); f.ConsentConfirmedAt == nil || !f.ConsentConfirmedAt.Equal(*confirmed.ConsentConfirmedAt) {
+		t.Errorf("after a change of the date: %+v", f)
+	}
 
 	// The website shows the first six in the order of staff.
 	ids := []string{strconv.Itoa(first.ID)}
@@ -148,6 +157,15 @@ func TestLifecycleAgainstPostgres(t *testing.T) {
 
 	second := list[0].ID
 	must(svc.Unpublish(ctx, actorID, second))
+	// A draft is saved with a new wording, but loses the confirmation.
+	reworded := complete
+	reworded.Texts = Texts{Quote: "Q0 jinak", Signature: "s", Course: "c"}
+	reworded.ConfirmConsent = nil
+	if f := must(svc.Update(ctx, actorID, second, reworded)); f.Quote != "Q0 jinak" || f.ConsentConfirmedAt != nil {
+		t.Errorf("a reworded draft: %+v", f)
+	}
+	_, err = svc.Publish(ctx, actorID, second)
+	checkErrors(t, err, map[string]string{"consent_confirmed": consentNeeded})
 	if _, err := svc.Unpublish(ctx, actorID, second); !errors.Is(err, ErrNotPublished) {
 		t.Errorf("got %v", err)
 	}
@@ -177,12 +195,14 @@ func TestLifecycleAgainstPostgres(t *testing.T) {
 		`course_feedback_created {}`,
 		`course_feedback_updated {"changed_fields": ["consent_confirmed"]}`,
 		`course_feedback_published {}`,
-		`course_feedback_updated {"changed_fields": ["quote", "consent_given_on"]}`,
+		`course_feedback_updated {"changed_fields": ["quote"]}`,
+		`course_feedback_updated {"changed_fields": ["consent_given_on"]}`,
 		`course_feedback_created {}`,
 		`course_feedback_published {}`,
 		`course_feedbacks_reordered {"ids": [` + strings.Join(moved, ", ") + `], "count": 7}`,
 		`course_feedback_deleted {"was_published": true}`,
 		`course_feedback_unpublished {}`,
+		`course_feedback_updated {"changed_fields": ["quote", "consent_confirmed"]}`,
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got events\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

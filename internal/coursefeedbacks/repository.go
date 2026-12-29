@@ -89,19 +89,21 @@ func (r *Repository) Create(ctx context.Context, q database.Querier, authorID in
 		VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::boolean THEN NOW() END,
 			(SELECT COALESCE(MAX(position) + 1, 0) FROM course_feedbacks))
 		RETURNING id
-	`, authorID, in.Quote, in.Signature, in.Course, dateArg(in), formArg(in), in.ConsentConfirmed).Scan(&id)
+	`, authorID, in.Quote, in.Signature, in.Course, dateArg(in), formArg(in), in.confirmsConsent()).Scan(&id)
 	return id, err
 }
 
 // Update replaces the texts and the consent. The caller calls it only for a
-// change, so a confirmed consent is confirmed now.
-func (r *Repository) Update(ctx context.Context, q database.Querier, id int, in Input) error {
+// change. Only a confirmation in the request itself gets the time of now; one
+// that still holds keeps its own.
+func (r *Repository) Update(ctx context.Context, q database.Querier, id int, in Input, consentConfirmed bool) error {
 	return requireOneRow(q.ExecContext(ctx, `
 		UPDATE course_feedbacks
 		SET quote = $2, signature = $3, course = $4, consent_given_on = $5, consent_form = $6,
-			consent_confirmed_at = CASE WHEN $7::boolean THEN NOW() END, updated_at = NOW()
+			consent_confirmed_at = CASE WHEN NOT $7::boolean THEN NULL WHEN $8::boolean THEN NOW() ELSE consent_confirmed_at END,
+			updated_at = NOW()
 		WHERE id = $1
-	`, id, in.Quote, in.Signature, in.Course, dateArg(in), formArg(in), in.ConsentConfirmed))
+	`, id, in.Quote, in.Signature, in.Course, dateArg(in), formArg(in), consentConfirmed, in.confirmsConsent()))
 }
 
 // dateArg sends the date as text: a time.Time could move by a day with the

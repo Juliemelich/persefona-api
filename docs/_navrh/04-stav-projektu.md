@@ -28,9 +28,9 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 
 Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 8, čeká na sloučení. **Žádná zpětná vazba se nezveřejní, dokud organizace neodpoví na K15** ([03](03-otevrene-otazky.md), otázka 19); „Jak kurzy probíhají“ čeká na potvrzení podmínek (K16, otázka 20).
 
-- **API (hotovo):** migrace `000014`; stránka s konceptem a fotkou (`/v1/education-page`), zpětné vazby (`/v1/course-feedbacks`), `make seed-education`. Odvolání souhlasu řádek skutečně smaže, audit nese jen názvy polí. Podrobnosti v README.
+- **API (hotovo):** migrace `000014`; stránka s konceptem a fotkou (`/v1/education-page`), zpětné vazby (`/v1/course-feedbacks`), `make seed-education`. Odvolání souhlasu řádek skutečně smaže, audit nese jen názvy polí. Změna citace, podpisu nebo kurzu potřebuje v témže požadavku nové potvrzení (`confirm_consent`); bez něj koncept potvrzení ztratí a zveřejněný záznam se neuloží. Hlídá to API, admin zaškrtnutí navíc ruší hned při psaní. Podrobnosti v README.
 - **Web (hotovo):** fotka, „Jak kurzy probíhají“ a zpětné vazby jsou z API, vymyšlené ukázkové citace jsou smazané. Nezveřejněný obsah se vynechá beze zprávy, dokumenty mají pak vlastní sekci. Při výpadku zůstanou nadpisy s větou o nenačtení, fotka se vynechá.
-- **Admin (hotovo):** skupina menu „Vzdělávání“ s položkami Kurzy, Texty stránky a Zpětné vazby. Změna citace, podpisu nebo kurzu zruší potvrzení souhlasu. Odvolání je jedno tlačítko „Odvolat souhlas a smazat“, „Stáhnout z webu“ je jen dočasné skrytí. Titulek stránky nese jen číslo záznamu, aby citace nezůstala v historii prohlížeče.
+- **Admin (hotovo):** skupina menu „Vzdělávání“ s položkami Kurzy, Texty stránky a Zpětné vazby. Odvolání je jedno tlačítko „Odvolat souhlas a smazat“, „Stáhnout z webu“ je jen dočasné skrytí. Titulek stránky nese jen číslo záznamu, aby citace nezůstala v historii prohlížeče.
 - **Obsah:** v lokální databázi jsou jen čtyři pracovní texty jako koncept, bez fotky a bez zpětných vazeb.
 - **Pořadí nasazení:** API s migrací `000014` musí běžet dřív než nový web, jinak „Jak kurzy probíhají“ a zpětné vazby hlásí nenačtení.
 

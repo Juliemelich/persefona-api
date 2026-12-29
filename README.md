@@ -730,10 +730,16 @@ description, never by a name.
 - **Fields**: `quote` (required, 400 characters), `signature` (80), `course`
   (120, a text and not a reference), `consent_given_on` (`YYYY-MM-DD`, 2005 to
   today), `consent_form` (`paper`, `email` or `online_form`) and
-  `consent_confirmed`.
+  `consent_confirmed` (read only; a request confirms with `confirm_consent`).
 - **Publishing** needs all of them and no working text marker; the database
-  checks the consent too. Changing the quote, signature or course of a published
-  feedback is refused without `consent_confirmed: true` for the new text.
+  checks the consent too.
+- **A new wording needs a new consent.** `PUT` compares the quote, signature and
+  course with the stored ones. When one changed, only `confirm_consent: true` in
+  the same request confirms the consent: without it a draft loses its
+  confirmation and a published feedback is refused with an error on
+  `consent_confirmed`. When none changed, an omitted `confirm_consent` keeps the
+  confirmation and `false` takes it back. The names differ on purpose:
+  `consent_confirmed` sent back from a response confirms nothing.
 - **Withdrawn consent** is `DELETE`, a hard delete, not the soft delete of
   articles, courses or services. Nothing of the text stays in the tables. It stays in database backups
   until they expire, see `docs/_navrh/03-otevrene-otazky.md`, question 2.

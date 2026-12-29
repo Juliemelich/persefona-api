@@ -37,6 +37,7 @@ const (
 	signatureNeeded         = "Signature is required for publishing."
 	courseNeeded            = "Course is required for publishing."
 	consentNeeded           = "Confirm the written consent to exactly this text."
+	consentNeededForChange  = "The text changed. Confirm the written consent to the new wording."
 	orderMessage            = "Must list every feedback exactly once."
 	nullByteMessage         = "Must not contain control characters."
 )
@@ -76,7 +77,7 @@ func PrepareInput(raw RawInput, now time.Time) (Input, error) {
 			Signature: text("signature", raw.Signature, maxSignatureLength),
 			Course:    text("course", raw.Course, maxCourseLength),
 		},
-		ConsentConfirmed: raw.ConsentConfirmed,
+		ConfirmConsent: raw.ConfirmConsent,
 	}
 	if out.Quote == "" {
 		errs.add("quote", quoteRequiredMessage)
@@ -92,8 +93,6 @@ func PrepareInput(raw RawInput, now time.Time) (Input, error) {
 		default:
 			out.ConsentGivenOn = &date
 		}
-	} else if raw.ConsentConfirmed {
-		errs.add("consent_given_on", consentDateNeeded)
 	}
 
 	if raw.ConsentForm != nil {
@@ -103,15 +102,46 @@ func PrepareInput(raw RawInput, now time.Time) (Input, error) {
 		} else {
 			errs.add("consent_form", consentFormMessage)
 		}
-	} else if raw.ConsentConfirmed {
-		errs.add("consent_form", consentFormNeeded)
+	}
+	if out.confirmsConsent() {
+		if raw.ConsentGivenOn == nil {
+			errs.add("consent_given_on", consentDateNeeded)
+		}
+		if raw.ConsentForm == nil {
+			errs.add("consent_form", consentFormNeeded)
+		}
 	}
 	return out, errs.err()
+}
+
+// checkUpdate reports why in cannot replace current: a confirmed consent needs
+// its date and form, and a published quote must stay publishable.
+func checkUpdate(current *Feedback, in Input) error {
+	confirmed := in.consentAfter(current)
+	var errs fieldErrors
+	if confirmed && in.ConsentGivenOn == nil {
+		errs.add("consent_given_on", consentDateNeeded)
+	}
+	if confirmed && in.ConsentForm == nil {
+		errs.add("consent_form", consentFormNeeded)
+	}
+	if current.PublishedAt != nil {
+		message := consentNeeded
+		if current.Texts != in.Texts {
+			message = consentNeededForChange
+		}
+		errs = append(errs, publishErrors(in.Texts, confirmed, message)...)
+	}
+	return errs.err()
 }
 
 // publishable reports why a quote cannot be public: a text is missing or
 // still contains the working text marker, or the consent is not confirmed.
 func publishable(t Texts, consentConfirmed bool) error {
+	return publishErrors(t, consentConfirmed, consentNeeded).err()
+}
+
+func publishErrors(t Texts, consentConfirmed bool, consentMessage string) fieldErrors {
 	var errs fieldErrors
 	check := func(field, value, neededMessage string) {
 		if value == "" {
@@ -124,9 +154,9 @@ func publishable(t Texts, consentConfirmed bool) error {
 	check("signature", t.Signature, signatureNeeded)
 	check("course", t.Course, courseNeeded)
 	if !consentConfirmed {
-		errs.add("consent_confirmed", consentNeeded)
+		errs.add("consent_confirmed", consentMessage)
 	}
-	return errs.err()
+	return errs
 }
 
 // changedFields lists the names (never the values) of changed fields.
@@ -142,7 +172,7 @@ func changedFields(before *Feedback, after Input) []string {
 	add("course", before.Course != after.Course)
 	add("consent_given_on", formatDate(before.ConsentGivenOn) != formatDate(after.ConsentGivenOn))
 	add("consent_form", formOf(before.ConsentForm) != formOf(after.ConsentForm))
-	add("consent_confirmed", (before.ConsentConfirmedAt != nil) != after.ConsentConfirmed)
+	add("consent_confirmed", (before.ConsentConfirmedAt != nil) != after.consentAfter(before))
 	return fields
 }
 

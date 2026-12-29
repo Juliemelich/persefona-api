@@ -55,26 +55,24 @@ func (s *Service) Create(ctx context.Context, actorID int, raw RawInput) (*Feedb
 	})
 }
 
-// Update replaces the texts and the consent. The confirmation in raw is
-// about the texts in raw, so a draft saved without it loses an earlier one
-// and a published quote is refused without it. Saving what is already stored
-// writes and logs nothing.
+// Update replaces the texts and the consent. It compares the texts with the
+// stored ones under lock: a new wording without an explicit confirmation takes
+// the earlier one back in a draft and is refused in a published quote. Saving
+// what is already stored writes and logs nothing.
 func (s *Service) Update(ctx context.Context, actorID, id int, raw RawInput) (*Feedback, error) {
 	in, err := PrepareInput(raw, s.now())
 	if err != nil {
 		return nil, err
 	}
 	return s.inFeedbackTx(ctx, id, func(ctx context.Context, tx *sql.Tx, current *Feedback) error {
-		if current.PublishedAt != nil {
-			if err := publishable(in.Texts, in.ConsentConfirmed); err != nil {
-				return err
-			}
+		if err := checkUpdate(current, in); err != nil {
+			return err
 		}
 		changed := changedFields(current, in)
 		if len(changed) == 0 {
 			return nil
 		}
-		if err := s.repo.Update(ctx, tx, id, in); err != nil {
+		if err := s.repo.Update(ctx, tx, id, in, in.consentAfter(current)); err != nil {
 			return err
 		}
 		return s.logEvent(ctx, tx, actorID, &id, audit.CourseFeedbackUpdated, audit.Metadata{"changed_fields": changed})
