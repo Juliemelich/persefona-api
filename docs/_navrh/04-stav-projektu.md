@@ -20,7 +20,7 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 16 (`feat/editable-services`) je sloučený ve všech třech repech (API `7ae074f`, web `7c7dac2`, admin `7124238`).
 - Úkol 16b (`chore/test-database`), jen `persefona-api`, je sloučený (`a0546a6`).
 - Úkol 17 (`feat/education-page`) je sloučený ve všech třech repech (API `e7b32fa`, web `357f962`, admin `6a7f94c`).
-- **Úkol 18** (`feat/media-items` ve všech třech repech) je rozpracovaný: hotová je část A (API).
+- **Úkol 18** (`feat/media-items` ve všech třech repech) je rozpracovaný: hotové jsou části A (API) a B (web).
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
@@ -30,7 +30,7 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 Rozpracováno od 2026-12-29 podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 9. Skutečný seznam výstupů a kdo ho bude udržovat, dodá organizace (K17, [03](03-otevrene-otazky.md), otázka 21); do té doby je sekce skrytá.
 
 - **API (hotovo):** migrace `000015`, veřejné `GET /v1/media`, správa v `/v1/admin/media`, `make seed-media`. Jen odkazy s `https`, žádný obrázek ani text článku. Podrobnosti v README.
-- **Web:** zbývá.
+- **Web (hotovo):** sekce „Mluvíme o tom i jinde“ na `/aktuality` je z API, vymyšlená ukázková data jsou smazaná a výjimka v `placeholder-imports.test.ts` zrušená. Nad seznamem stojí věta, že odkazy vedou mimo web a Rychlý odchod tam nefunguje. Bez zveřejněného záznamu sekce není, při výpadku zůstane nadpis s větou o nenačtení.
 - **Admin:** zbývá.
 - **Pořadí nasazení:** API s migrací `000015` musí běžet dřív než nový web, jinak sekce médií hlásí nenačtení.
 
