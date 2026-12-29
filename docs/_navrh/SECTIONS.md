@@ -207,10 +207,10 @@ Formát odpovědí webu je vždy `{ data: … }`, stejně jako v API.
 
 ### 4.2 Zpětné vazby ke kurzům
 
-- **Typ:** `types/feedback.ts`: `Feedback { id, quote, role, course }`. `course` je název kurzu jako text (ne vazba), `role` je profese, nikdy jméno.
-- **Web:** 3 karty na `/vzdelavani`, bez detailu, slugu, řazení a filtru (vypíše, co přijde).
-- **Endpoint:** `GET /v1/courses/feedbacks` (`limit`). **API ho nemá.** Pozor: na `main` by požadavek padl do `GET /v1/courses/{slug}` se slugem `feedbacks` a vrátil 404. Kdyby někdy vznikl kurz se slugem `feedbacks`, endpoint by kolidoval; při implementaci volit jinou cestu (např. `/v1/course-feedbacks`) nebo slug rezervovat.
-- **Stav:** úkol 17, API hotové na `GET /v1/course-feedbacks` (pole `signature` místo `role`), web a admin zbývají. Zveřejnění čeká na K15 (`03-otevrene-otazky.md`, otázka 19).
+- **Typ:** `types/feedback.ts`: `Feedback { id, quote, signature, course }`. `course` je název kurzu jako text (ne vazba), `signature` je profese nebo obecné označení, nikdy jméno.
+- **Web:** nejvýš 6 karet na `/vzdelavani` v pořadí z adminu, bez detailu. Bez zveřejněné citace sekce není, ukázková data jsou smazaná.
+- **Endpoint:** `GET /v1/course-feedbacks`, mimo `/v1/courses/{slug}`; slug `feedbacks` zůstává rezervovaný.
+- **Stav:** úkol 17, API a web hotové, admin zbývá. Zveřejnění čeká na K15 (`03-otevrene-otazky.md`, otázka 19).
 
 ### 4.3 Výroční zprávy
 
@@ -263,7 +263,7 @@ Vstupní body (`entry-points.ts`), kroky (`process-steps.ts`), služby a program
 | Identifikátor | kurz nemá `id`, klíčem je `slug` | `id` veřejně nevrací | ano |
 | Řazení | web neřadí, bere pořadí z API | `position`, pak `id` | ano |
 | Stránkování | `list()` bez parametrů | výchozí limit 100 | ano (víc než 100 kurzů web neuvidí) |
-| Zpětné vazby | `GET /v1/courses/feedbacks` | chybí; spadne do `/{slug}` → 404 | **ne** (odloženo, viz 4.2) |
+| Zpětné vazby | `GET /v1/course-feedbacks` | hotové (úkol 17) | **ano** |
 | Obrázek kurzu | nemá | nemá | ano |
 | Formát textu | vše prostý text (žádné `{@html}`) | prostý text | ano |
 | Fallback | při chybě i při skutečném 404 hledá slug v ukázkových datech | — | riziko: smazaný kurz se slugem z ukázek se dál zobrazí z ukázek |
