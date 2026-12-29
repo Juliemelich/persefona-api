@@ -51,7 +51,7 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) z návrhu fáz
     - V jaké době se na chatu odpovídá? Dokud to není potvrzené, web dobu neuvádí.
     - Podmínka zapnutí chatu vedle K8: se skutečnou adresou znovu ověřit kroky pro mazání dat webu v části o chatu na `/jak-skryt-navstevu` a doplnit je pro Edge a iPhone.
 14. Dokumenty (K10): texty GDPR, Podmínek poskytování služeb, Standardů, Smlouvy, Stížností a Provozního řádu a PDF, která se tisknou nebo podepisují.
-15. Právní stránky (K11): zásady zpracování osobních údajů včetně chatu a logů. Vztahuje se na organizaci povinnost prohlášení o přístupnosti?
+15. Právní stránky (K11): zásady zpracování osobních údajů včetně chatu a logů. Vztahuje se na organizaci povinnost prohlášení o přístupnosti? Mají být zásady i anglicky (otázka 22)?
 16. Kontakty (K12): úřední hodiny pro osobní návštěvu, jak se k nám dostat (i bezbariérově), terénní služby (jen oblast a způsob domluvy, ne místa a časy schůzek), číslo účtu pro dary, fotka vchodu.
 17. Služby (K13): schválení textů šesti karet česky i anglicky, texty detailů a přesné znění akreditace (souvisí s otázkou 7). Texty jsou v adminu jako koncepty (Služby), zdroj je `cmd/seed-services/seed.go`; detaily jsou prázdné a štítek „Akreditace MSP ČR“ se nepřenesl. Dokud je organizace neschválí, web místo karet ukazuje větu s telefonem. K ověření:
     - **„bez čekacích listin“** (Sociální poradenství): platí to vždy?
@@ -70,7 +70,12 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) z návrhu fáz
 19. Zpětné vazby (K15): jak organizace získává a dokládá písemný souhlas s konkrétním zněním a od kolika účastníků kurzu je možné citaci zveřejnit (návrh: aspoň 10)? Stačí podpis profesí nebo obecným označením bez jména (tak je systém nastavený)? Kdo přijímá odvolání souhlasu a do kdy citaci smaže?
 20. Vzdělávání (K16): fotka z kurzu, potvrzení podmínek v „Jak kurzy probíhají“, závazné podmínky účasti, přihláška a storno podmínky.
 21. Mediální výstupy (K17): seznam s odkazy (jen adresy s `https`, u každého médium, titulek, datum a druh) a kdo ho bude udržovat, včetně kontroly, že starší odkazy ještě fungují: systém to sám neověřuje.
-22. Angličtina (K18): mluví někdo na lince a v poradně anglicky a kdy? Kdo zkontroluje překlad, slovník a právní pojmy?
+22. Angličtina (K18). **Bez odpovědi a bez schválení textů se angličtina na webu nezapne.** Stránky jsou hotové (úkol 19), vypínač zůstává vypnutý.
+    - **Mluví někdo na lince a v poradně anglicky a kdy?** Web na několika místech vyzývá k volání, člověk bez češtiny to musí vědět předem. Věty pro všechny tři odpovědi jsou připravené v [06](06-navrh-faze-2.md), kap. 2.6. Odpovídáte na anglické e-maily?
+    - **Schválení všech anglických textů** organizací, hlavně bezpečnostních (`/en/hide-your-visit`, `/en/write-to-us`), a kontrola člověkem s odbornou angličtinou. Kdo to udělá?
+    - **Pro právničku:** je „an order that removes the violent person from the home (vykázání)“ přesné, když vykázání vydává policie, ne soud? Je „report to the police“ dost přesné pro trestní oznámení?
+    - Platí „from the age of 16“ a „free of charge“ pro všechny služby? Je samotný hovor na linku za běžnou cenu? Pruh říká „free and anonymous“ (česky „zdarma a anonymně“), což jde číst i jako bezplatný hovor.
+    - Zásady zpracování osobních údajů jsou jen česky (otázka 15). Mají být i anglicky, když budou lidé psát anglicky?
 23. Obsah stránek situací (násilí v blízkém vztahu, sexualizované násilí, pomoc blízkým, zvládání vzteku), Podpořte nás a Dobrovolnictví (K19).
 24. Má web uvádět tísňová čísla 158 a 112 (K20)?
 

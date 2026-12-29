@@ -6,11 +6,11 @@ Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](
 
 ## Repozitáře
 
-Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
+Stav k 2026-12-29 (začátek úkolu 19): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
 
-- `persefona-api`: `main` na `0ac5da6` (sloučený úkol L).
-- `persefona-webapp`: `main` na `642f01a` (sloučený úkol L).
-- `persefona-admin`: `main` na `0d63b1b` (sloučený úkol 8).
+- `persefona-api`: `main` na `ff6bc9a` (sloučený úkol 18).
+- `persefona-webapp`: `main` na `fd4706d` (sloučený úkol 18).
+- `persefona-admin`: `main` na `b51f290` (sloučený úkol 18).
 - Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
 - Úkol 11 (`feat/i18n-foundation`) je sloučený ve všech třech repech.
 - Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
@@ -20,14 +20,33 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 16 (`feat/editable-services`) je sloučený ve všech třech repech (API `7ae074f`, web `7c7dac2`, admin `7124238`).
 - Úkol 16b (`chore/test-database`), jen `persefona-api`, je sloučený (`a0546a6`).
 - Úkol 17 (`feat/education-page`) je sloučený ve všech třech repech (API `e7b32fa`, web `357f962`, admin `6a7f94c`).
-- **Úkol 18** (`feat/media-items` ve všech třech repech) je hotový a čeká na push, pull requesty a sloučení v pořadí API → web → admin.
+- Úkol 18 (`feat/media-items`) je sloučený ve všech třech repech (API `ff6bc9a`, web `fd4706d`, admin `b51f290`).
+- **Úkol 19** (`feat/english-pages` ve všech třech repech) je hotový a čeká na push, pull requesty a sloučení v pořadí API → web → admin.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 19: Anglické stránky (`feat/english-pages`)
+
+Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 2, čeká na sloučení. Všech šest anglických stránek existuje. **Angličtina zůstává vypnutá** a žádné výchozí nastavení ji nezapíná.
+
+**Podmínky zapnutí** (`PUBLIC_ENGLISH_ENABLED=true` v produkci), všechny musí platit:
+
+1. Organizace odpověděla na **K18** ([03](03-otevrene-otazky.md), otázka 22): mluví někdo na lince anglicky a kdy. Podle odpovědi se na web doplní jedna ze tří připravených vět (06, kap. 2.6); dnes na webu není žádná.
+2. Organizace **schválila anglické texty** a zkontroloval je člověk s odbornou angličtinou, právní pojmy právnička.
+3. Překlady Kdo jsme a služeb jsou v produkčním adminu bez značky a zveřejněné. Bez nich stránky fungují, ale místo textu mají větu s odkazem nebo telefonem.
+
+Co je hotové:
+
+- **Web:** úvod `/en` (stejná komponenta jako `/`, bez Aktualit), sjednocená britská angličtina a kratší meta popisy, sitemapa a `hreflang` jen pro existující překlady, EN na stránkách bez překladu vede na `/en` a říká to. `/en/how-we-help` ukazuje anglická PDF a jeden odkaz na české dokumenty.
+- **Web, obě jazykové verze:** karta na úvodu má dobu linky jen u linky pomoci; chybová stránka uvádí telefon s dobou; krok „Ozvete se“ už nenabízí formulář, který neexistuje. Nová statická `src/error.html` s linkou a Rychlým odchodem pro případ, že se nevykreslí ani chybová stránka; je dvojjazyčná i s vypnutou angličtinou a na `/en` nevede.
+- **API a admin:** značky `[PRACOVNÍ TEXT]` a `[WORKING DRAFT]` se odmítají obě v obou jazycích (06, kap. 1.2). Předtím šel zveřejnit překlad s českou značkou.
+- **Obsah:** v lokální databázi jsou přes API opravené anglické koncepty tří služeb, seed má stejné texty. Nic není zveřejněné.
+- **K ověření se zapnutím chatu:** název „Privacy & Security“ ve Firefoxu odpovídá nápovědě Mozilly k 2026-12-29, celý postup je ale potřeba projít se skutečnou adresou chatu (K9).
+
 ## Úkol 18: Mediální výstupy (`feat/media-items`)
 
-Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 9, čeká na sloučení. Skutečný seznam výstupů a kdo ho bude udržovat, dodá organizace (K17, [03](03-otevrene-otazky.md), otázka 21); do té doby je sekce skrytá.
+Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 9, sloučeno. Skutečný seznam výstupů a kdo ho bude udržovat, dodá organizace (K17, [03](03-otevrene-otazky.md), otázka 21); do té doby je sekce skrytá.
 
 - **API (hotovo):** migrace `000015`, veřejné `GET /v1/media`, správa v `/v1/admin/media`, `make seed-media`. Jen odkazy s `https`, žádný obrázek ani text článku. Podrobnosti v README.
 - **Web (hotovo):** sekce „Mluvíme o tom i jinde“ na `/aktuality` je z API, vymyšlená ukázková data jsou smazaná a výjimka v `placeholder-imports.test.ts` zrušená. Nad seznamem stojí věta, že odkazy vedou mimo web a Rychlý odchod tam nefunguje. Bez zveřejněného záznamu sekce není, při výpadku zůstane nadpis s větou o nenačtení.
@@ -134,7 +153,7 @@ Hotovo 2026-12-28 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-fa
 
 ## Úkol 11: základ angličtiny (`feat/i18n-foundation`)
 
-Hotovo 2026-12-27 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 2, sloučeno. Angličtina je na webu **vypnutá** (`PUBLIC_ENGLISH_ENABLED`); zapne ji až úkol 19. Postup, jak přidat překlad další sekce, je v `CLAUDE.md` každého repa.
+Hotovo 2026-12-27 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 2, sloučeno. Angličtina je na webu **vypnutá** (`PUBLIC_ENGLISH_ENABLED`); podmínky zapnutí jsou u úkolu 19. Postup, jak přidat překlad další sekce, je v `CLAUDE.md` každého repa.
 
 - **API:** balíček `internal/translation` (jazyky, stav, `source_hash`, značka `[WORKING DRAFT]`, anglický zápis čísel), migrace `000010` (`about_page_translations`), `?lang=en` u `GET /v1/about-page` a `/v1/annual-reports`, admin `PUT`, `DELETE`, `publish` a `unpublish` na `/v1/admin/about-page/translations/en`. Audit `translation_updated`, `translation_published`, `translation_unpublished`, `translation_deleted`. Text se značkou nejde publikovat ani uložit do publikovaného překladu. Nová fotka anglický popis vymaže.
 - **Web:** typované slovníky `src/lib/i18n/messages/`, mapa adres `routes.ts`, `<html lang>` v `hooks.server.ts`, společné rozvržení v obou jazycích, `/en/about-us`, přepínač bez cookie a bez přesměrování, `hreflang` a canonical. Bez vypínače je `/en/…` česká `404` a přepínač se nezobrazí.
@@ -305,7 +324,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Výroční zprávy: archivní stránka (adresa `/vyrocni-zpravy` dnes vede na sekci Kdo jsme); hlubší kontrola PDF na škodlivý obsah (rozhodnutí v [03](03-otevrene-otazky.md)); odstranění metadat PDF (autor, název) API nedělá, admin na ně jen upozorňuje.
 - Projekty a roky podpory: skutečný obsah (projekty, poskytovatelé, loga, případné povinné texty publicity) dodá klientka ([K5](03-otevrene-otazky.md)); zda dávat víceletý projekt do všech let ([K1](03-otevrene-otazky.md)). Data z `make seed-support` jsou zástupná a do produkce nepatří.
 - Logy API u veřejných `/images/*` a `/files/*` a GDPR: otázka před spuštěním v [03](03-otevrene-otazky.md).
-- Angličtina nosných stránek je navržená ve fázi 2 ([06](06-navrh-faze-2.md), kap. 2). Angličtina Aktualit a automatický překlad jsou dál odložené.
+- Angličtina nosných stránek je hotová za vypínačem (úkol 19), zapnutí má podmínky výše. Angličtina Aktualit a automatický překlad jsou dál odložené.
 - Admin seznam nemá celkový počet z API; čte po 100 položkách pro každý stav. Při růstu zvážit běžné stránkování.
 - Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
 - Admin: sjednotit Zveřejnit / Publikováno (jeden výraz).
