@@ -7,7 +7,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"os"
 	"reflect"
 	"strconv"
 	"testing"
@@ -15,9 +14,10 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/testenv"
 )
 
-// Run with: make test-integration (needs a migrated local database).
+// Run with: make test-integration
 // The whole test runs in one transaction that is rolled back at the end: the
 // service's transactions become savepoints of it, and deferred constraints
 // are checked when each of them "commits". Nothing, including audit rows,
@@ -33,14 +33,7 @@ type txFixture struct {
 
 func setup(t *testing.T, logger audit.Logger) *txFixture {
 	t.Helper()
-	dsn := os.Getenv("DB_CONNECTION_STRING")
-	if dsn == "" {
-		t.Skip("DB_CONNECTION_STRING not set")
-	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -48,7 +41,6 @@ func setup(t *testing.T, logger audit.Logger) *txFixture {
 	}
 	t.Cleanup(func() {
 		_ = tx.Rollback()
-		_ = db.Close()
 	})
 
 	var taken int
@@ -56,7 +48,7 @@ func setup(t *testing.T, logger audit.Logger) *txFixture {
 		t.Fatalf("count: %v", err)
 	}
 	if taken > 0 {
-		t.Skip("database already has support years 2008–2010")
+		t.Fatal("the test database already has support years 2008–2010")
 	}
 	var actorID int
 	if err := tx.QueryRowContext(ctx, `

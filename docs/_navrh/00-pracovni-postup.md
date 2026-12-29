@@ -155,6 +155,7 @@ Na konci každého úkolu aktualizuj `04-stav-projektu.md` (co je hotové, rozpr
 ## Lokální vývoj a přístupy
 
 - Vývoj jen proti lokálnímu API a lokální databázi, nikdy proti produkci.
+- Integrační testy API (`make test-integration`) běží jen nad databází `persefona_test` a oddělenou databází Valkey, vývojových dat se nedotýkají. Po přerušeném běhu testovací databázi obnoví `make test-db-reset`; spouští se jen ručně.
 - Lokální testovací přístupy jsou v `~/Repozitare/Persefona/.claude/local-access.md`. Nikdy se nekopírují do rep, commitů ani reportu.
 
 ## Vizuální kontrola

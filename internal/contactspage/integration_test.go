@@ -4,36 +4,19 @@ package contactspage
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"os"
 	"slices"
 	"strconv"
 	"testing"
 	"time"
 
 	"github.com/Juliemelich/persefona-api/internal/audit"
-	"github.com/Juliemelich/persefona-api/internal/database"
+	"github.com/Juliemelich/persefona-api/internal/testenv"
 	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
-// Run with: DB_CONNECTION_STRING=postgres://...@localhost:5434/... go test -tags integration ./internal/contactspage/...
-func openIntegrationDB(t *testing.T) *sql.DB {
-	t.Helper()
-	dsn := os.Getenv("DB_CONNECTION_STRING")
-	if dsn == "" {
-		t.Skip("DB_CONNECTION_STRING not set")
-	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	return db
-}
-
 func TestConstraintsAgainstPostgres(t *testing.T) {
-	db := openIntegrationDB(t)
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 	for name, stmt := range map[string]string{
 		"second row":        `INSERT INTO contacts_page (id) VALUES (2)`,
@@ -60,7 +43,7 @@ func TestConstraintsAgainstPostgres(t *testing.T) {
 // its translations and this run's staff and audit rows are restored or
 // deleted afterwards.
 func TestLifecycleAgainstPostgres(t *testing.T) {
-	db := openIntegrationDB(t)
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 
 	var page, translations string

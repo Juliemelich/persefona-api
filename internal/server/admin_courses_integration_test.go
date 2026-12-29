@@ -7,7 +7,6 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,31 +23,22 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/config"
 	"github.com/Juliemelich/persefona-api/internal/contactspage"
 	"github.com/Juliemelich/persefona-api/internal/courses"
-	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/pages"
 	"github.com/Juliemelich/persefona-api/internal/services"
 	"github.com/Juliemelich/persefona-api/internal/staff"
 	"github.com/Juliemelich/persefona-api/internal/support"
+	"github.com/Juliemelich/persefona-api/internal/testenv"
 )
 
-// Run with: DB_CONNECTION_STRING=postgres://...@localhost:5434/... go test -tags integration -run AdminCoursesLifecycle ./internal/server/
+// Run with: make test-integration
 //
-// Drives the real router and real course/audit services against a migrated
-// local database (database.OpenLocalDB refuses any other target). Only
-// authentication uses the in-memory fakes of router_test.go. Every fixture is
+// Drives the real router and real course/audit services against the
+// test database (testenv refuses any other target). Only authentication uses the in-memory fakes of router_test.go. Every fixture is
 // synthetic and unique to the run; the test deletes its own staff, courses
 // and course audit rows afterwards. It tolerates other rows in the database.
 func TestAdminCoursesLifecycleAgainstPostgres(t *testing.T) {
-	dsn := os.Getenv("DB_CONNECTION_STRING")
-	if dsn == "" {
-		t.Skip("DB_CONNECTION_STRING not set")
-	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 
 	run := strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -59,23 +49,7 @@ func TestAdminCoursesLifecycleAgainstPostgres(t *testing.T) {
 	}
 	// Reordering renumbers every non-deleted course, so remember the
 	// positions of courses that are not this run's and restore them.
-	otherPositions := map[int]int{}
-	{
-		rows, err := db.QueryContext(ctx, `SELECT id, position FROM courses`)
-		if err != nil {
-			t.Fatalf("read positions: %v", err)
-		}
-		for rows.Next() {
-			var id, position int
-			if err := rows.Scan(&id, &position); err != nil {
-				t.Fatalf("scan positions: %v", err)
-			}
-			otherPositions[id] = position
-		}
-		if err := rows.Close(); err != nil {
-			t.Fatalf("close positions: %v", err)
-		}
-	}
+	otherPositions := coursePositions(t, db)
 	t.Cleanup(func() {
 		for id, position := range otherPositions {
 			if _, err := db.ExecContext(ctx, `UPDATE courses SET position = $2 WHERE id = $1`, id, position); err != nil {
@@ -205,7 +179,7 @@ func TestAdminCoursesLifecycleAgainstPostgres(t *testing.T) {
 		len(a.Program) != 2 || a.Program[0].No != "01" || strings.Join(a.Meta, ",") != "b,a" {
 		t.Fatalf("unexpected draft %+v", a)
 	}
-	if !(a.Position < b.Position && b.Position < c.Position) {
+	if a.Position >= b.Position || b.Position >= c.Position {
 		t.Fatalf("new courses must go to the end: %d %d %d", a.Position, b.Position, c.Position)
 	}
 	if publicStatus(a.Slug) != http.StatusNotFound || publicSlugs() != "" {
@@ -429,6 +403,27 @@ func TestAdminCoursesLifecycleAgainstPostgres(t *testing.T) {
 		!firstPublished.Valid || *unpublished.FirstPublishedAt != firstPublished.Time.UTC().Format(time.RFC3339) {
 		t.Fatalf("republishing must keep the first publication time: %v %v", firstPublished, err)
 	}
+}
+
+func coursePositions(t *testing.T, db *sql.DB) map[int]int {
+	t.Helper()
+	rows, err := db.QueryContext(context.Background(), `SELECT id, position FROM courses`)
+	if err != nil {
+		t.Fatalf("read positions: %v", err)
+	}
+	defer func() { _ = rows.Close() }()
+	positions := map[int]int{}
+	for rows.Next() {
+		var id, position int
+		if err := rows.Scan(&id, &position); err != nil {
+			t.Fatalf("scan positions: %v", err)
+		}
+		positions[id] = position
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read positions: %v", err)
+	}
+	return positions
 }
 
 // newIntegrationHarness wires the real router to db. The fake staff member

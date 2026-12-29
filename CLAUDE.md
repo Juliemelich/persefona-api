@@ -7,9 +7,10 @@ Shared workflow for all three Persefona repos (git, Docker, reference repos, fin
 ## Commands
 
 - `make dev` — run local server on port 3001 with Air.
-- `make lint` — golangci-lint.
-- `make test` — `go test ./...`.
-- `make test-integration` — also runs Valkey store/throttle tests (needs `VALKEY_ADDRESS`).
+- `make lint` — golangci-lint, including the integration tests (build tag in `.golangci.yml`).
+- `make test` — `go test ./...`; unit tests only, they must not need any service.
+- `make test-integration` — also runs the integration tests, only against the database `persefona_test` (created by `make test-db`, migrated by the tests) and Valkey database 1. A new integration test gets its connections from `testenv.Postgres(t)` (once per test) and `testenv.Valkey(t)`, never from `DB_CONNECTION_STRING` or `VALKEY_ADDRESS`; object storage is a fake in memory.
+- `make test-db-reset` — deletes and recreates `persefona_test`, after an interrupted run left rows behind. Run by hand only: never call it from another target, and keep the database name in it written out.
 - `make format` — format with the repository's configured Go formatters.
 - `make generate-docs` — regenerate OpenAPI 3.1 JSON/YAML in `docs/` with swag (no Go file, no runtime dependency). swag parses only the directories listed after `-d` in the Makefile target: a new package with handlers must be added to that list, otherwise its endpoints silently stay out of the OpenAPI.
 - `make seed-admin` — securely create the initial staff account; never accept or log a password as a command argument.

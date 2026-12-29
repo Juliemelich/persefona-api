@@ -6,26 +6,17 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"os"
 	"strings"
 	"testing"
 
-	"github.com/Juliemelich/persefona-api/internal/database"
+	"github.com/Juliemelich/persefona-api/internal/testenv"
 )
 
-// Run with: DB_CONNECTION_STRING=postgres://...@localhost:5434/... go test -tags integration ./internal/courses/...
-// Everything runs in one transaction that is rolled back. The test needs a
-// migrated local database without published courses.
+// Run with: make test-integration
+// Everything runs in one transaction that is rolled back. The test needs
+// a database without published courses.
 func TestRepositoryAgainstPostgres(t *testing.T) {
-	dsn := os.Getenv("DB_CONNECTION_STRING")
-	if dsn == "" {
-		t.Skip("DB_CONNECTION_STRING not set")
-	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
+	db := testenv.Postgres(t)
 
 	ctx := context.Background()
 	tx, err := db.BeginTx(ctx, nil)
@@ -39,7 +30,7 @@ func TestRepositoryAgainstPostgres(t *testing.T) {
 		t.Fatalf("count: %v", err)
 	}
 	if existing > 0 {
-		t.Skip("database already has published courses")
+		t.Fatal("the test database already has published courses")
 	}
 
 	var authorID int

@@ -5,32 +5,17 @@ package auth
 import (
 	"context"
 	"errors"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	vk "github.com/valkey-io/valkey-go"
-)
 
-// Run with: VALKEY_ADDRESS=localhost:6380 go test -tags integration ./internal/auth/...
-func newValkeyClient(t *testing.T) vk.Client {
-	t.Helper()
-	addr := os.Getenv("VALKEY_ADDRESS")
-	if addr == "" {
-		t.Skip("VALKEY_ADDRESS not set")
-	}
-	client, err := vk.NewClient(vk.ClientOption{InitAddress: []string{addr}})
-	if err != nil {
-		t.Fatalf("valkey: %v", err)
-	}
-	t.Cleanup(client.Close)
-	return client
-}
+	"github.com/Juliemelich/persefona-api/internal/testenv"
+)
 
 func TestValkeyRefreshTokenStoreRotation(t *testing.T) {
 	ctx := context.Background()
-	store := NewValkeyRefreshTokenStore(newValkeyClient(t))
+	store := NewValkeyRefreshTokenStore(testenv.Valkey(t))
 	now := time.Now()
 
 	first := RefreshToken{
@@ -73,7 +58,7 @@ func TestValkeyRefreshTokenStoreRotation(t *testing.T) {
 // the caller's value for the next token is ignored, so it can never upgrade.
 func TestValkeyRefreshTokenStoreKeepsSessionVersionAcrossRotation(t *testing.T) {
 	ctx := context.Background()
-	client := newValkeyClient(t)
+	client := testenv.Valkey(t)
 	store := NewValkeyRefreshTokenStore(client)
 	now := time.Now()
 
@@ -121,7 +106,7 @@ func TestValkeyRefreshTokenStoreKeepsSessionVersionAcrossRotation(t *testing.T) 
 
 func TestValkeyRefreshTokenStoreLogout(t *testing.T) {
 	ctx := context.Background()
-	store := NewValkeyRefreshTokenStore(newValkeyClient(t))
+	store := NewValkeyRefreshTokenStore(testenv.Valkey(t))
 	now := time.Now()
 
 	token := RefreshToken{
@@ -148,7 +133,7 @@ func TestValkeyRefreshTokenStoreLogout(t *testing.T) {
 
 func TestValkeyLoginThrottle(t *testing.T) {
 	ctx := context.Background()
-	throttle := NewValkeyLoginThrottle(newValkeyClient(t))
+	throttle := NewValkeyLoginThrottle(testenv.Valkey(t))
 	key := uuid.NewString()
 
 	for i := 1; i < MaxFailedLoginAttempts; i++ {

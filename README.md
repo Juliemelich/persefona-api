@@ -75,10 +75,12 @@ invitation, registration, role or password-reset flows exist.
 | Command | Description |
 |---|---|
 | `make dev` | Run the API on port 3001 with Air |
-| `make lint` | `golangci-lint run` |
+| `make lint` | `golangci-lint run`, including the integration tests |
 | `make format` | `golangci-lint fmt` (gofmt + goimports) |
 | `make test` | `go test ./...` (unit tests, no infrastructure needed) |
-| `make test-integration` | Also runs Valkey store/throttle tests (`-tags integration`, needs `VALKEY_ADDRESS`) |
+| `make test-integration` | Unit and integration tests (`-tags integration`) against the separate test database, see [Integration tests](#integration-tests) |
+| `make test-db` | Create the test database `persefona_test` when it is missing; `make test-integration` runs it first |
+| `make test-db-reset` | Delete the test database and create it empty again; run by hand only |
 | `make migrate` | Apply migrations to the local database |
 | `make seed-admin` | Create the initial staff account interactively |
 | `make seed-articles` | Insert the exact public placeholder articles into the local database; requires an existing staff account and refuses conflicting rows |
@@ -89,6 +91,28 @@ invitation, registration, role or password-reset flows exist.
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
+
+### Integration tests
+
+`docker compose up -d`, then `make test-integration`. No test reads or writes
+development data:
+
+- **PostgreSQL:** the tests use the database `persefona_test` in the same local
+  container and apply the migrations to it themselves. `internal/testenv`
+  refuses any database whose name does not end with `_test`, before connecting
+  and again by asking the server, and any host that is not local.
+- **Valkey:** logical database `1`; the API uses `0`. The keys expire on their
+  own.
+- **Object storage:** the tests keep objects in memory and never use Garage.
+
+The Makefile removes the development targets (`DB_CONNECTION_STRING`,
+`VALKEY_*`, `S3_*`) from the environment of the tests and passes
+`TEST_DB_CONNECTION_STRING` and `TEST_VALKEY_ADDRESS` instead; nothing has to be
+added to `.env`. Without them an integration test fails, it is not skipped.
+Tests that use the database wait for one another.
+
+An interrupted run can leave rows behind and make later runs fail. Then run
+`make test-db-reset`.
 
 ## Health and readiness
 
@@ -473,10 +497,10 @@ courses in the new order, like the list.
   were added or deleted in the meantime.
 - One `courses_reordered` event (subject and entity `course` without IDs,
   metadata `{count, ids}` with the numeric IDs in the new order).
-- `go test -tags integration ./internal/server/` with `DB_CONNECTION_STRING`
-  set to a migrated local database runs the end-to-end course lifecycle test.
-  It creates and then deletes its own synthetic staff, courses and course
-  audit rows, and restores the positions of other courses after reordering.
+- `make test-integration` runs the end-to-end course lifecycle test of
+  `internal/server` against the test database. It creates and then deletes its
+  own synthetic staff, courses and course audit rows, and restores the
+  positions of other courses after reordering.
 
 ## About page (Kdo jsme)
 
@@ -542,8 +566,8 @@ in the same transaction. Keys `pages/about/{uuid}/md.jpg` and
 `{replaced, alt_changed}`) and `about_page_photo_removed` (entity `image`
 without ID). Metadata never holds text, file names or storage keys.
 
-`go test -tags integration ./internal/aboutpage/` checks the migrated row,
-the table constraints and the audit events against a migrated local database;
+`make test-integration` checks the migrated row,
+the table constraints and the audit events against the test database;
 it restores the row and its translations and deletes its own staff and audit
 rows.
 
@@ -728,9 +752,9 @@ max-age=31536000, immutable` and `ETag` = SHA-256 of the file; a matching
 `If-None-Match` returns `304` without reading storage.
 
 `PUBLIC_FILES_BASE_URL` must point at this route: `http://localhost:3001/files`
-locally, `https://api.persefona.cz/files` in production. `go test -tags
-integration ./internal/annualreports/` checks the lifecycle, object cleanup,
-concurrent uploads and constraints against a migrated local database (years
+locally, `https://api.persefona.cz/files` in production.
+`make test-integration` checks the lifecycle, object cleanup,
+concurrent uploads and constraints against the test database (years
 1991–1999, cleaned up afterwards).
 
 ## Pages, documents and placements
