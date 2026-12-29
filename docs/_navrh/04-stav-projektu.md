@@ -19,18 +19,19 @@ Stav k 2026-12-27 (začátek úkolu 11): ve všech třech repech je lokální `m
 - Úkol 15 (`feat/recognizing-violence`) je sloučený ve všech třech repech (API `822c0df`, web `8f776bf`, admin `33f3185`).
 - Úkol 16 (`feat/editable-services`) je sloučený ve všech třech repech (API `7ae074f`, web `7c7dac2`, admin `7124238`).
 - Úkol 16b (`chore/test-database`), jen `persefona-api`, je sloučený (`a0546a6`).
-- **Rozpracovaný úkol 17** (`feat/education-page` ve všech třech repech): hotové části A (API) a B (web), zbývá C (admin).
+- **Úkol 17** (`feat/education-page` ve všech třech repech) je hotový, čeká na push a sloučení v pořadí API → web → admin.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
 ## Úkol 17: Vzdělávání (`feat/education-page`)
 
-Rozpracováno, podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 8. **Žádná zpětná vazba se nezveřejní, dokud organizace neodpoví na K15** ([03](03-otevrene-otazky.md), otázka 19); „Jak kurzy probíhají“ čeká na potvrzení podmínek (K16, otázka 20).
+Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 8, čeká na sloučení. **Žádná zpětná vazba se nezveřejní, dokud organizace neodpoví na K15** ([03](03-otevrene-otazky.md), otázka 19); „Jak kurzy probíhají“ čeká na potvrzení podmínek (K16, otázka 20).
 
 - **API (hotovo):** migrace `000014`; stránka s konceptem a fotkou (`/v1/education-page`), zpětné vazby (`/v1/course-feedbacks`), `make seed-education`. Odvolání souhlasu řádek skutečně smaže, audit nese jen názvy polí. Podrobnosti v README.
 - **Web (hotovo):** fotka, „Jak kurzy probíhají“ a zpětné vazby jsou z API, vymyšlené ukázkové citace jsou smazané. Nezveřejněný obsah se vynechá beze zprávy, dokumenty mají pak vlastní sekci. Při výpadku zůstanou nadpisy s větou o nenačtení, fotka se vynechá.
-- **Admin:** zbývá (část C).
+- **Admin (hotovo):** skupina menu „Vzdělávání“ s položkami Kurzy, Texty stránky a Zpětné vazby. Změna citace, podpisu nebo kurzu zruší potvrzení souhlasu. Odvolání je jedno tlačítko „Odvolat souhlas a smazat“, „Stáhnout z webu“ je jen dočasné skrytí. Titulek stránky nese jen číslo záznamu, aby citace nezůstala v historii prohlížeče.
+- **Obsah:** v lokální databázi jsou jen čtyři pracovní texty jako koncept, bez fotky a bez zpětných vazeb.
 - **Pořadí nasazení:** API s migrací `000014` musí běžet dřív než nový web, jinak „Jak kurzy probíhají“ a zpětné vazby hlásí nenačtení.
 
 ## Úkol 16b: oddělená testovací databáze (`chore/test-database`)
