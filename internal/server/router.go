@@ -15,7 +15,9 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/auth"
 	"github.com/Juliemelich/persefona-api/internal/config"
 	"github.com/Juliemelich/persefona-api/internal/contactspage"
+	"github.com/Juliemelich/persefona-api/internal/coursefeedbacks"
 	"github.com/Juliemelich/persefona-api/internal/courses"
+	"github.com/Juliemelich/persefona-api/internal/educationpage"
 	"github.com/Juliemelich/persefona-api/internal/files"
 	"github.com/Juliemelich/persefona-api/internal/health"
 	"github.com/Juliemelich/persefona-api/internal/images"
@@ -49,7 +51,7 @@ func uploadTimeout(timeout time.Duration) func(http.Handler) http.Handler {
 // be validated (see config.ParseAllowedOrigins); wildcards are never used.
 // objectStore is nil when object storage is not configured. readiness serves
 // GET /ready; GET /health is liveness only and checks no dependency.
-func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, contactsSvc *contactspage.Service, reportsSvc *annualreports.Service, supportSvc *support.Service, pagesSvc *pages.Service, servicesSvc *services.Service, objectStore images.ObjectReader, readiness *health.Readiness) http.Handler {
+func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.Service, coursesSvc *courses.Service, aboutSvc *aboutpage.Service, contactsSvc *contactspage.Service, reportsSvc *annualreports.Service, supportSvc *support.Service, pagesSvc *pages.Service, servicesSvc *services.Service, educationSvc *educationpage.Service, feedbacksSvc *coursefeedbacks.Service, objectStore images.ObjectReader, readiness *health.Readiness) http.Handler {
 	authMiddleware := auth.NewAuthMiddleware(authSvc)
 	authHandlers := auth.NewHandlers(authSvc)
 	articlesHandlers := articles.NewHandlers(articlesSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
@@ -60,6 +62,8 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 	supportHandlers := support.NewHandlers(supportSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
 	pagesHandlers := pages.NewHandlers(pagesSvc, files.NewURLBuilder(cfg.PublicFilesBaseURL), cfg.UploadTempDir, objectStore)
 	servicesHandlers := services.NewHandlers(servicesSvc)
+	educationHandlers := educationpage.NewHandlers(educationSvc, images.NewURLBuilder(cfg.PublicImagesBaseURL))
+	feedbacksHandlers := coursefeedbacks.NewHandlers(feedbacksSvc)
 	imagesHandlers := images.NewHandlers(objectStore)
 	filesHandlers := files.NewHandlers(objectStore, files.LookupByPrefix{"annual-reports": reportsSvc, "documents": pagesSvc})
 
@@ -135,6 +139,11 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 		r.Get("/placements/{placement}", pagesHandlers.GetPublishedPlacement)
 
 		r.Get("/services", servicesHandlers.ListPublic)
+
+		r.Get("/education-page", educationHandlers.GetPublic)
+
+		// Never cached, so a quote is gone once its consent is withdrawn.
+		r.With(auth.NoStore).Get("/course-feedbacks", feedbacksHandlers.ListPublic)
 
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(auth.NoStore)
@@ -249,6 +258,26 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 				r.Delete("/{id}/translations/{lang}", servicesHandlers.DeleteTranslation)
 				r.Post("/{id}/translations/{lang}/publish", servicesHandlers.PublishTranslation)
 				r.Post("/{id}/translations/{lang}/unpublish", servicesHandlers.UnpublishTranslation)
+			})
+
+			r.Route("/education-page", func(r chi.Router) {
+				r.Get("/", educationHandlers.GetAdmin)
+				r.Patch("/", educationHandlers.Update)
+				r.Post("/publish", educationHandlers.Publish)
+				r.Post("/unpublish", educationHandlers.Unpublish)
+				r.With(uploadTimeout(imageUploadTimeout)).Put("/image", educationHandlers.UploadPhoto)
+				r.Delete("/image", educationHandlers.RemovePhoto)
+			})
+
+			r.Route("/course-feedbacks", func(r chi.Router) {
+				r.Get("/", feedbacksHandlers.List)
+				r.Post("/", feedbacksHandlers.Create)
+				r.Put("/order", feedbacksHandlers.Reorder)
+				r.Get("/{id}", feedbacksHandlers.Get)
+				r.Put("/{id}", feedbacksHandlers.Update)
+				r.Delete("/{id}", feedbacksHandlers.Delete)
+				r.Post("/{id}/publish", feedbacksHandlers.Publish)
+				r.Post("/{id}/unpublish", feedbacksHandlers.Unpublish)
 			})
 
 			r.Route("/documents", func(r chi.Router) {
