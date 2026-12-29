@@ -152,7 +152,7 @@ func TestURLBuilderRejectsInvalidKey(t *testing.T) {
 const samplePageKey = "pages/about/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a"
 
 func TestIsPublicVariantKeyAllowsOnlyGeneratedPagePhotoVariants(t *testing.T) {
-	for _, key := range []string{samplePageKey + "/md.jpg", samplePageKey + "/lg.jpg"} {
+	for _, key := range []string{samplePageKey + "/md.jpg", samplePageKey + "/lg.jpg", NewPagePhotoBaseKey(PageEducation) + "/md.jpg"} {
 		if !IsPublicVariantKey(key) {
 			t.Errorf("%q: expected allowed", key)
 		}
@@ -165,7 +165,7 @@ func TestIsPublicVariantKeyAllowsOnlyGeneratedPagePhotoVariants(t *testing.T) {
 		samplePageKey + "/md.png",
 		sampleKey + "/md.jpg",
 		sampleKey + "/lg.jpg",
-		"pages/education/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/md.jpg",
+		"pages/contacts/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/md.jpg",
 		"pages/about/0B8F2C1E-6D0A-4C3E-9A51-7F1D2E3C4B5A/md.jpg",
 		"pages/about/not-a-uuid/md.jpg",
 		"pages/about/../about/0b8f2c1e-6d0a-4c3e-9a51-7f1d2e3c4b5a/md.jpg",

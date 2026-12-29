@@ -154,6 +154,26 @@ var (
 	ServiceUnpublished = Action{"service_unpublished"}
 	ServiceDeleted     = Action{"service_deleted"}
 	ServicesReordered  = Action{"services_reordered"}
+	// Education page events record staff changes to the editable parts of
+	// "Vzdělávání" (subject education_page, subject ID 1), as for the about
+	// page: names of changed fields and flags only.
+	EducationPageUpdated       = Action{"education_page_updated"}
+	EducationPagePublished     = Action{"education_page_published"}
+	EducationPageUnpublished   = Action{"education_page_unpublished"}
+	EducationPagePhotoUploaded = Action{"education_page_photo_uploaded"}
+	EducationPagePhotoRemoved  = Action{"education_page_photo_removed"}
+	// Course feedback events record staff changes to a quote of a course
+	// participant (subject and entity course_feedback). The audit log is never
+	// deleted and a withdrawn quote must be, so the metadata must never hold
+	// the quote, the signature, the course or anything about the consent: only
+	// names of changed fields, was_published and, for a change of the order,
+	// the count and the numeric IDs.
+	CourseFeedbackCreated     = Action{"course_feedback_created"}
+	CourseFeedbackUpdated     = Action{"course_feedback_updated"}
+	CourseFeedbackPublished   = Action{"course_feedback_published"}
+	CourseFeedbackUnpublished = Action{"course_feedback_unpublished"}
+	CourseFeedbackDeleted     = Action{"course_feedback_deleted"}
+	CourseFeedbacksReordered  = Action{"course_feedbacks_reordered"}
 	// StaffBootstrapped records the system creating the first staff account
 	// via `api bootstrap-admin`; it carries only the numeric staff ID.
 	StaffBootstrapped = Action{"staff_bootstrapped"}
@@ -195,7 +215,9 @@ var (
 	Placement    = Entity{"placement"}
 	// HelpService is named after its record, because Service is the logger of
 	// this package.
-	HelpService = Entity{"service"}
+	HelpService    = Entity{"service"}
+	EducationPage  = Entity{"education_page"}
+	CourseFeedback = Entity{"course_feedback"}
 )
 
 type SubjectType struct{ name string }
@@ -209,19 +231,21 @@ func (s SubjectType) Value() (driver.Value, error) { return s.name, nil }
 func (s *SubjectType) Scan(value any) error { return scanEnum(&s.name, value) }
 
 var (
-	SubjectStaff        = SubjectType{"staff"}
-	SubjectArticle      = SubjectType{"article"}
-	SubjectCourse       = SubjectType{"course"}
-	SubjectAboutPage    = SubjectType{"about_page"}
-	SubjectAnnualReport = SubjectType{"annual_report"}
-	SubjectFunder       = SubjectType{"funder"}
-	SubjectProject      = SubjectType{"project"}
-	SubjectSupportYear  = SubjectType{"support_year"}
-	SubjectContactsPage = SubjectType{"contacts_page"}
-	SubjectDocument     = SubjectType{"document"}
-	SubjectPage         = SubjectType{"page"}
-	SubjectPlacement    = SubjectType{"placement"}
-	SubjectService      = SubjectType{"service"}
+	SubjectStaff          = SubjectType{"staff"}
+	SubjectArticle        = SubjectType{"article"}
+	SubjectCourse         = SubjectType{"course"}
+	SubjectAboutPage      = SubjectType{"about_page"}
+	SubjectAnnualReport   = SubjectType{"annual_report"}
+	SubjectFunder         = SubjectType{"funder"}
+	SubjectProject        = SubjectType{"project"}
+	SubjectSupportYear    = SubjectType{"support_year"}
+	SubjectContactsPage   = SubjectType{"contacts_page"}
+	SubjectDocument       = SubjectType{"document"}
+	SubjectPage           = SubjectType{"page"}
+	SubjectPlacement      = SubjectType{"placement"}
+	SubjectService        = SubjectType{"service"}
+	SubjectEducationPage  = SubjectType{"education_page"}
+	SubjectCourseFeedback = SubjectType{"course_feedback"}
 )
 
 // Metadata is free-form context attached to an audit event. It must never

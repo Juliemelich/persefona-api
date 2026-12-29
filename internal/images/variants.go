@@ -47,8 +47,13 @@ const (
 // PagePhotoVariants are the stored renditions of a page photo.
 var PagePhotoVariants = []Variant{VariantMd, VariantLg}
 
-// PageAbout is the page segment of the "Kdo jsme" photo keys.
-const PageAbout = "about"
+// Page segments of the photo keys of website pages.
+const (
+	// PageAbout is "Kdo jsme".
+	PageAbout = "about"
+	// PageEducation is "Vzdělávání".
+	PageEducation = "education"
+)
 
 const (
 	variantExtension     = ".jpg"
@@ -69,12 +74,12 @@ const uuidPattern = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 // publicVariantKeys is the allowlist of the public image route, one pattern
 // per profile prefix, so no other bucket object is ever served: article
-// covers (articles/<id>/<uuid>/card|detail.jpg), the "Kdo jsme" photo
-// (pages/about/<uuid>/md|lg.jpg) and funder logos
+// covers (articles/<id>/<uuid>/card|detail.jpg), the photos of
+// "Kdo jsme" and "Vzdělávání" (pages/about|education/<uuid>/md|lg.jpg) and funder logos
 // (funders/<id>/<uuid>/logo.png).
 var publicVariantKeys = []*regexp.Regexp{
 	regexp.MustCompile(`\Aarticles/[1-9][0-9]{0,9}/` + uuidPattern + `/(card|detail)\.jpg\z`),
-	regexp.MustCompile(`\Apages/about/` + uuidPattern + `/(md|lg)\.jpg\z`),
+	regexp.MustCompile(`\Apages/(about|education)/` + uuidPattern + `/(md|lg)\.jpg\z`),
 	regexp.MustCompile(`\Afunders/[1-9][0-9]{0,9}/` + uuidPattern + `/logo\.png\z`),
 }
 
