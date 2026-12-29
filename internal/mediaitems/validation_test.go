@@ -53,8 +53,6 @@ func TestPrepare(t *testing.T) {
 			"outlet": tooLongMessage(60), "title": tooLongMessage(200), "kind": tooLongMessage(30), "url": tooLongMessage(2000),
 		}},
 		"null byte":                {func(c *Content) { c.Title = "a\x00b" }, map[string]string{"title": controlMessage}},
-		"outlet in capitals":       {func(c *Content) { c.Outlet = "CELOSTÁTNÍ DENÍK" }, map[string]string{"outlet": allCapsMessage}},
-		"abbreviation":             {func(c *Content) { c.Outlet = "DVTV" }, nil},
 		"title in capitals":        {func(c *Content) { c.Title = "TITULEK REDAKCE" }, nil},
 		"today after midnight":     {func(c *Content) { c.Date = "2026-01-02" }, nil},
 		"tomorrow":                 {func(c *Content) { c.Date = "2026-01-03" }, map[string]string{"date": dateRangeMessage}},
@@ -68,6 +66,14 @@ func TestPrepare(t *testing.T) {
 			_, err := Prepare(in, now)
 			checkErrors(t, err, tc.want)
 		})
+	}
+
+	for _, outlet := range []string{"MF DNES", "DVTV", "iROZHLAS"} {
+		in := valid()
+		in.Outlet = outlet
+		if got, err := Prepare(in, now); err != nil || got.Outlet != outlet {
+			t.Errorf("%s must stay as the medium writes it: got %q, %v", outlet, got.Outlet, err)
+		}
 	}
 
 	got, err := Prepare(Content{Outlet: " Deník ", Title: "Dva\n řádky", Date: " 2026-01-01 ", Kind: "Esej\t", URL: " https://example.com/a\n"}, now)

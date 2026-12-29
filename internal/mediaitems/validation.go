@@ -19,11 +19,6 @@ const (
 	maxKindLength   = 30
 	maxURLLength    = 2000
 
-	// minAllCapsLetters is the letter count from which an outlet in capitals
-	// is refused. It is one more than for the field of a course, because names
-	// such as DVTV are really written so.
-	minAllCapsLetters = 5
-
 	// minYear is the earlier of the two founding years of the organisation; it
 	// only catches typing errors.
 	minYear = 2005
@@ -39,7 +34,6 @@ const (
 	kindRequiredMessage   = "Kind is required."
 	dateRequiredMessage   = "Date is required."
 	urlRequiredMessage    = "Address is required."
-	allCapsMessage        = "Write the outlet in normal case; the website capitalises it."
 	controlMessage        = "Must not contain control characters."
 	dateMessage           = "Date must be in the format YYYY-MM-DD."
 	dateRangeMessage      = "Date must be between 2005 and today."
@@ -64,7 +58,8 @@ func (e fieldErrors) err() error {
 
 // Prepare validates and normalizes a request, reporting all field errors at
 // once. A draft needs every field too: there are only five and all are known
-// once somebody has the link.
+// once somebody has the link. The outlet is a proper name (MF DNES, iROZHLAS),
+// so its letter case is never questioned.
 func Prepare(raw Content, now time.Time) (Content, error) {
 	var errs fieldErrors
 	text := func(field, value, requiredMessage string, limit int) string {
@@ -85,9 +80,6 @@ func Prepare(raw Content, now time.Time) (Content, error) {
 		Title:  text("title", raw.Title, titleRequiredMessage, maxTitleLength),
 		Kind:   text("kind", raw.Kind, kindRequiredMessage, maxKindLength),
 		Date:   strings.TrimSpace(raw.Date),
-	}
-	if isAllCaps(out.Outlet) {
-		errs.add("outlet", allCapsMessage)
 	}
 	if message := checkDate(out.Date, now); message != "" {
 		errs.add("date", message)
@@ -171,18 +163,6 @@ func isDomainName(host string) bool {
 		}
 	}
 	return strings.ContainsFunc(labels[len(labels)-1], unicode.IsLetter)
-}
-
-// isAllCaps reports a name written in capitals. The website capitalises the
-// outlet itself; capitals in the data could be spelled out by a screen reader.
-func isAllCaps(s string) bool {
-	letters := 0
-	for _, r := range s {
-		if unicode.IsLetter(r) {
-			letters++
-		}
-	}
-	return letters >= minAllCapsLetters && strings.ToUpper(s) == s
 }
 
 // publishable reports the fields that still hold the working text marker.

@@ -9980,7 +9980,7 @@
                 ]
             },
             "post": {
-                "description": "Creates a draft. Every field is required. outlet (at most 60 characters, not in capitals), title (200, word for word as the medium published it) and kind (30) are plain text; date is the day the medium published it, from 2005 to today; url is an https address (at most 2000 characters) with a domain name, without a user name, port or IP address. The API does not open the address. An address already in the list is refused.",
+                "description": "Creates a draft. Every field is required. outlet (at most 60 characters, written as the medium writes itself, e.g. MF DNES), title (200, word for word as the medium published it) and kind (30) are plain text; date is the day the medium published it, from 2005 to today; url is an https address (at most 2000 characters) with a domain name, without a user name, port or IP address. The API does not open the address. An address already in the list is refused.",
                 "parameters": [
                     {
                         "description": "Any non-empty value (CSRF protection)",

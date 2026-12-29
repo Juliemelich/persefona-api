@@ -590,7 +590,7 @@ CREATE TABLE media_items (
 ```
 
 - `GET /v1/media` → `{id, outlet, title, date, kind, url}`, řazení `published_on DESC, id DESC`, bez ručního pořadí. Web klíčuje podle `id`, ne podle titulku.
-- Limity: médium 60, titulek 200, druh 30, adresa 2000. Všechna pole jsou povinná i v konceptu, datum je 2005 až dnešek. `outlet` se kontroluje proti zápisu verzálkami od pěti písmen (u oboru kurzu od čtyř), aby prošla značka jako DVTV.
+- Limity: médium 60, titulek 200, druh 30, adresa 2000. Všechna pole jsou povinná i v konceptu, datum je 2005 až dnešek. Název média je vlastní jméno a píše se tak, jak ho píše médium (MF DNES, DVTV, iROZHLAS): API velká písmena nekontroluje, web je nemění a v adminu je jen nápověda.
 - **Adresa jen `https`** (dřív i `http`), s názvem domény, bez jména uživatele, portu a IP adresy. API ověří jen tvar a cizí stránku nikdy neotevře. Stejná adresa smí být v seznamu jednou.
 - **Jen odkazy:** žádný přehrávač, `iframe`, obrázek, logo ani náhled, žádný text článku. Vlastní popis záznam nemá.
 - **Titulek se přebírá doslova**, i se slovem „oběť“ (docs/02 mluví o našem hlasu, ne o citacích). Admin to vysvětlí v nápovědě.

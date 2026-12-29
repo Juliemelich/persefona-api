@@ -766,9 +766,9 @@ version, because "Aktuality" is not translated.
 | `POST /v1/admin/media/{id}/publish`, `/unpublish` | `409` when already in that state |
 
 - **Order**: `date` descending, then `id` descending; there is no manual order.
-- **Fields**, all required in a draft too: `outlet` (60 characters; five or more
-  letters all in capitals are refused, the website capitalises it itself; DVTV
-  passes), `title` (200, word for word as the medium published it), `date` (the
+- **Fields**, all required in a draft too: `outlet` (60 characters, written as
+  the medium writes itself, e.g. MF DNES or iROZHLAS; its letter case is not
+  checked), `title` (200, word for word as the medium published it), `date` (the
   day the medium published it, `YYYY-MM-DD`, 2005 to today), `kind` (30, free
   text) and `url` (2000).
 - **Address**: only `https` with a domain name. A user name in front of the
