@@ -4,9 +4,7 @@ package services
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,24 +12,9 @@ import (
 	"time"
 
 	"github.com/Juliemelich/persefona-api/internal/audit"
-	"github.com/Juliemelich/persefona-api/internal/database"
+	"github.com/Juliemelich/persefona-api/internal/testenv"
 	"github.com/Juliemelich/persefona-api/internal/translation"
 )
-
-// Run with: DB_CONNECTION_STRING=postgres://...@localhost:5434/... go test -tags integration ./internal/services/...
-func openIntegrationDB(t *testing.T) *sql.DB {
-	t.Helper()
-	dsn := os.Getenv("DB_CONNECTION_STRING")
-	if dsn == "" {
-		t.Skip("DB_CONNECTION_STRING not set")
-	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	return db
-}
 
 func ptr[T any](v T) *T { return &v }
 
@@ -39,7 +22,7 @@ func ptr[T any](v T) *T { return &v }
 // services keep their relative order and their positions; the rows of this
 // run are deleted afterwards.
 func TestLifecycleAgainstPostgres(t *testing.T) {
-	db := openIntegrationDB(t)
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 	suffix := strconv.FormatInt(time.Now().UnixNano(), 36)
 

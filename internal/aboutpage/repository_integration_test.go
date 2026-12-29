@@ -6,7 +6,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,29 +13,14 @@ import (
 	"time"
 
 	"github.com/Juliemelich/persefona-api/internal/audit"
-	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/richtext"
+	"github.com/Juliemelich/persefona-api/internal/testenv"
 )
-
-// Run with: DB_CONNECTION_STRING=postgres://...@localhost:5434/... go test -tags integration ./internal/aboutpage/...
-func openIntegrationDB(t *testing.T) *sql.DB {
-	t.Helper()
-	dsn := os.Getenv("DB_CONNECTION_STRING")
-	if dsn == "" {
-		t.Skip("DB_CONNECTION_STRING not set")
-	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	return db
-}
 
 // The migration inserts the single row with content the API itself would
 // accept unchanged.
 func TestMigrationRowAgainstPostgres(t *testing.T) {
-	db := openIntegrationDB(t)
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 
 	p, err := NewRepository().Get(ctx, db)
@@ -70,7 +54,7 @@ func TestMigrationRowAgainstPostgres(t *testing.T) {
 }
 
 func TestConstraintsAgainstPostgres(t *testing.T) {
-	db := openIntegrationDB(t)
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 	for name, stmt := range map[string]string{
 		"second row":            `INSERT INTO about_page (id) VALUES (2)`,
@@ -97,7 +81,7 @@ func TestConstraintsAgainstPostgres(t *testing.T) {
 // object store. The page row is restored and this run's staff and audit rows
 // are deleted afterwards.
 func TestServiceLifecycleAgainstPostgres(t *testing.T) {
-	db := openIntegrationDB(t)
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 
 	var snapshot struct {

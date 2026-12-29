@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Juliemelich/persefona-api/internal/audit"
+	"github.com/Juliemelich/persefona-api/internal/testenv"
 	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
@@ -41,7 +42,7 @@ func setAsideTranslations(t *testing.T, db *sql.DB) {
 }
 
 func TestTranslationConstraintsAgainstPostgres(t *testing.T) {
-	db := openIntegrationDB(t)
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 	for name, stmt := range map[string]string{
 		"Czech":               `INSERT INTO about_page_translations (about_page_id, language, source_hash) VALUES (1, 'cs', 'x')`,
@@ -66,7 +67,7 @@ func TestTranslationConstraintsAgainstPostgres(t *testing.T) {
 // database. The page, its translations and this run's staff and audit rows
 // are restored or deleted afterwards.
 func TestTranslationLifecycleAgainstPostgres(t *testing.T) {
-	db := openIntegrationDB(t)
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 
 	var row string

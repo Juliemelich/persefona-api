@@ -10,7 +10,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,10 +18,11 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/files"
+	"github.com/Juliemelich/persefona-api/internal/testenv"
 	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
-// Run with: make test-integration (needs a migrated local database).
+// Run with: make test-integration
 // The whole test runs in one transaction that is rolled back at the end: the
 // service's transactions become savepoints of it, and deferred constraints
 // are checked when each of them "commits". Nothing stays in the database.
@@ -72,14 +72,7 @@ func (failingAudit) LogEvent(context.Context, database.Querier, audit.AuditLog) 
 
 func setup(t *testing.T) *fixture {
 	t.Helper()
-	dsn := os.Getenv("DB_CONNECTION_STRING")
-	if dsn == "" {
-		t.Skip("DB_CONNECTION_STRING not set")
-	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -87,7 +80,6 @@ func setup(t *testing.T) *fixture {
 	}
 	t.Cleanup(func() {
 		_ = tx.Rollback()
-		_ = db.Close()
 	})
 	f := &fixture{t: t, tx: tx, store: &memoryStore{objects: map[string][]byte{}}}
 	if err := tx.QueryRowContext(ctx, `

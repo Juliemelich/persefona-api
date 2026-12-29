@@ -10,7 +10,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
-	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -21,9 +20,10 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/files"
 	"github.com/Juliemelich/persefona-api/internal/files/pdftest"
+	"github.com/Juliemelich/persefona-api/internal/testenv"
 )
 
-// Run with: make test-integration (needs a migrated local database).
+// Run with: make test-integration
 // The service commits its own transactions, so the test works on years
 // 1991–1999 (before the organisation was founded, so no real report uses them), and deletes its own reports, audit
 // rows and staff account afterwards.
@@ -92,21 +92,14 @@ func (failingAudit) LogEvent(context.Context, database.Querier, audit.AuditLog) 
 
 func setup(t *testing.T) (*sql.DB, int) {
 	t.Helper()
-	dsn := os.Getenv("DB_CONNECTION_STRING")
-	if dsn == "" {
-		t.Skip("DB_CONNECTION_STRING not set")
-	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
+	db := testenv.Postgres(t)
 	ctx := context.Background()
 	var taken int
 	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM annual_reports WHERE year BETWEEN 1991 AND 1999`).Scan(&taken); err != nil {
 		t.Fatalf("count: %v", err)
 	}
 	if taken > 0 {
-		t.Skip("database already has reports for the test years 1991–1999")
+		t.Fatal("the test database already has reports for the test years 1991–1999")
 	}
 	var staffID int
 	if err := db.QueryRowContext(ctx, `
@@ -118,7 +111,6 @@ func setup(t *testing.T) (*sql.DB, int) {
 		_, _ = db.ExecContext(ctx, `DELETE FROM audit_logs WHERE subject_type = 'annual_report' AND subject_id IN (SELECT id FROM annual_reports WHERE author_id = $1)`, staffID)
 		_, _ = db.ExecContext(ctx, `DELETE FROM annual_reports WHERE author_id = $1`, staffID)
 		_, _ = db.ExecContext(ctx, `DELETE FROM staff WHERE id = $1`, staffID)
-		_ = db.Close()
 	})
 	return db, staffID
 }
