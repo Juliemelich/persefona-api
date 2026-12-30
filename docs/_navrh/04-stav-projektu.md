@@ -45,7 +45,7 @@ Hotovo 2026-12-30, čeká na sloučení. API se nemění.
 - **Odkaz zpět na `/informace/<slug>`** vede na pevné místo podle umístění: jen `help_violence` nebo obě záložky na `/jak-pomahame`, jen `help_anger` na `/jak-pomahame?sluzba=vztek`, jen `education` na `/vzdelavani`, vše ostatní včetně výpadku na `/informace`.
 - **Patička:** čtyři sloupce až od 1024 px, na tabletu dva. Telefony a e-maily jsou 44 px vysoké (dřív 23 px, porušení WCAG 2.5.8).
 - **`/prohlaseni-o-pristupnosti`** má text v kódu a je v sitemapě. **Text potvrzuje organizace** (K11, [03](03-otevrene-otazky.md), otázka 15).
-- **Rychlý odchod** funguje od prvního vykreslení stránky; dřív kliknutí čekalo na načtení JavaScriptu webu. Je to skutečný odkaz, takže odejde i s vypnutým JavaScriptem; Zpět pak ale vede na opuštěnou stránku a trojí Escape nefunguje. Totéž platí pro `error.html`. Věta o tom na `/jak-skryt-navstevu` čeká na schválení.
+- **Rychlý odchod** funguje od prvního vykreslení stránky; dřív kliknutí čekalo na načtení JavaScriptu webu. Je to skutečný odkaz, takže odejde i s vypnutým JavaScriptem; Zpět pak ale vede na opuštěnou stránku a trojí Escape nefunguje. Totéž platí pro `error.html`. Říká to věta na `/jak-skryt-navstevu` a `/en/hide-your-visit`, vidět je jen s vypnutým JavaScriptem.
 - **Lišta s linkou pomoci** je pro čtečky pojmenovaná oblast „Linka pomoci a Rychlý odchod“ (anglicky „Helpline and quick exit“). Vzhled ani chování se nezměnily.
 - **Měření 2026-12-30:** axe 4.14.1 na 16 českých adresách a šířkách 320, 768 a 1280 px bez porušení WCAG i bez doporučení. Kontrast textu na fotkách a přechodech, který axe neumí posoudit, je změřený z vykreslených bodů: nejméně 4,61 : 1, u velkých nadpisů 3,32 : 1.
 
