@@ -36,7 +36,7 @@ Hotovo 2026-12-30, čeká na sloučení. API se nemění.
 - **Neuložené změny:** na odchod se ptají všechny formuláře a obrazovky pořadí (`LeaveGuard`), i s vybraným, ještě nenahraným obrázkem; stejně se ptá tlačítko „Odhlásit se“. Vypršené přihlášení se nikdy neblokuje. Každý formulář je v tabulce testu `leave-guard.svelte.spec.ts`.
 - **Slova:** všude „Zveřejnit“ a „Zveřejněno“. Starší zápisy v tomto dokumentu ještě mluví o „Publikovat“.
 - **Odkaz „Zpět na…“** nad nadpisem je tlačítko se šipkou, 44 px vysoké, na všech detailech.
-- **Neúplné datum nebo čas** se neuloží jako prázdné, u pole se ukáže chyba: konec i začátek projektu, platnost stránky, datum výstupu, datum souhlasu, časy úředních hodin.
+- **Neúplné datum nebo čas** se neuloží jako prázdné, u pole se ukáže chyba: konec i začátek projektu, platnost stránky, datum výstupu, datum souhlasu, časy úředních hodin. Stejně tak rok na Kdo jsme, když v poli není číslo (např. „2025e“).
 - **Seznamy** (všech deset) jsou při šířce seznamu pod 720 px karty, jinak tabulka. Karty jsou na telefonu, tabletu i na 1024 px, kde část okna zabírá menu.
 - **Favicon** stejná jako na webu (provizorní, do dodání ikony z grafického manuálu).
 
@@ -45,7 +45,8 @@ Hotovo 2026-12-30, čeká na sloučení. API se nemění.
 - **Odkaz zpět na `/informace/<slug>`** vede na pevné místo podle umístění: jen `help_violence` nebo obě záložky na `/jak-pomahame`, jen `help_anger` na `/jak-pomahame?sluzba=vztek`, jen `education` na `/vzdelavani`, vše ostatní včetně výpadku na `/informace`.
 - **Patička:** čtyři sloupce až od 1024 px, na tabletu dva. Telefony a e-maily jsou 44 px vysoké (dřív 23 px, porušení WCAG 2.5.8).
 - **`/prohlaseni-o-pristupnosti`** má text v kódu a je v sitemapě. **Text potvrzuje organizace** (K11, [03](03-otevrene-otazky.md), otázka 15).
-- **Měření 2026-12-30:** axe 4.14.1 na 16 českých adresách a šířkách 320, 768 a 1280 px bez porušení WCAG. Kontrast textu na fotkách a přechodech, který axe neumí posoudit, je změřený z vykreslených bodů: nejméně 4,61 : 1, u velkých nadpisů 3,32 : 1.
+- **Lišta s linkou pomoci** je pro čtečky pojmenovaná oblast „Linka pomoci a Rychlý odchod“ (anglicky „Helpline and quick exit“). Vzhled ani chování se nezměnily.
+- **Měření 2026-12-30:** axe 4.14.1 na 16 českých adresách a šířkách 320, 768 a 1280 px bez porušení WCAG i bez doporučení. Kontrast textu na fotkách a přechodech, který axe neumí posoudit, je změřený z vykreslených bodů: nejméně 4,61 : 1, u velkých nadpisů 3,32 : 1.
 
 ## Úkol 19: Anglické stránky (`feat/english-pages`)
 
@@ -348,6 +349,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Angličtina nosných stránek je hotová za vypínačem (úkol 19), zapnutí má podmínky výše. Angličtina Aktualit a automatický překlad jsou dál odložené.
 - Admin seznam nemá celkový počet z API; čte po 100 položkách pro každý stav. Při růstu zvážit běžné stránkování.
 - Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
+- **Web, bezpečnost:** tlačítko Rychlý odchod nereaguje na kliknutí, dokud se nenačte JavaScript webu (ověřeno 2026-12-30 se zablokovanými skripty, platí i pro starší verze). Trojí Escape funguje hned. Navržená oprava: obsluhu kliknutí přidat do skriptu v `app.html`, kde už je Escape. Čeká na rozhodnutí.
 - Web: větev `preview` potřebuje `entries` pro `/informace/[page_slug]`.
 - Admin: úvodní stránka `/` má jen nadpis; přesměrování na články, nebo jednoduchý přehled (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
 - Admin: toasty nejsou vyzkoušené se skutečnou čtečkou obrazovky (VoiceOver, NVDA); ověřeno jen ARIA strukturou a klávesnicí v Playwright.
