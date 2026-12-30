@@ -117,7 +117,7 @@ Od úkolu 19 je obsah úvodu v komponentě `lib/components/Home.svelte` společn
 
 ## 2. Prázdné stránky (`PagePlaceholder`)
 
-Stránky jen s nadpisem, popisem a větou „Obsah této stránky teprve vznikne…“ (`lib/components/PagePlaceholder.svelte`):
+**Žádná už není** (úkol 20, komponenta je smazaná). Tabulka je stav z prosince 2026, kdy to byly stránky jen s nadpisem, popisem a větou „Obsah této stránky teprve vznikne…“ (`lib/components/PagePlaceholder.svelte`):
 
 | Cesta | Nadpis (dnes) | Poznámka |
 |---|---|---|
@@ -134,7 +134,7 @@ Stránky jen s nadpisem, popisem a větou „Obsah této stránky teprve vznikne
 | `/pro-odborniky` | Pro odborníky | cíl nepoužité `ProfessionalsBanner.svelte` |
 | `/projekty` | Projekty | v patičce |
 | `/vyrocni-zpravy` | Výroční zprávy | archiv, cíl z `/kdo-jsme` |
-| `/prohlaseni-o-pristupnosti` | Prohlášení o přístupnosti | právní, v patičce |
+| `/prohlaseni-o-pristupnosti` | Prohlášení o přístupnosti | právní, v patičce; **obsah má od úkolu 20, text v kódu** |
 | `/zasady-zpracovani-osobnich-udaju` | Zásady zpracování osobních údajů | právní; odkaz z webu nevede |
 
 ---
@@ -157,7 +157,7 @@ Odkaz „Přejít na hlavní obsah“, pak `CrisisBar` (na všech stránkách, p
 
 - Název, adresa, IČ, datová schránka, oba telefony a e-maily linky pomoci, 3 skupiny odkazů (Pomoc, Organizace, Kontakt), copyright s aktuálním rokem.
 - Citlivost: **bezpečnostní** (odkaz „Jak skrýt návštěvu webu“ je na úvodu jediná cesta na tu stránku a nesmí zmizet bez náhrady); **právní** (identifikace organizace).
-- Riziko: 4 sloupce od `md`; dlouhé e-maily se na 320 px zalomí uprostřed jen tam, kde to prohlížeč dovolí.
+- 4 sloupce od `lg`, na tabletu 2 (úkol 20); e-mail se vejde i na 320 px.
 - Návrh: identifikace organizace a kontakty jako S (viz 3.5), odkazy needitovat.
 - **Editovatelné:** Ne (kód), včetně kontaktů (Q1).
 
@@ -490,5 +490,6 @@ Pořadí podle rozhodnutí z 2026-12-18. Každý úkol má vlastní větev podle
 5. **Úkol L „Linka pomoci na mobilu“, hotovo** (větev `fix/mobile-helpline`, sloučeno), viz `04-stav-projektu.md`. Vybraná varianta A: `CrisisBar` na všech stránkách, přilepený nahoře, jediné místo linky pomoci; hery ji nenesou. Telefon je na 320 × 568, 375 × 667, 768 × 1024 i 1280 × 800 px 6–50 px od horního okraje i s názvem článku na 300 a kurzu na 120 znaků. Předtím byl pod okrajem na úvodu, Kdo jsme, Vzdělávání a na detailech, u článku s nejdelším názvem i na 1280 × 800 px. Hlídá to `e2e/crisis-bar.test.ts` ve webu. Limit názvu článku v API se neměnil.
 6. **Fáze 2** (úkoly 11–19) podle [06-navrh-faze-2.md](06-navrh-faze-2.md), **schváleno 2026-12-27**, v pořadí 9 → Linka pomoci na mobilu → 11 až 19: základ angličtiny (úkol 11, **hotovo**, sloučeno; pilot Kdo jsme přeložitelný v adminu, `/en/about-us` za vypínačem `PUBLIC_ENGLISH_ENABLED`, viz `04-stav-projektu.md`) → kontakty a navigace (úkol 12, **hotovo**, sloučeno; úřední hodiny, cesta a terénní služby editovatelné v adminu česky i anglicky, telefony, e-maily, adresa a účet zůstaly v kódu webu, obsah dodá organizace podle K12) → bezpečné psaní online (úkol 13, **hotovo**, sloučeno; `/napsat-online` a `/jak-skryt-navstevu` v obou jazycích zůstávají v kódu, chat je vypnutý do vyřešení K8 a K9, texty před spuštěním schválí organizace) → stránky a dokumenty (úkol 14, **hotovo**, sloučeno; text je stránka `/informace/<slug>`, PDF jen k tisku, vyplnění nebo podpisu, v adminu jeden formulář pro stránku i dokument včetně míst na webu; API při uložení srovná HTML; texty dodá organizace podle K10) → pojmy (úkol 15, **hotovo**, sloučeno; text `/jak-poznam-nasili` je z adminu, závěrečná výzva z kódu, bez zveřejněného textu krátká věta s linkou; text schválí organizace podle K14) → služby (úkol 16, **hotovo**, sloučeno; karty a detaily z adminu česky i anglicky, texty schválí organizace podle K13) → oddělená testovací databáze a lint integračních testů API (úkol 16b, **hotovo**, sloučeno; viz `04-stav-projektu.md`) → vzdělávání (úkol 17, **hotovo**, sloučeno; fotka, „Jak kurzy probíhají“ a zpětné vazby z adminu, zveřejnění čeká na K15 a K16) → mediální výstupy (úkol 18, **hotovo**, sloučeno; odkazy na `https` z adminu, řazené podle data, seznam dodá organizace podle K17) → anglické stránky (úkol 19, **hotovo**, větev `feat/english-pages`, čeká na sloučení; všech šest stránek existuje, angličtina zůstává vypnutá). **Tím je fáze 2 v kódu hotová.** Zapnutí angličtiny čeká na odpověď organizace na K18 a na schválení anglických textů, viz `04-stav-projektu.md`, úkol 19.
 7. **Úkol 9 „Podmínka spuštění“, hotovo** (větev `fix/launch-placeholders`, sloučeno), viz `04-stav-projektu.md`: Aktuality bez ukázkových dat (úvod, výpis, detail), smazaný stub `sponsors` (kap. 4.5), časový limit klienta API 3 s a souběžné načítání sekcí (06, kap. 1.4). Zpětné vazby a média odstranily z ukázek úkoly 17 a 18, žádná ukázková data už na webu nejsou.
+8. **Úkol 20 „Resty webu a adminu“, hotovo** (větev `chore/web-admin-leftovers`, čeká na sloučení), viz `04-stav-projektu.md`: varování před ztrátou změn ve všech formulářích, „Zveřejnit“ všude, seznamy adminu na mobilu jako karty, odkaz zpět na `/informace/<slug>`, patička a prohlášení o přístupnosti (text potvrdí organizace, K11).
 
 **Podmínka spuštění:** před produkcí musí mít každá sekce s fallbackem na ukázková data (`PREDBEZNE`) data z API, nebo být skrytá. Ukázková data (web je od úkolu 18 nemá, hlídá to `placeholder-imports.test.ts`) ani neschválené pracovní texty (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (bod 5) a zaseknuté API nesmí zdržet žádnou stránku s linkou pomoci (bod 7). Zapsáno i v `03-otevrene-otazky.md` a `04-stav-projektu.md`.

@@ -1,16 +1,16 @@
 # Persefona — stav projektu
 
-Aktualizováno: 2026-12-29
+Aktualizováno: 2026-12-30
 
 Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](00-pracovni-postup.md).
 
 ## Repozitáře
 
-Stav k 2026-12-29 (začátek úkolu 19): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
+Stav k 2026-12-30 (začátek úkolu 20): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
 
-- `persefona-api`: `main` na `ff6bc9a` (sloučený úkol 18).
-- `persefona-webapp`: `main` na `fd4706d` (sloučený úkol 18).
-- `persefona-admin`: `main` na `b51f290` (sloučený úkol 18).
+- `persefona-api`: `main` na `0eded2e` (sloučený úkol 19).
+- `persefona-webapp`: `main` na `3a628c4` (sloučený úkol 19).
+- `persefona-admin`: `main` na `d516f56` (sloučený úkol 19).
 - Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
 - Úkol 11 (`feat/i18n-foundation`) je sloučený ve všech třech repech.
 - Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
@@ -21,14 +21,35 @@ Stav k 2026-12-29 (začátek úkolu 19): ve všech třech repech je lokální `m
 - Úkol 16b (`chore/test-database`), jen `persefona-api`, je sloučený (`a0546a6`).
 - Úkol 17 (`feat/education-page`) je sloučený ve všech třech repech (API `e7b32fa`, web `357f962`, admin `6a7f94c`).
 - Úkol 18 (`feat/media-items`) je sloučený ve všech třech repech (API `ff6bc9a`, web `fd4706d`, admin `b51f290`).
-- **Úkol 19** (`feat/english-pages` ve všech třech repech) je hotový a čeká na push, pull requesty a sloučení v pořadí API → web → admin.
+- Úkol 19 (`feat/english-pages`) je sloučený ve všech třech repech (API `0eded2e`, web `3a628c4`, admin `d516f56`).
+- **Úkol 20** (`chore/web-admin-leftovers` ve všech třech repech) je hotový a čeká na push, pull requesty a sloučení. API repo mění jen dokumentaci, web a admin na sobě nezávisejí.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
 - Stav Railway nebyl ověřován.
 
+## Úkol 20: Resty webu a adminu (`chore/web-admin-leftovers`)
+
+Hotovo 2026-12-30, čeká na sloučení. API se nemění.
+
+**Admin:**
+
+- **Neuložené změny:** na odchod se ptají všechny formuláře a obrazovky pořadí (`LeaveGuard`), i s vybraným, ještě nenahraným obrázkem; stejně se ptá tlačítko „Odhlásit se“. Vypršené přihlášení se nikdy neblokuje. Každý formulář je v tabulce testu `leave-guard.svelte.spec.ts`.
+- **Slova:** všude „Zveřejnit“ a „Zveřejněno“. Starší zápisy v tomto dokumentu ještě mluví o „Publikovat“.
+- **Odkaz „Zpět na…“** nad nadpisem je tlačítko se šipkou, 44 px vysoké, na všech detailech.
+- **Neúplné datum nebo čas** se neuloží jako prázdné, u pole se ukáže chyba: konec i začátek projektu, platnost stránky, datum výstupu, datum souhlasu, časy úředních hodin.
+- **Seznamy** (všech deset) jsou při šířce seznamu pod 720 px karty, jinak tabulka. Karty jsou na telefonu, tabletu i na 1024 px, kde část okna zabírá menu.
+- **Favicon** stejná jako na webu (provizorní, do dodání ikony z grafického manuálu).
+
+**Web:**
+
+- **Odkaz zpět na `/informace/<slug>`** vede na pevné místo podle umístění: jen `help_violence` nebo obě záložky na `/jak-pomahame`, jen `help_anger` na `/jak-pomahame?sluzba=vztek`, jen `education` na `/vzdelavani`, vše ostatní včetně výpadku na `/informace`.
+- **Patička:** čtyři sloupce až od 1024 px, na tabletu dva. Telefony a e-maily jsou 44 px vysoké (dřív 23 px, porušení WCAG 2.5.8).
+- **`/prohlaseni-o-pristupnosti`** má text v kódu a je v sitemapě. **Text potvrzuje organizace** (K11, [03](03-otevrene-otazky.md), otázka 15).
+- **Měření 2026-12-30:** axe 4.14.1 na 16 českých adresách a šířkách 320, 768 a 1280 px bez porušení WCAG. Kontrast textu na fotkách a přechodech, který axe neumí posoudit, je změřený z vykreslených bodů: nejméně 4,61 : 1, u velkých nadpisů 3,32 : 1.
+
 ## Úkol 19: Anglické stránky (`feat/english-pages`)
 
-Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 2, čeká na sloučení. Všech šest anglických stránek existuje. **Angličtina zůstává vypnutá** a žádné výchozí nastavení ji nezapíná.
+Hotovo 2026-12-29 ve všech třech repech podle [06-navrh-faze-2.md](06-navrh-faze-2.md), kap. 2, sloučeno. Všech šest anglických stránek existuje. **Angličtina zůstává vypnutá** a žádné výchozí nastavení ji nezapíná.
 
 **Podmínky zapnutí** (`PUBLIC_ENGLISH_ENABLED=true` v produkci), všechny musí platit:
 
@@ -316,7 +337,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Produkční migrace a kontrolu verze zajišťují `/bin/api migrate` a `/bin/api migrate status`; první účet založí `/bin/api bootstrap-admin`. Statický admin má produkční Dockerfile a nginx se SPA fallbackem (commit `c3de891`, ověřeno v lokálním Dockeru).
 - `/health` ověřuje, že HTTP server odpovídá. Pro Railway nastav `/ready`: kontroluje dostupnost PostgreSQL, Valkey a S3 bucketu souběžně s celkovým limitem 2 s. Odpověď nemá tělo (`200` nebo `503`); podrobnost je jen v logu. Ověřeno na izolovaných lokálních službách. Před nasazením otestovat zálohu a obnovu databáze i objektů.
 - **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data ani neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše). Zaseknuté API nesmí zdržet úvod ani žádnou stránku s linkou pomoci: klient API na webu musí mít časový limit (3 s, `AbortSignal.timeout`), po vypršení se sekce chová jako při chybě API a sekce se načítají souběžně, aby se limity nesčítaly. Ověřují to testy loaderů; hotovo v úkolu 9. Ukázková data už web nemá žádná (úkoly 9, 17 a 18).
-- **Podmínka spuštění:** varování před odchodem s neuloženými změnami ve všech formulářích adminu (`beforeNavigate`) a dotaz při odhlášení s neuloženými změnami. Varování dnes chybí u článků, kurzů, Kdo jsme, kontaktů, stránek a dokumentů, výročních zpráv i roků podpory, projektů a poskytovatelů; v detailu roku se neuložené složení projektů ztratí bez upozornění.
+- **Podmínka spuštění, splněno (úkol 20):** varování před odchodem s neuloženými změnami ve všech formulářích adminu (`beforeNavigate`) a dotaz při odhlášení s neuloženými změnami.
 - Veřejný web se přepne až po ověření API/adminu a přípravě produkčního obsahu. Ukázková data web nezobrazuje v žádné sekci.
 
 ## Odložené
@@ -327,9 +348,6 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Angličtina nosných stránek je hotová za vypínačem (úkol 19), zapnutí má podmínky výše. Angličtina Aktualit a automatický překlad jsou dál odložené.
 - Admin seznam nemá celkový počet z API; čte po 100 položkách pro každý stav. Při růstu zvážit běžné stránkování.
 - Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
-- Admin: sjednotit Zveřejnit / Publikováno (jeden výraz).
-- Admin: datum konce projektu se při neúplném zadání uloží prázdné bez upozornění.
-- Šipka zpět na předchozí sekci na textových stránkách webu (`/informace/…`) a v detailu stránky/dokumentu v adminu – upřesnit s uživatelkou.
 - Web: větev `preview` potřebuje `entries` pro `/informace/[page_slug]`.
 - Admin: úvodní stránka `/` má jen nadpis; přesměrování na články, nebo jednoduchý přehled (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
 - Admin: toasty nejsou vyzkoušené se skutečnou čtečkou obrazovky (VoiceOver, NVDA); ověřeno jen ARIA strukturou a klávesnicí v Playwright.
