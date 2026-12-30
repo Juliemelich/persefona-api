@@ -45,6 +45,7 @@ Hotovo 2026-12-30, čeká na sloučení. API se nemění.
 - **Odkaz zpět na `/informace/<slug>`** vede na pevné místo podle umístění: jen `help_violence` nebo obě záložky na `/jak-pomahame`, jen `help_anger` na `/jak-pomahame?sluzba=vztek`, jen `education` na `/vzdelavani`, vše ostatní včetně výpadku na `/informace`.
 - **Patička:** čtyři sloupce až od 1024 px, na tabletu dva. Telefony a e-maily jsou 44 px vysoké (dřív 23 px, porušení WCAG 2.5.8).
 - **`/prohlaseni-o-pristupnosti`** má text v kódu a je v sitemapě. **Text potvrzuje organizace** (K11, [03](03-otevrene-otazky.md), otázka 15).
+- **Rychlý odchod** funguje od prvního vykreslení stránky; dřív kliknutí čekalo na načtení JavaScriptu webu. Je to skutečný odkaz, takže odejde i s vypnutým JavaScriptem; Zpět pak ale vede na opuštěnou stránku a trojí Escape nefunguje. Totéž platí pro `error.html`. Věta o tom na `/jak-skryt-navstevu` čeká na schválení.
 - **Lišta s linkou pomoci** je pro čtečky pojmenovaná oblast „Linka pomoci a Rychlý odchod“ (anglicky „Helpline and quick exit“). Vzhled ani chování se nezměnily.
 - **Měření 2026-12-30:** axe 4.14.1 na 16 českých adresách a šířkách 320, 768 a 1280 px bez porušení WCAG i bez doporučení. Kontrast textu na fotkách a přechodech, který axe neumí posoudit, je změřený z vykreslených bodů: nejméně 4,61 : 1, u velkých nadpisů 3,32 : 1.
 
@@ -349,7 +350,6 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 - Angličtina nosných stránek je hotová za vypínačem (úkol 19), zapnutí má podmínky výše. Angličtina Aktualit a automatický překlad jsou dál odložené.
 - Admin seznam nemá celkový počet z API; čte po 100 položkách pro každý stav. Při růstu zvážit běžné stránkování.
 - Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
-- **Web, bezpečnost:** tlačítko Rychlý odchod nereaguje na kliknutí, dokud se nenačte JavaScript webu (ověřeno 2026-12-30 se zablokovanými skripty, platí i pro starší verze). Trojí Escape funguje hned. Navržená oprava: obsluhu kliknutí přidat do skriptu v `app.html`, kde už je Escape. Čeká na rozhodnutí.
 - Web: větev `preview` potřebuje `entries` pro `/informace/[page_slug]`.
 - Admin: úvodní stránka `/` má jen nadpis; přesměrování na články, nebo jednoduchý přehled (backlog v [00-pracovni-postup.md](00-pracovni-postup.md)).
 - Admin: toasty nejsou vyzkoušené se skutečnou čtečkou obrazovky (VoiceOver, NVDA); ověřeno jen ARIA strukturou a klávesnicí v Playwright.
