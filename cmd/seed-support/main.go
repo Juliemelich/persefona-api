@@ -27,7 +27,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
+	staging, err := config.ParseStaging(os.Getenv)
+	if err != nil {
+		return err
+	}
+	years := seedYears
+	if staging {
+		years = stagingDrafts(years)
+	}
+	db, err := database.OpenSeedDB(dsn, staging, os.LookupEnv)
 	if err != nil {
 		return err
 	}
@@ -35,7 +43,7 @@ func run() error {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	inserted, err := runSeed(ctx, db, audit.NewService(db), seedYears)
+	inserted, err := runSeed(ctx, db, audit.NewService(db), years)
 	if err != nil {
 		return err
 	}

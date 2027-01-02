@@ -8,16 +8,19 @@ RUN go mod download
 
 COPY . ./
 
-# No cgo dependencies in this phase.
-RUN CGO_ENABLED=0 GOOS=linux go build \
+# No cgo dependencies in this phase. The seed commands insert drafts with sample
+# texts; outside this machine they run only with STAGING=true.
+RUN mkdir /out && CGO_ENABLED=0 GOOS=linux go build \
     -ldflags='-w -s' \
-    -o /bin/api ./cmd/api
+    -o /out/ ./cmd/api \
+    ./cmd/seed-articles ./cmd/seed-courses ./cmd/seed-support ./cmd/seed-annual-reports \
+    ./cmd/seed-pages ./cmd/seed-services ./cmd/seed-education ./cmd/seed-media
 
 FROM alpine:3.24
 
 RUN apk --no-cache add ca-certificates curl
 
-COPY --from=builder /bin/api /bin/api
+COPY --from=builder /out/ /bin/
 
 USER 65534:65534
 

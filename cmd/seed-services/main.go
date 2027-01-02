@@ -27,7 +27,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
+	staging, err := config.ParseStaging(os.Getenv)
+	if err != nil {
+		return err
+	}
+	db, err := database.OpenSeedDB(dsn, staging, os.LookupEnv)
 	if err != nil {
 		return err
 	}

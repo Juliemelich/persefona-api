@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 type auditRecorder struct {
@@ -63,7 +65,7 @@ func TestRunSeedRollsBackWhenAuditWriteFails(t *testing.T) {
 	mock.ExpectQuery("SELECT a\\.id, t\\.language, t\\.title, t\\.perex, t\\.content_html").WithArgs(seed.Slug).WillReturnError(sql.ErrNoRows)
 	mock.ExpectQuery("SELECT EXISTS").WithArgs(1).WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(false))
 	mock.ExpectQuery("SELECT id FROM staff").WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(7))
-	mock.ExpectExec("INSERT INTO articles").WithArgs(1, 7, publishedAt).WillReturnResult(sqlmock.NewResult(1, 1))
+	mock.ExpectExec("INSERT INTO articles").WithArgs(1, 7, publishedAt, publishedAt).WillReturnResult(sqlmock.NewResult(1, 1))
 	mock.ExpectExec("INSERT INTO article_translations").WithArgs(1, seed.Title, seed.Perex, seed.Slug, seed.ContentHTML, seed.ReadingMinutes, publishedAt, publishedAt).WillReturnResult(sqlmock.NewResult(1, 1))
 	mock.ExpectRollback()
 
@@ -145,5 +147,46 @@ func testSeed() articleSeed {
 		ID: "1", Slug: "alpha", Title: "Alpha", Perex: "Summary",
 		PublishedAt: "2026-08-18", ReadingMinutes: 3,
 		ContentHTML: "<p>Text</p>", UpdatedAt: "2026-08-18",
+	}
+}
+
+func TestStagingArticlesAreMarkedDrafts(t *testing.T) {
+	seeds, err := loadSeedData()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, draft := range stagingDrafts(seeds) {
+		if draft.PublishedAt != "" || !strings.HasPrefix(draft.Perex, translation.WorkingTextMarker+" ") {
+			t.Errorf("%s: expected a draft with the marker, got %q, %q", draft.Slug, draft.PublishedAt, draft.Perex)
+		}
+		if seeds[i].PublishedAt == "" || strings.Contains(seeds[i].Perex, translation.WorkingTextMarker) {
+			t.Errorf("%s: the local seed must not change", draft.Slug)
+		}
+	}
+}
+
+func TestRunSeedInsertsAStagingArticleUnpublished(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	seed := stagingDrafts([]articleSeed{testSeed()})[0]
+	updatedAt, _ := time.Parse("2006-01-02", seed.UpdatedAt)
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT pg_try_advisory_xact_lock").WithArgs(seedLockKey).WillReturnRows(sqlmock.NewRows([]string{"locked"}).AddRow(true))
+	mock.ExpectQuery("SELECT a\\.id, t\\.language").WithArgs(seed.Slug).WillReturnError(sql.ErrNoRows)
+	mock.ExpectQuery("SELECT EXISTS").WithArgs(1).WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(false))
+	mock.ExpectQuery("SELECT id FROM staff").WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(7))
+	mock.ExpectExec("INSERT INTO articles").WithArgs(1, 7, nil, updatedAt).WillReturnResult(sqlmock.NewResult(1, 1))
+	mock.ExpectExec("INSERT INTO article_translations").WithArgs(1, seed.Title, seed.Perex, seed.Slug, seed.ContentHTML, seed.ReadingMinutes, updatedAt, updatedAt).WillReturnResult(sqlmock.NewResult(1, 1))
+	mock.ExpectQuery("SELECT setval").WillReturnRows(sqlmock.NewRows([]string{"setval"}).AddRow(1))
+	mock.ExpectCommit()
+
+	if inserted, err := runSeed(context.Background(), db, &auditRecorder{}, []articleSeed{seed}); err != nil || inserted != 1 {
+		t.Fatalf("expected one draft, got %d, %v", inserted, err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
 	}
 }

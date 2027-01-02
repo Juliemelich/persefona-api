@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/richtext"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 //go:embed articles.json
@@ -48,7 +50,7 @@ type existingSeedArticle struct {
 	perex          string
 	contentHTML    string
 	readingMinutes int
-	publishedAt    time.Time
+	publishedAt    sql.NullTime
 	updatedAt      time.Time
 	coverImageAlt  *string
 }
@@ -102,6 +104,17 @@ func loadSeedData() ([]articleSeed, error) {
 	return seeds, nil
 }
 
+// stagingDrafts are the sample articles for a test deployment: drafts, unlike
+// locally, and with the working text marker in the perex.
+func stagingDrafts(seeds []articleSeed) []articleSeed {
+	drafts := slices.Clone(seeds)
+	for i := range drafts {
+		drafts[i].PublishedAt = ""
+		drafts[i].Perex = translation.WorkingTextMarker + " " + drafts[i].Perex
+	}
+	return drafts
+}
+
 // runSeed is repeatable: identical existing records are left untouched, while
 // any conflicting row aborts the entire transaction instead of overwriting it.
 func runSeed(ctx context.Context, db *sql.DB, auditSvc seedAuditLogger, seeds []articleSeed) (int, error) {
@@ -121,13 +134,19 @@ func runSeed(ctx context.Context, db *sql.DB, auditSvc seedAuditLogger, seeds []
 			if err != nil || articleID < 1 {
 				return 0, fmt.Errorf("invalid article seed id %q", seed.ID)
 			}
-			publishedAt, err := time.Parse("2006-01-02", seed.PublishedAt)
-			if err != nil {
-				return 0, fmt.Errorf("invalid published_at for seed %q", seed.Slug)
-			}
 			updatedAt, err := time.Parse("2006-01-02", seed.UpdatedAt)
 			if err != nil {
 				return 0, fmt.Errorf("invalid updated_at for seed %q", seed.Slug)
+			}
+			// A draft has no publication date; its creation date is then the
+			// date of the last change.
+			var publishedAt sql.NullTime
+			createdAt := updatedAt
+			if seed.PublishedAt != "" {
+				if createdAt, err = time.Parse("2006-01-02", seed.PublishedAt); err != nil {
+					return 0, fmt.Errorf("invalid published_at for seed %q", seed.Slug)
+				}
+				publishedAt = sql.NullTime{Time: createdAt, Valid: true}
 			}
 
 			existing, err := findBySeedSlug(ctx, tx, seed.Slug)
@@ -161,8 +180,8 @@ func runSeed(ctx context.Context, db *sql.DB, auditSvc seedAuditLogger, seeds []
 			if _, err := tx.ExecContext(ctx, `
 				INSERT INTO articles (id, author_id, published_at, created_at, updated_at)
 				OVERRIDING SYSTEM VALUE
-				VALUES ($1, $2, $3, $3, $3)
-			`, articleID, authorID, publishedAt); err != nil {
+				VALUES ($1, $2, $3, $4, $4)
+			`, articleID, authorID, publishedAt, createdAt); err != nil {
 				return 0, fmt.Errorf("insert sample article %q: %w", seed.Slug, err)
 			}
 			if _, err := tx.ExecContext(ctx, `
@@ -171,7 +190,7 @@ func runSeed(ctx context.Context, db *sql.DB, auditSvc seedAuditLogger, seeds []
 					reading_minutes, is_machine_translated, cover_image_alt, created_at, updated_at
 				)
 				VALUES ($1, 'cs', $2, $3, $4, $5, $6, FALSE, NULL, $7, $8)
-			`, articleID, seed.Title, seed.Perex, seed.Slug, seed.ContentHTML, seed.ReadingMinutes, publishedAt, updatedAt); err != nil {
+			`, articleID, seed.Title, seed.Perex, seed.Slug, seed.ContentHTML, seed.ReadingMinutes, createdAt, updatedAt); err != nil {
 				return 0, fmt.Errorf("insert Czech translation for %q: %w", seed.Slug, err)
 			}
 
@@ -225,14 +244,14 @@ func findBySeedSlug(ctx context.Context, tx *sql.Tx, slug string) (existingSeedA
 	return existing, err
 }
 
-func (a existingSeedArticle) matches(seed articleSeed, id int, publishedAt, updatedAt time.Time) bool {
+func (a existingSeedArticle) matches(seed articleSeed, id int, publishedAt sql.NullTime, updatedAt time.Time) bool {
 	return a.id == id &&
 		a.language == "cs" &&
 		a.title == seed.Title &&
 		a.perex == seed.Perex &&
 		a.contentHTML == seed.ContentHTML &&
 		a.readingMinutes == seed.ReadingMinutes &&
-		a.publishedAt.Equal(publishedAt) &&
+		a.publishedAt.Valid == publishedAt.Valid && a.publishedAt.Time.Equal(publishedAt.Time) &&
 		a.updatedAt.Equal(updatedAt) &&
 		a.coverImageAlt == nil
 }

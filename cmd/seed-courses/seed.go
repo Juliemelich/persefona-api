@@ -27,6 +27,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/courses"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 //go:embed courses.json
@@ -96,6 +97,16 @@ func (s courseSeed) input() courses.Input {
 		Field: s.Field, Title: s.Title, Lead: s.Lead, Hours: s.Hours, Meta: s.Meta,
 		DetailLead: s.DetailLead, ForWhom: s.ForWhom, Outcome: s.Outcome, Program: s.Program, Lektor: s.Lektor,
 	}
+}
+
+// stagingDrafts are the sample courses for a test deployment, with the
+// working text marker in the lead.
+func stagingDrafts(seeds []courseSeed) []courseSeed {
+	drafts := slices.Clone(seeds)
+	for i := range drafts {
+		drafts[i].Lead = translation.WorkingTextMarker + " " + drafts[i].Lead
+	}
+	return drafts
 }
 
 // runSeed is repeatable: an identical existing course is left untouched

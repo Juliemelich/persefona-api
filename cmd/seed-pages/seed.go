@@ -5,7 +5,8 @@
 // WORKING TEXTS, LOCAL ONLY. No legal text is made up: under every heading of
 // a document there is only a note that the organisation supplies it. The
 // working text marker keeps the API from publishing any of the pages. The
-// command refuses any database that is not on this machine.
+// command refuses any database that is not on this machine, except in a test
+// deployment (STAGING=true).
 package main
 
 import (

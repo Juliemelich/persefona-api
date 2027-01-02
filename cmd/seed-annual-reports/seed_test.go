@@ -22,6 +22,19 @@ func TestTestPDFsPassTheUploadCheckAndSayTheyAreTestFiles(t *testing.T) {
 	}
 }
 
+func TestRequireSeedStorage(t *testing.T) {
+	remote := &storage.Config{Endpoint: "t3.storageapi.dev"}
+	if err := requireSeedStorage(remote, true); err != nil {
+		t.Errorf("staging storage must be allowed, got %v", err)
+	}
+	if err := requireSeedStorage(remote, false); err == nil {
+		t.Error("remote storage must be refused outside staging")
+	}
+	if err := requireSeedStorage(nil, true); err == nil {
+		t.Error("missing storage must be refused in staging too")
+	}
+}
+
 func TestRequireLocalStorage(t *testing.T) {
 	for _, endpoint := range []string{"localhost:9001", "127.0.0.1:9001", "[::1]:9001", "LOCALHOST"} {
 		if err := requireLocalStorage(&storage.Config{Endpoint: endpoint}); err != nil {

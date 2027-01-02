@@ -6,7 +6,7 @@
 // them (question K16). The marker in every item keeps the API from publishing
 // the page. The command never inserts a course feedback: quotes are only real
 // ones, entered by staff with a consent. It refuses any database that is not
-// on this machine.
+// on this machine, except in a test deployment (STAGING=true).
 package main
 
 import (
@@ -59,7 +59,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
+	staging, err := config.ParseStaging(os.Getenv)
+	if err != nil {
+		return err
+	}
+	db, err := database.OpenSeedDB(dsn, staging, os.LookupEnv)
 	if err != nil {
 		return err
 	}

@@ -31,6 +31,24 @@ func OpenLocalDB(dsn string, lookupEnv func(string) (string, bool)) (*sql.DB, er
 	})
 }
 
+// OpenSeedDB opens the database for a seed command: the local development one,
+// or any database when the seed runs inside a test deployment (STAGING=true).
+func OpenSeedDB(dsn string, staging bool, lookupEnv func(string) (string, bool)) (*sql.DB, error) {
+	if !staging {
+		return OpenLocalDB(dsn, lookupEnv)
+	}
+	db, err := sql.Open("postgres", dsn)
+	if err != nil {
+		return nil, errors.New("could not open the staging database")
+	}
+	if err := db.Ping(); err != nil {
+		_ = db.Close()
+		// The driver error may name the host, so it stays out.
+		return nil, errors.New("could not connect to the staging database")
+	}
+	return db, nil
+}
+
 func openLocalDB(dsn string, lookupEnv func(string) (string, bool), connect func(string) (*sql.DB, error)) (*sql.DB, error) {
 	if err := requireLocalDatabaseDSN(dsn); err != nil {
 		return nil, err

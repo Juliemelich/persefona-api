@@ -6,7 +6,8 @@
 // ("Ukázkový projekt…", "Ukázkový poskytovatel…") taken from the former
 // website sample file; the real projects, funders and logos are entered by
 // hand in the admin. The years stay drafts. The command refuses any database
-// that is not on this machine (database.OpenLocalDB).
+// that is not on this machine, except in a test deployment
+// (database.OpenSeedDB).
 package main
 
 import (
@@ -14,12 +15,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/support"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 const seedLockKey = "persefona:seed-support"
@@ -62,6 +65,20 @@ var seedYears = []yearSeed{
 		Intro:    "Zástupný úvod k roku 2024. Tenhle rok je schválně bez projektů, aby šlo ověřit, že prázdný rok nejde publikovat.",
 		Projects: []projectSeed{},
 	},
+}
+
+// stagingDrafts are the sample years for a test deployment, with the working
+// text marker in every intro and project description.
+func stagingDrafts(years []yearSeed) []yearSeed {
+	drafts := slices.Clone(years)
+	for i := range drafts {
+		drafts[i].Intro = translation.WorkingTextMarker + " " + drafts[i].Intro
+		drafts[i].Projects = slices.Clone(drafts[i].Projects)
+		for j := range drafts[i].Projects {
+			drafts[i].Projects[j].Perex = translation.WorkingTextMarker + " " + drafts[i].Projects[j].Perex
+		}
+	}
+	return drafts
 }
 
 type seedAuditLogger interface {

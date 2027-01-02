@@ -10,8 +10,10 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 
 	"github.com/Juliemelich/persefona-api/internal/audit"
+	"github.com/Juliemelich/persefona-api/internal/courses"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 type auditRecorder struct {
@@ -197,4 +199,19 @@ func programJSON(t *testing.T, seed courseSeed) string {
 	}
 	b.WriteString("]")
 	return b.String()
+}
+
+func TestStagingCoursesCarryTheMarkerAndStayValid(t *testing.T) {
+	seeds, err := loadSeedData()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, draft := range stagingDrafts(seeds) {
+		if !strings.HasPrefix(draft.Lead, translation.WorkingTextMarker+" ") || strings.Contains(seeds[i].Lead, translation.WorkingTextMarker) {
+			t.Errorf("%s: unexpected lead %q", draft.Title, draft.Lead)
+		}
+		if err := courses.CheckSeedContent(draft.input()); err != nil {
+			t.Errorf("%s: %v", draft.Title, err)
+		}
+	}
 }
