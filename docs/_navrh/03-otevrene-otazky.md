@@ -78,6 +78,22 @@ Vyplývají z rozhodnutí k [SECTIONS.md](SECTIONS.md) (kap. 8.2) z návrhu fáz
     - Zásady zpracování osobních údajů jsou jen česky (otázka 15). Mají být i anglicky, když budou lidé psát anglicky?
 23. Obsah stránek situací (násilí v blízkém vztahu, sexualizované násilí, pomoc blízkým, zvládání vzteku), Podpořte nás a Dobrovolnictví (K19).
 24. Má web uvádět tísňová čísla 158 a 112 (K20)?
+25. **Hosting ostrého provozu (Railway, region EU Amsterdam):** na čím účtu web, administrace a databáze poběží? Testovací provoz (úkol 21) běží na účtu naší firmy a na rozhodnutí nečeká.
+
+    | | Vlastní účet Persefony (Hobby) | Účet naší firmy (Pro) |
+    |---|---|---|
+    | Cena (odhad, USD měsíčně bez daně) | asi 9–19; tarif 5 je v tom, zahrnuje spotřebu za 5 | spotřeba asi 9–19, přefakturovaná, nebo jako dar |
+    | Platba | kartou organizace | naše firma |
+    | Vlastnictví dat a smlouva o zpracování údajů | organizace přímo s Railway | naše firma je další zpracovatel, je potřeba smlouva i mezi námi |
+    | Přístup | účet má organizace, nás pozve do projektu | účet máme my, organizace je závislá na nás |
+    | Záznamy o návštěvách (IP adresa, prohlížeč, navštívená adresa) | Railway je drží 7 dní | 30 dní |
+    | Práce pro organizaci | založit účet, hlídat platbu a přístupy | téměř žádná |
+
+    - **Doporučení:** test na našem účtu, ostrý provoz na vlastním účtu organizace. Data i smlouva zůstanou jí a záznamy o návštěvách se drží kratší dobu. Přihlášení k účtu má patřit organizaci (ne jednomu člověku), s dvoufázovým ověřením a aspoň dvěma lidmi, kteří se k němu dostanou.
+    - **Web nepatří na server organizace, na kterém je databáze klientů.** Web je veřejný a je terčem útoků; při napadení by útočník byl na stejném počítači jako údaje klientů. Platí to i pro dočasné řešení.
+    - Ostrý provoz se založí jako nový projekt s prázdnou databází, testovací data se nepřenášejí.
+    - Před rozhodnutím ověřit u Railway: pozvání dalších lidí do projektu a plánované zálohy na tarifu Hobby.
+    - Rozhodne organizace: kdo účet založí, čí karta se použije a kdo bude mít přístup.
 
 ## Požadavky na budoucí obsah webu
 
