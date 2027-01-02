@@ -201,7 +201,7 @@ func programJSON(t *testing.T, seed courseSeed) string {
 	return b.String()
 }
 
-func TestStagingCoursesCarryTheMarkerAndStayValid(t *testing.T) {
+func TestStagingCoursesCarryTheMarkerThatKeepsThemDrafts(t *testing.T) {
 	seeds, err := loadSeedData()
 	if err != nil {
 		t.Fatal(err)
@@ -210,8 +210,11 @@ func TestStagingCoursesCarryTheMarkerAndStayValid(t *testing.T) {
 		if !strings.HasPrefix(draft.Lead, translation.WorkingTextMarker+" ") || strings.Contains(seeds[i].Lead, translation.WorkingTextMarker) {
 			t.Errorf("%s: unexpected lead %q", draft.Title, draft.Lead)
 		}
-		if err := courses.CheckSeedContent(draft.input()); err != nil {
-			t.Errorf("%s: %v", draft.Title, err)
+		// The marker is the only thing that keeps them from being published.
+		var verr *courses.ValidationError
+		if err := courses.CheckSeedContent(draft.input()); !errors.As(err, &verr) || len(verr.Errors) != 1 ||
+			verr.Errors[0] != (domain.ValidationError{Field: "lead", Message: translation.MsgWorkingText}) {
+			t.Errorf("%s: expected only the marker in the lead to be refused, got %v", draft.Title, err)
 		}
 	}
 }

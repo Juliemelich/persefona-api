@@ -8,6 +8,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 func (s *Service) ListProjects(ctx context.Context) ([]*Project, error) {
@@ -43,7 +44,9 @@ func (s *Service) CreateProject(ctx context.Context, actorID int, in ProjectInpu
 
 // UpdateProject changes the sent fields under a row lock and logs
 // project_updated with the names of the changed fields; a change of nothing
-// logs nothing. The period is checked against the stored dates.
+// logs nothing. The period is checked against the stored dates. A project of a
+// published year must not contain a working text marker, nor get a funder
+// with one.
 func (s *Service) UpdateProject(ctx context.Context, actorID, id int, in ProjectInput) (*Project, error) {
 	return inTx(ctx, s, func(ctx context.Context, tx *sql.Tx) (*Project, error) {
 		current, err := s.lockProject(ctx, tx, id)
@@ -83,6 +86,9 @@ func (s *Service) UpdateProject(ctx context.Context, actorID, id int, in Project
 				return nil, err
 			}
 		}
+		if err := s.checkPublicProject(ctx, tx, &next); err != nil {
+			return nil, err
+		}
 		if err := s.repo.UpdateProject(ctx, tx, &next); err != nil {
 			return nil, err
 		}
@@ -91,6 +97,28 @@ func (s *Service) UpdateProject(ctx context.Context, actorID, id int, in Project
 		}
 		return s.repo.GetProject(ctx, tx, id)
 	})
+}
+
+// checkPublicProject refuses a working text marker in a project that is on
+// the website.
+func (s *Service) checkPublicProject(ctx context.Context, tx *sql.Tx, p *Project) error {
+	public, err := s.repo.ProjectIsPublic(ctx, tx, p.ID)
+	if err != nil || !public {
+		return err
+	}
+	l := &errorList{}
+	l.checkWorkingText("title", p.Title)
+	l.checkWorkingText("perex", p.Perex)
+	if p.FunderID != nil {
+		f, err := s.repo.GetFunder(ctx, tx, *p.FunderID)
+		if err != nil {
+			return err
+		}
+		if translation.HasWorkingMarker(f.Name) || translation.HasWorkingMarker(deref(f.LogoAlt)) {
+			l.add("funder_id", translation.MsgWorkingText)
+		}
+	}
+	return l.err()
 }
 
 // DeleteProject soft-deletes a project and, in the same transaction, removes

@@ -35,7 +35,8 @@ Hotovo 2027-01-02, čeká na sloučení a nasazení. Postup je v [deploy/railway
 - **API:** `STAGING` (noindex, seedy mimo lokální databázi), `TRUST_PROXY` (omezení pokusů o přihlášení podle `X-Real-IP`), log požadavků bez IP. Seedy jsou v obrazu a v testu zakládají jen koncepty se značkou, i články, které lokální seed publikuje.
 - **Web:** `STAGING`, `STAGING_USER` a `STAGING_PASSWORD` zamknou web heslem a zakážou indexaci. Bez hesla je vidět stránka s linkou pomoci a Rychlým odchodem. Statické soubory (styly, skripty, obrázky webu) heslo nechrání. Node v obrazu má pevnou verzi.
 - **Admin:** hlavička noindex vždy, log bez IP.
-- **Omezení testu:** jen jeden účet do adminu (`bootstrap-admin`), zapomenuté heslo nejde obnovit. API značku `[PRACOVNÍ TEXT]` u článků, kurzů, projektů a roků podpory při zveřejnění neodmítá, v ostatních sekcích ano.
+- **Omezení testu:** jen jeden účet do adminu (`bootstrap-admin`), zapomenuté heslo nejde obnovit.
+- **Pracovní texty:** API odmítne zveřejnit `[PRACOVNÍ TEXT]` i `[WORKING DRAFT]` nově také u článků, kurzů a roků podpory. U roku kontroluje i projekty a jejich poskytovatele; stejně se hlídá uložení toho, co už na webu je. Admin řekne česky, kde značka je. Tyto sekce nemají anglickou verzi.
 - **Ověřeno** na dočasných kontejnerech s `ENV=production`: migrace, první účet, všechny seedy, přihlášení, obnova a odhlášení přes admin v Chromiu, nahrání obrázku a PDF 29 MiB, nová privátní adresa API bez restartu adminu, podvržená hlavička. **Neověřeno:** skutečný Railway Bucket, chování proxy Railway k `X-Real-IP` a Safari (kroky v postupu).
 - **Pořadí nasazení:** API, potom web a admin. Nový obraz adminu bez `API_UPSTREAM` nenaběhne.
 

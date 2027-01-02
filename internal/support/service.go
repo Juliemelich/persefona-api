@@ -111,7 +111,8 @@ func (s *Service) CreateFunder(ctx context.Context, actorID int, in FunderInput)
 
 // UpdateFunder changes the sent fields under a row lock and logs
 // funder_updated with the names of the changed fields; a change of nothing
-// logs nothing.
+// logs nothing. A funder shown in a published year must not contain a working
+// text marker.
 func (s *Service) UpdateFunder(ctx context.Context, actorID, id int, in FunderInput) (*Funder, error) {
 	f, err := inTx(ctx, s, func(ctx context.Context, tx *sql.Tx) (*Funder, error) {
 		current, err := s.lockFunder(ctx, tx, id)
@@ -133,6 +134,18 @@ func (s *Service) UpdateFunder(ctx context.Context, actorID, id int, in FunderIn
 		}
 		if len(changed) == 0 {
 			return current, nil
+		}
+		public, err := s.repo.FunderIsPublic(ctx, tx, id)
+		if err != nil {
+			return nil, err
+		}
+		if public {
+			l := &errorList{}
+			l.checkWorkingText("name", name)
+			l.checkWorkingText("logo_alt", deref(alt))
+			if err := l.err(); err != nil {
+				return nil, err
+			}
 		}
 		if err := s.repo.UpdateFunder(ctx, tx, id, name, alt); err != nil {
 			return nil, err

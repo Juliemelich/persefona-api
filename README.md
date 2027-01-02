@@ -182,8 +182,9 @@ The Railway steps for the test and the production deployment are in
   `-media`. Without `STAGING=true` they refuse every database that is not
   local. In staging they insert drafts only: articles, published by the local
   seed, stay unpublished, and articles, courses, projects and support years get the
-  `[PRACOVNÍ TEXT]` marker too. Mind that the API refuses to publish the
-  marker in the other sections, but not in these four.
+  `[PRACOVNÍ TEXT]` marker too. The API refuses to publish the marker in every
+  section. Without it, sample texts could be published: remove a marker only
+  together with the sample text.
 - **Request log:** one line per request on stdout with the request ID, method,
   path, status, size and duration. No IP address, query string, referrer, user
   agent or cookie. Railway keeps its own HTTP logs with the client IP.
@@ -399,7 +400,7 @@ mutations also require `X-Requested-With`:
 | `POST /` | Create a draft (`201`) |
 | `GET /{id}` | Get a draft or published article |
 | `PUT /{id}` | Replace the Czech translation (draft or published) |
-| `POST /{id}/publish` | Requires title, perex and content, and a non-blank Czech `cover_image_alt` when the article has a cover image; sets `published_at` to now |
+| `POST /{id}/publish` | Requires title, perex and content, and a non-blank Czech `cover_image_alt` when the article has a cover image, and no working text marker; sets `published_at` to now |
 | `POST /{id}/unpublish` | Sets `published_at` to `null` |
 | `DELETE /{id}` | Soft delete (`204`) |
 | `PUT /{id}/cover` | Upload/replace the cover image (multipart field `file`), see [Cover images](#cover-images) |
@@ -411,6 +412,9 @@ Request body: `{"title","perex","content_html","reading_minutes"?,"cover_image_a
   replaces the whole translation, so omitting it clears it). It is required
   for publishing only when the article has a cover image, and it cannot be
   cleared while a published article has a cover image (`400`).
+- Publishing, and saving a published article, refuse `[PRACOVNÍ TEXT]` and
+  `[WORKING DRAFT]` in `title`, `perex`, `content_html` and `cover_image_alt`
+  (`Remove the working text marker before publishing.`).
 - The cover image is referenced by the internal `articles.cover_image_key`.
   Clients can never set it (unknown request fields are ignored) and it is
   never returned. Each image is stored as JPEG variants at
@@ -472,7 +476,7 @@ mutations also require `X-Requested-With`. Responses are `no-store`.
 | `PUT /order` | Set the order of all non-deleted courses (see below) |
 | `GET /{id}` | Get a draft or published course |
 | `PUT /{id}` | Replace the content (draft or published); the position is kept |
-| `POST /{id}/publish` | Requires non-blank `title`, `field`, `lead`, `hours`, `detail_lead`, `lektor` and at least one `program` block; sets `published_at` to now and, the first time only, `first_published_at` |
+| `POST /{id}/publish` | Requires non-blank `title`, `field`, `lead`, `hours`, `detail_lead`, `lektor` and at least one `program` block, and no working text marker in any text; sets `published_at` to now and, the first time only, `first_published_at` |
 | `POST /{id}/unpublish` | Sets `published_at` to `null`; `first_published_at` is kept |
 | `DELETE /{id}` | Soft delete (`204`) |
 

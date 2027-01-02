@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // Validation messages. The admin translates each of them to Czech.
@@ -46,6 +47,36 @@ func (l *errorList) err() error {
 		return nil
 	}
 	return &ValidationError{Errors: l.errs}
+}
+
+// checkWorkingText reports a text that still contains a working text marker.
+func (l *errorList) checkWorkingText(field, text string) {
+	if translation.HasWorkingMarker(text) {
+		l.add(field, translation.MsgWorkingText)
+	}
+}
+
+// yearWorkingText reports every text of the year that the website would show
+// and that still contains a working text marker: the intro and, per project,
+// its texts and those of its funder.
+func yearWorkingText(y *SupportYear) error {
+	l := &errorList{}
+	l.checkWorkingText("intro", y.Intro)
+	for i, p := range y.Projects {
+		prefix := fmt.Sprintf("projects[%d].", i)
+		l.checkWorkingText(prefix+"title", p.Title)
+		l.checkWorkingText(prefix+"perex", p.Perex)
+		l.checkWorkingText(prefix+"funder_name", deref(p.FunderName))
+		l.checkWorkingText(prefix+"funder_logo_alt", deref(p.FunderLogoAlt))
+	}
+	return l.err()
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 func tooLong(s string, limit int) bool {
