@@ -1,16 +1,16 @@
 # Persefona — stav projektu
 
-Aktualizováno: 2026-12-30
+Aktualizováno: 2027-01-02
 
 Pracovní postup (větve, commity, předání) popisuje [00-pracovni-postup.md](00-pracovni-postup.md).
 
 ## Repozitáře
 
-Stav k 2026-12-30 (začátek úkolu 20): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
+Stav k 2027-01-02 (začátek úkolu 21): ve všech třech repech je lokální `main` shodný s `origin/main` a pracovní strom byl čistý.
 
-- `persefona-api`: `main` na `0eded2e` (sloučený úkol 19).
-- `persefona-webapp`: `main` na `3a628c4` (sloučený úkol 19).
-- `persefona-admin`: `main` na `d516f56` (sloučený úkol 19).
+- `persefona-api`: `main` na `ba76b76` (sloučený úkol 20).
+- `persefona-webapp`: `main` na `49dd73d` (sloučený úkol 20).
+- `persefona-admin`: `main` na `61416a7` (sloučený úkol 20).
 - Obsahová část fáze 1 (úkoly 5–8) je hotová a sloučená.
 - Úkol 11 (`feat/i18n-foundation`) je sloučený ve všech třech repech.
 - Úkol 12 (`feat/contacts-page`) je sloučený ve všech třech repech (API `784c5ec`, web `8cc7d3d`, admin `c40ba3d`).
@@ -22,10 +22,22 @@ Stav k 2026-12-30 (začátek úkolu 20): ve všech třech repech je lokální `m
 - Úkol 17 (`feat/education-page`) je sloučený ve všech třech repech (API `e7b32fa`, web `357f962`, admin `6a7f94c`).
 - Úkol 18 (`feat/media-items`) je sloučený ve všech třech repech (API `ff6bc9a`, web `fd4706d`, admin `b51f290`).
 - Úkol 19 (`feat/english-pages`) je sloučený ve všech třech repech (API `0eded2e`, web `3a628c4`, admin `d516f56`).
-- **Úkol 20** (`chore/web-admin-leftovers` ve všech třech repech) je hotový a čeká na push, pull requesty a sloučení. API repo mění jen dokumentaci, web a admin na sobě nezávisejí.
+- **Úkol 20** (`chore/web-admin-leftovers` ve všech třech repech) je sloučený ve všech třech repech.
 - Větev `wip/admin-courses` v `persefona-api` (jen na GitHubu, commit `04c6981`) je převzatá do úkolu 5, který je sloučený; uživatelka ji může smazat.
 - Inventura sekcí webu [SECTIONS.md](SECTIONS.md) je na `main` (`docs/sections-analysis`), podklad pro výběr sekcí editovatelných z adminu. Rozhodnutí z 2026-12-18 jsou zapsaná ve sloupci „Editovatelné?“ a v kap. 8.2, plán úkolů (opravy webu → základ vzhledu adminu → návrh modelu a API pro fázi 1 → kurzy, Kdo jsme, výroční zprávy, projekty) v kap. 9.
-- Stav Railway nebyl ověřován.
+- **Úkol 21** (`chore/railway-staging` ve všech třech repech) je hotový a čeká na push, pull requesty a sloučení. Na Railway zatím nic neběží.
+
+## Úkol 21: Testovací provoz na Railway (`chore/railway-staging`)
+
+Hotovo 2027-01-02, čeká na sloučení a nasazení. Postup je v [deploy/railway/README.md](../../deploy/railway/README.md). Test poběží na firemním účtu na adresách `*.up.railway.app`, bez vlastní domény.
+
+- **Admin přeposílá `/v1/*` na API** (nginx, `API_UPSTREAM`), takže cookies patří adrese adminu a přihlášení nezávisí na doméně. Stejně to bude v ostrém provozu. `PUBLIC_API_BASE_URL` adminu je jeho vlastní adresa; lokální vývoj se nemění.
+- **API:** `STAGING` (noindex, seedy mimo lokální databázi), `TRUST_PROXY` (omezení pokusů o přihlášení podle `X-Real-IP`), log požadavků bez IP. Seedy jsou v obrazu a v testu zakládají jen koncepty se značkou, i články, které lokální seed publikuje.
+- **Web:** `STAGING`, `STAGING_USER` a `STAGING_PASSWORD` zamknou web heslem a zakážou indexaci. Bez hesla je vidět stránka s linkou pomoci a Rychlým odchodem. Statické soubory (styly, skripty, obrázky webu) heslo nechrání. Node v obrazu má pevnou verzi.
+- **Admin:** hlavička noindex vždy, log bez IP.
+- **Omezení testu:** jen jeden účet do adminu (`bootstrap-admin`), zapomenuté heslo nejde obnovit. API značku `[PRACOVNÍ TEXT]` u článků, kurzů, projektů a roků podpory při zveřejnění neodmítá, v ostatních sekcích ano.
+- **Ověřeno** na dočasných kontejnerech s `ENV=production`: migrace, první účet, všechny seedy, přihlášení, obnova a odhlášení přes admin v Chromiu, nahrání obrázku a PDF 29 MiB, nová privátní adresa API bez restartu adminu, podvržená hlavička. **Neověřeno:** skutečný Railway Bucket, chování proxy Railway k `X-Real-IP` a Safari (kroky v postupu).
+- **Pořadí nasazení:** API, potom web a admin. Nový obraz adminu bez `API_UPSTREAM` nenaběhne.
 
 ## Úkol 20: Resty webu a adminu (`chore/web-admin-leftovers`)
 
@@ -335,7 +347,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 
 ## Před produkcí
 
-- Produkční topologie: `admin.persefona.cz` a `api.persefona.cz` přes HTTPS, soukromé PostgreSQL, Valkey a S3-kompatibilní úložiště. Cookie není sdílená na `persefona.cz`: prohlížeč ji přidává výhradně k požadavkům na API. Přesný produkční CORS allowlist je nutný pro požadavky z adminu.
+- Produkční topologie: `admin.persefona.cz` a `api.persefona.cz` přes HTTPS, soukromé PostgreSQL, Valkey a S3-kompatibilní úložiště. Admin volá API přes vlastní adresu (`/v1/*` přeposílá nginx, úkol 21), cookie proto patří adrese adminu a není sdílená na `persefona.cz`. CORS allowlist zůstává povinný a přesný.
 - Produkční migrace a kontrolu verze zajišťují `/bin/api migrate` a `/bin/api migrate status`; první účet založí `/bin/api bootstrap-admin`. Statický admin má produkční Dockerfile a nginx se SPA fallbackem (commit `c3de891`, ověřeno v lokálním Dockeru).
 - `/health` ověřuje, že HTTP server odpovídá. Pro Railway nastav `/ready`: kontroluje dostupnost PostgreSQL, Valkey a S3 bucketu souběžně s celkovým limitem 2 s. Odpověď nemá tělo (`200` nebo `503`); podrobnost je jen v logu. Ověřeno na izolovaných lokálních službách. Před nasazením otestovat zálohu a obnovu databáze i objektů.
 - **Podmínka spuštění:** každá sekce webu s fallbackem na ukázková data (`PREDBEZNE`) musí mít před produkcí data z API, nebo být skrytá. Ukázková data ani neschválené pracovní texty fáze 2 (pojmy, dokumenty, služby, angličtina) se nesmí zobrazit veřejně. Seznam sekcí je v [SECTIONS.md](SECTIONS.md). Dále musí být na mobilu linka pomoci vidět bez posouvání na všech stránkách (úkol „Linka pomoci na mobilu“, viz výše). Zaseknuté API nesmí zdržet úvod ani žádnou stránku s linkou pomoci: klient API na webu musí mít časový limit (3 s, `AbortSignal.timeout`), po vypršení se sekce chová jako při chybě API a sekce se načítají souběžně, aby se limity nesčítaly. Ověřují to testy loaderů; hotovo v úkolu 9. Ukázková data už web nemá žádná (úkoly 9, 17 a 18).
@@ -346,7 +358,7 @@ Hotovo v `persefona-webapp`, každý bod samostatným commitem:
 
 - Výroční zprávy: archivní stránka (adresa `/vyrocni-zpravy` dnes vede na sekci Kdo jsme); hlubší kontrola PDF na škodlivý obsah (rozhodnutí v [03](03-otevrene-otazky.md)); odstranění metadat PDF (autor, název) API nedělá, admin na ně jen upozorňuje.
 - Projekty a roky podpory: skutečný obsah (projekty, poskytovatelé, loga, případné povinné texty publicity) dodá klientka ([K5](03-otevrene-otazky.md)); zda dávat víceletý projekt do všech let ([K1](03-otevrene-otazky.md)). Data z `make seed-support` jsou zástupná a do produkce nepatří.
-- Logy API u veřejných `/images/*` a `/files/*` a GDPR: otázka před spuštěním v [03](03-otevrene-otazky.md).
+- HTTP logy Railway (IP návštěvníků) a GDPR: otázka před spuštěním v [03](03-otevrene-otazky.md).
 - Angličtina nosných stránek je hotová za vypínačem (úkol 19), zapnutí má podmínky výše. Angličtina Aktualit a automatický překlad jsou dál odložené.
 - Admin seznam nemá celkový počet z API; čte po 100 položkách pro každý stav. Při růstu zvážit běžné stránkování.
 - Odložené je také obnovení přihlášení bez ztráty rozepsaného formuláře; při selhání obnovy session se dnes přesměruje na `/login`.
