@@ -345,3 +345,30 @@ func TestFromEnvUploadTempDir(t *testing.T) {
 		t.Fatalf("expected ErrInvalidUploadTempDir for a relative path, got %v", err)
 	}
 }
+
+func TestFromEnvSwitches(t *testing.T) {
+	read := map[string]func(*Config) bool{
+		"STAGING":     func(c *Config) bool { return c.Staging },
+		"TRUST_PROXY": func(c *Config) bool { return c.TrustProxy },
+	}
+	for name, get := range read {
+		for value, want := range map[string]bool{"": false, "false": false, "true": true, " true ": true} {
+			env := validEnv()
+			env[name] = value
+			cfg, err := FromEnv(lookup(env))
+			if err != nil {
+				t.Fatalf("%s=%q: %v", name, value, err)
+			}
+			if get(cfg) != want {
+				t.Errorf("%s=%q: got %v, want %v", name, value, !want, want)
+			}
+		}
+		for _, value := range []string{"True", "1", "yes", "tru"} {
+			env := validEnv()
+			env[name] = value
+			if _, err := FromEnv(lookup(env)); !errors.Is(err, ErrInvalidSwitch) || !strings.Contains(err.Error(), name) {
+				t.Errorf("%s=%q: expected ErrInvalidSwitch naming the variable, got %v", name, value, err)
+			}
+		}
+	}
+}

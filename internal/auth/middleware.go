@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 
 	"github.com/go-chi/render"
 
@@ -89,10 +90,20 @@ func NoStore(next http.Handler) http.Handler {
 	})
 }
 
-// ClientIP returns the IP of the direct peer. Forwarding headers such as
-// X-Forwarded-For are ignored because clients can forge them to evade the
-// login throttle.
-func ClientIP(r *http.Request) string {
+// ClientIP returns the IP the login throttle counts. By default it is the
+// direct peer and every forwarding header is ignored, because clients can
+// forge them to evade the throttle. With trustProxy it is X-Real-IP, which the
+// proxy in front must overwrite on every request; X-Forwarded-For, which
+// clients can prepend to, is never read. A missing, repeated or malformed
+// header falls back to the direct peer.
+func ClientIP(r *http.Request, trustProxy bool) string {
+	if trustProxy {
+		if values := r.Header.Values("X-Real-Ip"); len(values) == 1 {
+			if addr, err := netip.ParseAddr(values[0]); err == nil && addr.Zone() == "" {
+				return addr.Unmap().String()
+			}
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr

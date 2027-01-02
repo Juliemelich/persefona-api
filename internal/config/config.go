@@ -22,6 +22,7 @@ var (
 	ErrInvalidImagesBaseURL = errors.New("invalid public images base URL")
 	ErrInvalidFilesBaseURL  = errors.New("invalid public files base URL")
 	ErrInvalidUploadTempDir = errors.New("invalid upload temporary directory")
+	ErrInvalidSwitch        = errors.New("must be true or false")
 )
 
 // imagesBasePath is the optional path prefix of PUBLIC_IMAGES_BASE_URL and
@@ -57,6 +58,13 @@ type Config struct {
 	// UploadTempDir is the directory for temporary files of streamed PDF
 	// uploads. Empty means os.TempDir().
 	UploadTempDir string
+	// Staging marks a test deployment (STAGING=true): every response asks
+	// search engines not to index it, and the seed commands may run there.
+	Staging bool
+	// TrustProxy (TRUST_PROXY=true) takes the client IP of the login throttle
+	// from X-Real-IP. Only for a deployment reachable solely through a proxy
+	// that overwrites this header, such as Railway's edge.
+	TrustProxy bool
 }
 
 // LoadConfig loads configuration from the environment (and .env, if present)
@@ -176,7 +184,33 @@ func FromEnv(getenv func(string) string) (*Config, error) {
 		cfg.UploadTempDir = filepath.Clean(dir)
 	}
 
+	if cfg.Staging, err = ParseStaging(getenv); err != nil {
+		return nil, err
+	}
+	if cfg.TrustProxy, err = parseSwitch(getenv, "TRUST_PROXY"); err != nil {
+		return nil, err
+	}
+
 	return cfg, nil
+}
+
+// ParseStaging reads the STAGING switch, also for the seed commands, which do
+// not load the whole configuration.
+func ParseStaging(getenv func(string) string) (bool, error) {
+	return parseSwitch(getenv, "STAGING")
+}
+
+// parseSwitch accepts exactly true or false and an unset value as false, so a
+// typo stops the start instead of silently choosing one of them.
+func parseSwitch(getenv func(string) string, name string) (bool, error) {
+	switch strings.TrimSpace(getenv(name)) {
+	case "", "false":
+		return false, nil
+	case "true":
+		return true, nil
+	default:
+		return false, fmt.Errorf("%s: %w", name, ErrInvalidSwitch)
+	}
 }
 
 // ParsePublicImagesBaseURL validates an absolute images base URL
