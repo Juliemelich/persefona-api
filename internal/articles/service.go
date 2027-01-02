@@ -15,6 +15,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/richtext"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 const (
@@ -124,6 +125,11 @@ func (s *Service) Update(ctx context.Context, actorID, id int, in Input) (*Artic
 				Field:   "cover_image_alt",
 				Message: "Cover image alt text is required while a published article has a cover image.",
 			}}}
+		}
+		if current.PublishedAt != nil {
+			if errs := workingTextErrors(next); len(errs) > 0 {
+				return nil, &ValidationError{Errors: errs}
+			}
 		}
 
 		t := next
@@ -357,10 +363,33 @@ func validateForPublish(a *Article) error {
 	if a.CoverImageKey != nil && trimToNil(t.CoverImageAlt) == nil {
 		errs = append(errs, domain.ValidationError{Field: "cover_image_alt", Message: "Cover image alt text is required for publishing an article with a cover image."})
 	}
+	errs = append(errs, workingTextErrors(t)...)
 	if len(errs) > 0 {
 		return &ValidationError{Errors: errs}
 	}
 	return nil
+}
+
+// workingTextErrors reports the texts that still contain a working text
+// marker. It applies when publishing and to every update of a published
+// article.
+func workingTextErrors(t Translation) []domain.ValidationError {
+	alt := ""
+	if t.CoverImageAlt != nil {
+		alt = *t.CoverImageAlt
+	}
+	errs := []domain.ValidationError{}
+	for _, f := range []struct{ field, text string }{
+		{"title", t.Title},
+		{"perex", t.Perex},
+		{"content_html", richtext.PlainText(t.ContentHTML)},
+		{"cover_image_alt", alt},
+	} {
+		if translation.HasWorkingMarker(f.text) {
+			errs = append(errs, domain.ValidationError{Field: f.field, Message: translation.MsgWorkingText})
+		}
+	}
+	return errs
 }
 
 // changedFields lists the names (never the values) of edited fields.

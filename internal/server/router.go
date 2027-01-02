@@ -3,6 +3,7 @@ package server
 import (
 	"log/slog"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -72,8 +73,11 @@ func NewRouter(cfg *config.Config, authSvc *auth.Service, articlesSvc *articles.
 	r := chi.NewRouter()
 
 	r.Use(chiMiddleware.RequestID)
-	r.Use(chiMiddleware.Logger)
+	r.Use(requestLogger(slog.New(slog.NewTextHandler(os.Stdout, nil))))
 	r.Use(chiMiddleware.Recoverer)
+	if cfg.Staging {
+		r.Use(noIndex)
+	}
 
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   cfg.CorsAllowedOrigins,

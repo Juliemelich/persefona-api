@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 func ptr[T any](v T) *T { return &v }
@@ -217,5 +218,22 @@ func TestDiffProjects(t *testing.T) {
 				t.Errorf("got %+v any=%v", c, c.any())
 			}
 		})
+	}
+}
+
+func TestYearWorkingText(t *testing.T) {
+	y := &SupportYear{Intro: "[pracovní text]", Projects: []YearProject{
+		{Title: "A", Perex: "a"},
+		{Title: "[WORKING DRAFT] B", Perex: "[PRACOVNÍ TEXT] b", FunderName: ptr("[PRACOVNÍ TEXT]"), FunderLogoAlt: ptr("[working draft]")},
+	}}
+	want := map[string]string{}
+	for _, field := range []string{"intro", "projects[1].title", "projects[1].perex", "projects[1].funder_name", "projects[1].funder_logo_alt"} {
+		want[field] = translation.MsgWorkingText
+	}
+	if got := fieldErrors(t, yearWorkingText(y)); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if err := yearWorkingText(&SupportYear{Projects: y.Projects[:1]}); err != nil {
+		t.Errorf("unexpected error %v", err)
 	}
 }

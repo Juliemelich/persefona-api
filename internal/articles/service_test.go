@@ -15,6 +15,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/richtext"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 const (
@@ -857,4 +858,70 @@ func TestSavingUnrepairableContentIsAFieldError(t *testing.T) {
 		validationErr.Errors[0] != (domain.ValidationError{Field: "content_html", Message: richtext.MsgUnstableHTML}) {
 		t.Fatalf("expected one content_html error, got %v", err)
 	}
+}
+
+func workingTextFields(t *testing.T, err error) string {
+	t.Helper()
+	var verr *ValidationError
+	if !errors.As(err, &verr) {
+		t.Fatalf("expected ValidationError, got %v", err)
+	}
+	fields := []string{}
+	for _, e := range verr.Errors {
+		if e.Message != translation.MsgWorkingText {
+			t.Errorf("unexpected message %+v", e)
+		}
+		fields = append(fields, e.Field)
+	}
+	return strings.Join(fields, ",")
+}
+
+func TestWorkingTextCannotBePublic(t *testing.T) {
+	// Formatting, letter case and spaces must not hide a marker.
+	marked := Input{
+		Title:         "[PRACOVNÍ TEXT] Název",
+		Perex:         "[working  draft] Perex",
+		ContentHTML:   "<p>Text [PRACOVNÍ <strong>TEXT</strong>]</p>",
+		CoverImageAlt: strPtr("Popis [WORKING DRAFT]"),
+	}
+	const allFields = "title,perex,content_html,cover_image_alt"
+
+	t.Run("publish", func(t *testing.T) {
+		svc, mock := newMockService(t)
+		row := sampleRow()
+		row.title, row.perex, row.content, row.coverAlt = marked.Title, marked.Perex, marked.ContentHTML, marked.CoverImageAlt
+		mock.ExpectBegin()
+		mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(row))
+		mock.ExpectRollback()
+		_, err := svc.Publish(context.Background(), staffActorID, sampleArticleID)
+		if got := workingTextFields(t, err); got != allFields {
+			t.Errorf("unexpected fields %s", got)
+		}
+	})
+
+	t.Run("update of a published article", func(t *testing.T) {
+		svc, mock := newMockService(t)
+		mock.ExpectBegin()
+		mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(sampleRow().published()))
+		mock.ExpectRollback()
+		_, err := svc.Update(context.Background(), staffActorID, sampleArticleID, marked)
+		if got := workingTextFields(t, err); got != allFields {
+			t.Errorf("unexpected fields %s", got)
+		}
+	})
+
+	t.Run("update of a draft is allowed", func(t *testing.T) {
+		svc, mock := newMockService(t)
+		mock.ExpectBegin()
+		mock.ExpectQuery(getByIDForUpdateSQL).WillReturnRows(rows(sampleRow()))
+		mock.ExpectExec(updateTranslationSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+		mock.ExpectExec(touchArticleSQL).WillReturnResult(sqlmock.NewResult(0, 1))
+		expectAudit(mock, audit.ArticleUpdated, sampleArticleID)
+		mock.ExpectQuery(getByIDSQL).WillReturnRows(rows(sampleRow()))
+		mock.ExpectCommit()
+		if _, err := svc.Update(context.Background(), staffActorID, sampleArticleID,
+			Input{Title: defaultSampleTitle, Perex: marked.Perex, ContentHTML: marked.ContentHTML}); err != nil {
+			t.Errorf("a draft may hold the marker: %v", err)
+		}
+	})
 }

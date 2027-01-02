@@ -56,7 +56,7 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	session, err := h.service.Login(r.Context(), body.Email, body.Password, ClientIP(r))
+	session, err := h.service.Login(r.Context(), body.Email, body.Password, ClientIP(r, h.service.config.TrustProxy))
 	if err != nil {
 		var tooMany *TooManyAttemptsError
 		switch {
@@ -83,7 +83,7 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 // Refresh rotates the refresh-token cookie and issues a new access token.
 func (h *Handlers) Refresh(w http.ResponseWriter, r *http.Request) {
 	cookies := cookiePolicyFor(h.service.config, r)
-	session, err := h.service.Refresh(r.Context(), cookies.refreshToken(r), ClientIP(r))
+	session, err := h.service.Refresh(r.Context(), cookies.refreshToken(r), ClientIP(r, h.service.config.TrustProxy))
 	if err != nil {
 		cookies.clearSession(w)
 		if errors.Is(err, ErrRefreshTokenNotFound) ||
@@ -198,7 +198,7 @@ func (h *Handlers) ChangeEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updated, err := h.service.ChangeEmail(r.Context(), member, body.Email, body.CurrentPassword, ClientIP(r))
+	updated, err := h.service.ChangeEmail(r.Context(), member, body.Email, body.CurrentPassword, ClientIP(r, h.service.config.TrustProxy))
 	if err != nil {
 		if errors.Is(err, staff.ErrEmailTaken) {
 			render.Status(r, http.StatusConflict)
@@ -265,7 +265,7 @@ func (h *Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	session, err := h.service.ChangePassword(r.Context(), member, body.CurrentPassword, body.NewPassword, ClientIP(r))
+	session, err := h.service.ChangePassword(r.Context(), member, body.CurrentPassword, body.NewPassword, ClientIP(r, h.service.config.TrustProxy))
 	if err != nil {
 		renderProfileError(w, r, err, "failed to change staff password")
 		return

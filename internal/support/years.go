@@ -11,6 +11,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/audit"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // Now returns the current time used for the year limit of support years.
@@ -62,7 +63,8 @@ func (s *Service) CreateYear(ctx context.Context, actorID int, in YearInput) (*S
 
 // UpdateYear changes the sent fields under a row lock and logs
 // support_year_updated with the names of the changed fields; a change of
-// nothing logs nothing.
+// nothing logs nothing. The intro of a published year must not contain a
+// working text marker.
 func (s *Service) UpdateYear(ctx context.Context, actorID, id int, in YearInput) (*SupportYear, error) {
 	y, err := inTx(ctx, s, func(ctx context.Context, tx *sql.Tx) (*SupportYear, error) {
 		current, err := s.lockYear(ctx, tx, id)
@@ -81,6 +83,13 @@ func (s *Service) UpdateYear(ctx context.Context, actorID, id int, in YearInput)
 		if in.Intro != nil && *in.Intro != current.Intro {
 			intro = *in.Intro
 			changed = append(changed, "intro")
+			if current.PublishedAt != nil {
+				l := &errorList{}
+				l.checkWorkingText("intro", intro)
+				if err := l.err(); err != nil {
+					return nil, err
+				}
+			}
 		}
 		if len(changed) == 0 {
 			return current, nil
@@ -99,7 +108,8 @@ func (s *Service) UpdateYear(ctx context.Context, actorID, id int, in YearInput)
 // SetYearProjects makes ids the projects of the year in this order, under a
 // lock of the year and share locks of the projects, and logs
 // support_year_projects_changed with {added, removed, reordered, ids}. An
-// unchanged list logs nothing. ids must come from ParseProjectIDs.
+// unchanged list logs nothing. A project with a working text marker cannot be
+// added to a published year. ids must come from ParseProjectIDs.
 func (s *Service) SetYearProjects(ctx context.Context, actorID, id int, ids []int) (*SupportYear, error) {
 	return inTx(ctx, s, func(ctx context.Context, tx *sql.Tx) (*SupportYear, error) {
 		current, err := s.lockYear(ctx, tx, id)
@@ -139,11 +149,26 @@ func (s *Service) SetYearProjects(ctx context.Context, actorID, id int, ids []in
 		}); err != nil {
 			return nil, err
 		}
-		return s.repo.GetYear(ctx, tx, id)
+		if current.PublishedAt != nil {
+			if err := s.repo.ShareLockYearTexts(ctx, tx, id); err != nil {
+				return nil, err
+			}
+		}
+		next, err := s.repo.GetYear(ctx, tx, id)
+		if err != nil || next.PublishedAt == nil {
+			return next, err
+		}
+		for i, p := range next.Projects {
+			if slices.Contains(change.added, p.ID) && yearWorkingText(&SupportYear{Projects: []YearProject{p}}) != nil {
+				l.add(fmt.Sprintf("project_ids[%d]", i), translation.MsgWorkingText)
+			}
+		}
+		return next, l.err()
 	})
 }
 
-// PublishYear publishes a draft year that has at least one project.
+// PublishYear publishes a draft year that has at least one project and no
+// working text marker in any text the website would show with it.
 func (s *Service) PublishYear(ctx context.Context, actorID, id int) (*SupportYear, error) {
 	return inTx(ctx, s, func(ctx context.Context, tx *sql.Tx) (*SupportYear, error) {
 		y, err := s.lockYear(ctx, tx, id)
@@ -155,6 +180,16 @@ func (s *Service) PublishYear(ctx context.Context, actorID, id int) (*SupportYea
 		}
 		if len(y.Projects) == 0 {
 			return nil, fieldError("projects", msgPublishNeedsProject)
+		}
+		if err := s.repo.ShareLockYearTexts(ctx, tx, id); err != nil {
+			return nil, err
+		}
+		// Read again: a project or funder may have changed before the lock.
+		if y, err = s.repo.GetYear(ctx, tx, id); err != nil {
+			return nil, err
+		}
+		if err := yearWorkingText(y); err != nil {
+			return nil, err
 		}
 		if err := s.repo.SetYearPublished(ctx, tx, id, true); err != nil {
 			return nil, err

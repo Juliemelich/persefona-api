@@ -15,6 +15,7 @@ import (
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
 	"github.com/Juliemelich/persefona-api/internal/testenv"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // Run with: make test-integration
@@ -359,6 +360,82 @@ func TestYearRulesAndAuditRollback(t *testing.T) {
 	if last := ev[len(ev)-1]; last.Action != "support_year_deleted" || last.Metadata["was_published"] != true {
 		t.Errorf("unexpected delete event %+v", last)
 	}
+}
+
+func TestWorkingTextNeverReachesAPublishedYear(t *testing.T) {
+	f := setup(t, nil)
+	ctx := context.Background()
+	const marked, clean = "[PRACOVNÍ TEXT] text", "Text"
+	check := func(what string, err error, fields ...string) {
+		t.Helper()
+		want := map[string]string{}
+		for _, field := range fields {
+			want[field] = translation.MsgWorkingText
+		}
+		if got := fieldErrors(t, err); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: got %v, want %v", what, got, want)
+		}
+	}
+	ok := func(what string, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+	}
+	updateYear := func(id int, intro string) error {
+		_, err := f.svc.UpdateYear(ctx, f.actorID, id, YearInput{Intro: &intro})
+		return err
+	}
+	updateProject := func(id int, in ProjectInput) error {
+		_, err := f.svc.UpdateProject(ctx, f.actorID, id, in)
+		return err
+	}
+	updateFunder := func(id int, name, alt string) error {
+		_, err := f.svc.UpdateFunder(ctx, f.actorID, id, FunderInput{Name: &name, LogoAltSet: true, LogoAlt: &alt})
+		return err
+	}
+	publish := func(id int) error {
+		_, err := f.svc.PublishYear(ctx, f.actorID, id)
+		return err
+	}
+
+	// Drafts may hold the marker everywhere.
+	kraj := f.funder(t, "Testovací kraj")
+	a, b := f.project(t, "Projekt A", nil), f.project(t, "Projekt B", &kraj.ID)
+	y := f.year(t, testYears[0])
+	f.setProjects(t, y.ID, a.ID, b.ID)
+	ok("draft intro", updateYear(y.ID, marked))
+	ok("draft project", updateProject(b.ID, ProjectInput{Title: ptr("B [working draft]"), Perex: ptr(marked)}))
+	ok("unused funder", updateFunder(kraj.ID, "Kraj [WORKING DRAFT]", marked))
+
+	check("publish", publish(y.ID),
+		"intro", "projects[1].title", "projects[1].perex", "projects[1].funder_name", "projects[1].funder_logo_alt")
+
+	ok("clean intro", updateYear(y.ID, clean))
+	ok("clean project", updateProject(b.ID, ProjectInput{Title: ptr("Projekt B"), Perex: ptr(clean)}))
+	ok("clean funder", updateFunder(kraj.ID, "Testovací kraj", clean))
+	ok("publish", publish(y.ID))
+
+	// What is public must stay without the marker.
+	check("published intro", updateYear(y.ID, marked), "intro")
+	check("public project", updateProject(b.ID, ProjectInput{Title: ptr(marked), Perex: ptr(marked)}), "title", "perex")
+	check("public funder", updateFunder(kraj.ID, marked, marked), "name", "logo_alt")
+
+	working := f.funder(t, "[PRACOVNÍ TEXT] Nadace")
+	check("funder of a public project", updateProject(b.ID, ProjectInput{FunderIDSet: true, FunderID: &working.ID}), "funder_id")
+	c, d := f.project(t, "[PRACOVNÍ TEXT] C", nil), f.project(t, "Projekt D", &working.ID)
+	_, err := f.svc.SetYearProjects(ctx, f.actorID, y.ID, []int{c.ID, a.ID, d.ID, b.ID})
+	check("added projects", err, "project_ids[0]", "project_ids[2]")
+
+	got, err := f.svc.GetYear(ctx, y.ID)
+	if err != nil || got.Intro != clean || !reflect.DeepEqual(projectIDs(got), []int{a.ID, b.ID}) || got.Projects[1].Title != "Projekt B" {
+		t.Errorf("refused changes must be rolled back: %+v %v", got, err)
+	}
+
+	// Once the year is off the website, the marker may come back.
+	_, err = f.svc.UnpublishYear(ctx, f.actorID, y.ID)
+	ok("unpublish", err)
+	ok("project of a draft year", updateProject(b.ID, ProjectInput{Perex: ptr(marked)}))
 }
 
 type failingAudit struct{}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -672,12 +673,79 @@ func assertCookiesCleared(t *testing.T, res *response) {
 func TestClientIP(t *testing.T) {
 	r := httptest.NewRequest(http.MethodGet, "/", nil)
 	r.RemoteAddr = "[2001:db8::1]:443"
-	if got := auth.ClientIP(r); got != "2001:db8::1" {
+	r.Header.Set("X-Real-Ip", "198.51.100.9")
+	if got := auth.ClientIP(r, false); got != "2001:db8::1" {
 		t.Fatalf("unexpected ip %q", got)
 	}
 	r.RemoteAddr = "garbage"
-	if got := auth.ClientIP(r); got != "garbage" {
+	if got := auth.ClientIP(r, false); got != "garbage" {
 		t.Fatalf("unexpected ip %q", got)
+	}
+}
+
+func TestClientIPBehindTrustedProxy(t *testing.T) {
+	const peer = "100.64.0.3"
+	cases := map[string]struct {
+		header http.Header
+		want   string
+	}{
+		"address from the proxy":    {http.Header{"X-Real-Ip": {"198.51.100.9"}}, "198.51.100.9"},
+		"IPv6":                      {http.Header{"X-Real-Ip": {"2001:DB8::9"}}, "2001:db8::9"},
+		"IPv4 mapped to IPv6":       {http.Header{"X-Real-Ip": {"::ffff:198.51.100.9"}}, "198.51.100.9"},
+		"forged X-Forwarded-For":    {http.Header{"X-Forwarded-For": {"192.0.2.66"}, "X-Real-Ip": {"198.51.100.9"}}, "198.51.100.9"},
+		"only X-Forwarded-For":      {http.Header{"X-Forwarded-For": {"192.0.2.66"}}, peer},
+		"no header":                 {http.Header{}, peer},
+		"not an address":            {http.Header{"X-Real-Ip": {"evil"}}, peer},
+		"list in one header":        {http.Header{"X-Real-Ip": {"192.0.2.66, 198.51.100.9"}}, peer},
+		"forged header next to it":  {http.Header{"X-Real-Ip": {"192.0.2.66", "198.51.100.9"}}, peer},
+		"address with a zone":       {http.Header{"X-Real-Ip": {"fe80::1%eth0"}}, peer},
+		"address with a port":       {http.Header{"X-Real-Ip": {"198.51.100.9:80"}}, peer},
+		"other client address name": {http.Header{"True-Client-Ip": {"192.0.2.66"}}, peer},
+	}
+	for name, tc := range cases {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = peer + ":4711"
+		r.Header = tc.header
+		if got := auth.ClientIP(r, true); got != tc.want {
+			t.Errorf("%s: got %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+// Behind the proxy every request has the same peer, so a stranger must not be
+// able to block the account for its owner, nor to avoid the block with a
+// forged header.
+func TestLoginThrottleBehindTrustedProxy(t *testing.T) {
+	h := newHarness(t)
+	h.cfg.TrustProxy = true
+	login := func(ip, forged, password string) int {
+		return h.do(http.MethodPost, "/v1/auth/staff/login", `{"email":"admin@example.com","password":"`+password+`"}`, withXRW,
+			func(r *http.Request) {
+				r.Header.Set("X-Real-Ip", ip)
+				r.Header.Set("X-Forwarded-For", forged)
+			}).StatusCode
+	}
+	for i := range auth.MaxFailedLoginAttempts {
+		if code := login("198.51.100.9", fmt.Sprintf("192.0.2.%d", i), "wrong password"); code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: expected 401, got %d", i+1, code)
+		}
+	}
+	if code := login("198.51.100.9", "192.0.2.99", testPassword); code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 despite a new X-Forwarded-For, got %d", code)
+	}
+	if code := login("198.51.100.10", "198.51.100.9", testPassword); code != http.StatusOK {
+		t.Fatalf("another client must not be blocked, got %d", code)
+	}
+}
+
+func TestLoginThrottleIgnoresRealIPByDefault(t *testing.T) {
+	h := newHarness(t)
+	for i := range auth.MaxFailedLoginAttempts + 1 {
+		res := h.do(http.MethodPost, "/v1/auth/staff/login", `{"email":"admin@example.com","password":"wrong password"}`, withXRW,
+			func(r *http.Request) { r.Header.Set("X-Real-Ip", fmt.Sprintf("192.0.2.%d", i)) })
+		if want := i == auth.MaxFailedLoginAttempts; (res.StatusCode == http.StatusTooManyRequests) != want {
+			t.Fatalf("attempt %d: unexpected status %d", i+1, res.StatusCode)
+		}
 	}
 }
 

@@ -10,8 +10,10 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 
 	"github.com/Juliemelich/persefona-api/internal/audit"
+	"github.com/Juliemelich/persefona-api/internal/courses"
 	"github.com/Juliemelich/persefona-api/internal/database"
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 type auditRecorder struct {
@@ -197,4 +199,22 @@ func programJSON(t *testing.T, seed courseSeed) string {
 	}
 	b.WriteString("]")
 	return b.String()
+}
+
+func TestStagingCoursesCarryTheMarkerThatKeepsThemDrafts(t *testing.T) {
+	seeds, err := loadSeedData()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, draft := range stagingDrafts(seeds) {
+		if !strings.HasPrefix(draft.Lead, translation.WorkingTextMarker+" ") || strings.Contains(seeds[i].Lead, translation.WorkingTextMarker) {
+			t.Errorf("%s: unexpected lead %q", draft.Title, draft.Lead)
+		}
+		// The marker is the only thing that keeps them from being published.
+		var verr *courses.ValidationError
+		if err := courses.CheckSeedContent(draft.input()); !errors.As(err, &verr) || len(verr.Errors) != 1 ||
+			verr.Errors[0] != (domain.ValidationError{Field: "lead", Message: translation.MsgWorkingText}) {
+			t.Errorf("%s: expected only the marker in the lead to be refused, got %v", draft.Title, err)
+		}
+	}
 }

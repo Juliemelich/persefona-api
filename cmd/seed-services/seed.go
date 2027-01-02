@@ -5,7 +5,7 @@
 // WORKING TEXTS, LOCAL ONLY. The organisation has not approved any of them.
 // The markers in the descriptions keep the API from publishing them, and no
 // details are made up. The command refuses any database that is not on this
-// machine.
+// machine, except in a test deployment (STAGING=true).
 package main
 
 import (

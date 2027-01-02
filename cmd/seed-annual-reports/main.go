@@ -28,18 +28,22 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	staging, err := config.ParseStaging(os.Getenv)
+	if err != nil {
+		return err
+	}
 	cfg, err := storage.ConfigFromEnv(os.Getenv)
 	if err != nil {
 		return err
 	}
-	if err := requireLocalStorage(cfg); err != nil {
+	if err := requireSeedStorage(cfg, staging); err != nil {
 		return err
 	}
 	store, err := storage.NewS3Store(*cfg)
 	if err != nil {
 		return err
 	}
-	db, err := database.OpenLocalDB(dsn, os.LookupEnv)
+	db, err := database.OpenSeedDB(dsn, staging, os.LookupEnv)
 	if err != nil {
 		return err
 	}

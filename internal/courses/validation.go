@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Juliemelich/persefona-api/internal/domain"
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // Write limits in Unicode characters. They bound every stored value; the
@@ -196,7 +197,8 @@ func CheckSeedContent(in Input) error {
 
 // validateForPublish requires the texts every public card and detail shows
 // and at least one program block, so the detail never has an empty "Obsah
-// kurzu" section. meta, for_whom and outcome may stay empty. It applies when
+// kurzu" section. meta, for_whom and outcome may stay empty. No text may
+// contain a working text marker. It applies when
 // publishing and to every update of a published course.
 func validateForPublish(c *Course) error {
 	errs := []domain.ValidationError{}
@@ -215,10 +217,42 @@ func validateForPublish(c *Course) error {
 	if len(c.Program) == 0 {
 		errs = append(errs, domain.ValidationError{Field: "program", Message: "At least one program block is required for publishing."})
 	}
+	errs = append(errs, workingTextErrors(c)...)
 	if len(errs) > 0 {
 		return &ValidationError{Errors: errs}
 	}
 	return nil
+}
+
+// workingTextErrors reports every text that still contains a working text
+// marker.
+func workingTextErrors(c *Course) []domain.ValidationError {
+	errs := []domain.ValidationError{}
+	check := func(field, text string) {
+		if translation.HasWorkingMarker(text) {
+			errs = append(errs, domain.ValidationError{Field: field, Message: translation.MsgWorkingText})
+		}
+	}
+	list := func(field string, items []string) {
+		for i, item := range items {
+			check(fmt.Sprintf("%s[%d]", field, i), item)
+		}
+	}
+	check("title", c.Title)
+	check("field", c.Field)
+	check("lead", c.Lead)
+	check("hours", c.Hours)
+	list("meta", c.Meta)
+	check("detail_lead", c.DetailLead)
+	list("for_whom", c.ForWhom)
+	list("outcome", c.Outcome)
+	// A block number is too short to hold a marker.
+	for i, b := range c.Program {
+		check(fmt.Sprintf("program[%d].title", i), b.Title)
+		check(fmt.Sprintf("program[%d].text", i), b.Text)
+	}
+	check("lektor", c.Lektor)
+	return errs
 }
 
 // asCourse is the content as the website would show it, for the publish

@@ -5,7 +5,7 @@
 // TEST DATA, LOCAL ONLY. The PDFs say on their page that they are test files
 // and not real annual reports. The real reports are uploaded by hand in the
 // admin. The command refuses any database or object storage that is not on
-// this machine.
+// this machine, except in a test deployment (STAGING=true).
 package main
 
 import (
@@ -41,6 +41,15 @@ type seedAuditLogger interface {
 type objectStore interface {
 	PutStream(ctx context.Context, key string, r io.Reader, size int64, contentType string) error
 	Delete(ctx context.Context, key string) error
+}
+
+// requireSeedStorage allows the object storage of a test deployment
+// (STAGING=true) and otherwise only the local one.
+func requireSeedStorage(cfg *storage.Config, staging bool) error {
+	if staging && cfg != nil {
+		return nil
+	}
+	return requireLocalStorage(cfg)
 }
 
 // requireLocalStorage refuses a missing storage configuration and any S3

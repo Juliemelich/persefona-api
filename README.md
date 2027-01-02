@@ -93,6 +93,9 @@ invitation, registration, role or password-reset flows exist.
 | `make seed-media` | Insert three links to other media into the local database as drafts: test data only, with made-up test outlets, addresses on `example.com` and the `[PRACOVNÍ TEXT]` marker, so they cannot be published. Requires an existing staff account and skips an address the table already has, also of a deleted item; audit as `system` |
 | `make generate-docs` | Regenerate OpenAPI 3.1 `docs/swagger.json` and `docs/swagger.yaml` (requires [swag](https://github.com/swaggo/swag) v2) |
 
+The seeds marked as local only also run in a test deployment with `STAGING=true`, see
+[Deployment](#deployment).
+
 Create a new migration with `migrate create -ext sql -dir migrations -seq "name"`.
 
 ### Integration tests
@@ -153,7 +156,38 @@ bucket region (`GetBucketLocation`) before the first request.
 
 **Railway**: set the API service's Healthcheck Path to `/ready` (the port is the
 service's `PORT`). Keep the Docker `HEALTHCHECK` on `/health`, so a temporary
-dependency outage does not mark the container itself unhealthy.
+dependency outage does not mark the container itself unhealthy. Railway repeats
+its check after the deployment and restarts a service that keeps failing it, so
+consider `/health` for production.
+
+## Deployment
+
+The Railway steps for the test and the production deployment are in
+[deploy/railway/README.md](deploy/railway/README.md). What they rely on:
+
+- **The admin reaches the API under its own address.** nginx in the admin image
+  forwards `/v1/*` to the private address of the API and keeps the path and
+  the cookies, so the session cookies are same-site on any domain. Images and
+  PDFs are loaded from the public address of the API.
+- **`TRUST_PROXY=true`** makes the login throttle use `X-Real-IP`. Set it only
+  where every request passes a proxy that overwrites this header. A missing,
+  repeated or malformed header falls back to the direct peer, and
+  `X-Forwarded-For` is never read. Unset: the direct peer.
+- **`STAGING=true`** marks a test deployment: every response carries
+  `X-Robots-Tag: noindex, nofollow` and the seed commands may write to its
+  database. Never set it in production. Both switches accept only `true`,
+  `false` or nothing; anything else stops the start.
+- **Seed commands** are in the image as `/bin/seed-articles`, `-courses`,
+  `-support`, `-annual-reports`, `-pages`, `-services`, `-education` and
+  `-media`. Without `STAGING=true` they refuse every database that is not
+  local. In staging they insert drafts only: articles, published by the local
+  seed, stay unpublished, and articles, courses, projects and support years get the
+  `[PRACOVNÍ TEXT]` marker too. The API refuses to publish the marker in every
+  section. Without it, sample texts could be published: remove a marker only
+  together with the sample text.
+- **Request log:** one line per request on stdout with the request ID, method,
+  path, status, size and duration. No IP address, query string, referrer, user
+  agent or cookie. Railway keeps its own HTTP logs with the client IP.
 
 ## Production migrations
 
@@ -336,9 +370,9 @@ Frontend requests must use `credentials: "include"` and send
 
 ### Known limitations
 
-- The client IP is the direct TCP peer; `X-Forwarded-For` is ignored so it
-  cannot be forged to bypass the throttle. Behind a reverse proxy every client
-  shares the proxy IP until trusted-proxy handling is added.
+- Without `TRUST_PROXY=true` the client IP is the direct TCP peer, so behind a
+  reverse proxy every client shares the proxy IP (see
+  [Deployment](#deployment)).
 - An access token stays valid until it expires (≤15 minutes) after logout.
 - `Secure` cookies over plain `http://localhost` work in Chrome and Firefox
   but not in Safari; set `ENV=development` explicitly to get the local
@@ -366,7 +400,7 @@ mutations also require `X-Requested-With`:
 | `POST /` | Create a draft (`201`) |
 | `GET /{id}` | Get a draft or published article |
 | `PUT /{id}` | Replace the Czech translation (draft or published) |
-| `POST /{id}/publish` | Requires title, perex and content, and a non-blank Czech `cover_image_alt` when the article has a cover image; sets `published_at` to now |
+| `POST /{id}/publish` | Requires title, perex and content, and a non-blank Czech `cover_image_alt` when the article has a cover image, and no working text marker; sets `published_at` to now |
 | `POST /{id}/unpublish` | Sets `published_at` to `null` |
 | `DELETE /{id}` | Soft delete (`204`) |
 | `PUT /{id}/cover` | Upload/replace the cover image (multipart field `file`), see [Cover images](#cover-images) |
@@ -378,6 +412,9 @@ Request body: `{"title","perex","content_html","reading_minutes"?,"cover_image_a
   replaces the whole translation, so omitting it clears it). It is required
   for publishing only when the article has a cover image, and it cannot be
   cleared while a published article has a cover image (`400`).
+- Publishing, and saving a published article, refuse `[PRACOVNÍ TEXT]` and
+  `[WORKING DRAFT]` in `title`, `perex`, `content_html` and `cover_image_alt`
+  (`Remove the working text marker before publishing.`).
 - The cover image is referenced by the internal `articles.cover_image_key`.
   Clients can never set it (unknown request fields are ignored) and it is
   never returned. Each image is stored as JPEG variants at
@@ -439,7 +476,7 @@ mutations also require `X-Requested-With`. Responses are `no-store`.
 | `PUT /order` | Set the order of all non-deleted courses (see below) |
 | `GET /{id}` | Get a draft or published course |
 | `PUT /{id}` | Replace the content (draft or published); the position is kept |
-| `POST /{id}/publish` | Requires non-blank `title`, `field`, `lead`, `hours`, `detail_lead`, `lektor` and at least one `program` block; sets `published_at` to now and, the first time only, `first_published_at` |
+| `POST /{id}/publish` | Requires non-blank `title`, `field`, `lead`, `hours`, `detail_lead`, `lektor` and at least one `program` block, and no working text marker in any text; sets `published_at` to now and, the first time only, `first_published_at` |
 | `POST /{id}/unpublish` | Sets `published_at` to `null`; `first_published_at` is kept |
 | `DELETE /{id}` | Soft delete (`204`) |
 

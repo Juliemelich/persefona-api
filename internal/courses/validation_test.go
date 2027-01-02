@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/Juliemelich/persefona-api/internal/translation"
 )
 
 // fieldsOf returns the comma-separated error fields of a validation error.
@@ -134,5 +136,31 @@ func TestPrepareContentLimitsFollowTheWebsite(t *testing.T) {
 	_, err = prepareContent(Input{Title: "Kurz", Meta: []string{"1", "2", "3", "4", "5", "6", "7"}})
 	if got := fieldsOf(t, err); got != "meta=Must not contain more than 6 items." {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestWorkingTextCannotBePublished(t *testing.T) {
+	cs, en := "[PRACOVNÍ TEXT] a", "b [working  draft]"
+	c := &Course{
+		CourseMinimal: CourseMinimal{Title: cs, Field: en, Lead: cs, Hours: en},
+		Meta:          []string{"a", cs},
+		DetailLead:    en,
+		ForWhom:       []string{cs},
+		Outcome:       []string{"a", en},
+		Program:       []ProgramBlock{{No: "01", Title: "a", Text: "b"}, {No: "02", Title: cs, Text: en}},
+		Lektor:        cs,
+	}
+	fields := []string{
+		"title", "field", "lead", "hours", "meta[1]", "detail_lead", "for_whom[0]", "outcome[1]",
+		"program[1].title", "program[1].text", "lektor",
+	}
+	want := strings.Join(fields, "="+translation.MsgWorkingText+",") + "=" + translation.MsgWorkingText
+	if got := fieldsOf(t, validateForPublish(c)); got != want {
+		t.Errorf("got %q\nwant %q", got, want)
+	}
+
+	// A draft may hold the marker.
+	if _, err := prepareContent(Input{Title: cs, Lead: cs}); err != nil {
+		t.Errorf("unexpected error %v", err)
 	}
 }

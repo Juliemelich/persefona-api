@@ -232,6 +232,57 @@ func (r *Repository) ShareLockProjects(ctx context.Context, tx *sql.Tx, ids []in
 	return found, rows.Err()
 }
 
+// ShareLockYearTexts keeps the projects of a year and their funders from being
+// changed until the transaction ends, so what publishing checks is what gets
+// public.
+func (r *Repository) ShareLockYearTexts(ctx context.Context, tx *sql.Tx, yearID int) error {
+	if _, err := tx.ExecContext(ctx, `
+		SELECT id FROM projects
+		WHERE id IN (SELECT project_id FROM support_year_projects WHERE support_year_id = $1)
+		ORDER BY id FOR SHARE
+	`, yearID); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `
+		SELECT id FROM funders
+		WHERE id IN (
+			SELECT p.funder_id FROM projects p
+			JOIN support_year_projects syp ON syp.project_id = p.id
+			WHERE syp.support_year_id = $1
+		)
+		ORDER BY id FOR SHARE
+	`, yearID)
+	return err
+}
+
+// ProjectIsPublic reports whether a published support year lists the project.
+func (r *Repository) ProjectIsPublic(ctx context.Context, q database.Querier, id int) (bool, error) {
+	var public bool
+	err := q.QueryRowContext(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM support_year_projects syp
+			JOIN support_years y ON y.id = syp.support_year_id
+			WHERE syp.project_id = $1 AND y.deleted_at IS NULL AND y.published_at IS NOT NULL
+		)
+	`, id).Scan(&public)
+	return public, err
+}
+
+// FunderIsPublic reports whether a published support year lists a project of
+// the funder.
+func (r *Repository) FunderIsPublic(ctx context.Context, q database.Querier, id int) (bool, error) {
+	var public bool
+	err := q.QueryRowContext(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM projects p
+			JOIN support_year_projects syp ON syp.project_id = p.id
+			JOIN support_years y ON y.id = syp.support_year_id
+			WHERE p.funder_id = $1 AND p.deleted_at IS NULL AND y.deleted_at IS NULL AND y.published_at IS NOT NULL
+		)
+	`, id).Scan(&public)
+	return public, err
+}
+
 func scanProject(row scanner) (*Project, error) {
 	p := &Project{}
 	var funderID sql.NullInt64

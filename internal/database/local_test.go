@@ -81,3 +81,18 @@ func TestOpenLocalDBUsesGenericRefusalError(t *testing.T) {
 		t.Fatalf("expected ErrNonLocalDatabase, got %v", err)
 	}
 }
+
+func TestOpenSeedDBAllowsRemoteTargetsOnlyInStaging(t *testing.T) {
+	// The driver refuses the sslmode before it connects, so nothing is reached.
+	remote := "postgres://user:secret@db.example.com:5432/persefona?sslmode=unsupported"
+	if _, err := OpenSeedDB(remote, false, localTestEnv(nil)); !errors.Is(err, ErrNonLocalDatabase) {
+		t.Fatalf("expected ErrNonLocalDatabase outside staging, got %v", err)
+	}
+	_, err := OpenSeedDB(remote, true, localTestEnv(nil))
+	if err == nil || errors.Is(err, ErrNonLocalDatabase) {
+		t.Fatalf("expected only the connection to fail in staging, got %v", err)
+	}
+	if strings.Contains(err.Error(), "secret") || strings.Contains(err.Error(), "db.example.com") {
+		t.Fatalf("error leaked connection details: %q", err)
+	}
+}
