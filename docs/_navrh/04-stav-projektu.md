@@ -41,7 +41,7 @@ Hotovo 2027-01-02, čeká na sloučení a nasazení. Postup je v [deploy/railway
 
 ## Úkol 20: Resty webu a adminu (`chore/web-admin-leftovers`)
 
-Hotovo 2026-12-30, čeká na sloučení. API se nemění.
+Hotovo 2026-12-30, sloučeno. API se nemění.
 
 **Admin:**
 
